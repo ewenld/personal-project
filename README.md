@@ -1,1 +1,54 @@
-# personal-project
+# Sommeil 9 h
+
+A habit app to build and keep the habit of sleeping 9 hours a night at regular times.
+Installable on a phone as a PWA (Progressive Web App).
+
+## Run it
+
+```bash
+npm install
+npm run dev        # local dev server
+npm test           # scoring and nights tests (Vitest)
+npm run build      # typecheck + production build in dist/
+```
+
+Every push to `main` runs the tests, builds the app and deploys it to GitHub Pages
+(`.github/workflows/deploy.yml`). In the repository settings, set **Pages → Source** to **GitHub Actions** once.
+
+To hide the "Simulation · Jour suivant" bar in a build, set `VITE_SHOW_SIMULATION=false`.
+
+## How the code is organised
+
+Three rules keep a later move to Expo (React Native) cheap:
+
+1. **Calculations in pure TypeScript files**, with no `window`, `document` or `localStorage` inside → `src/domain/`
+2. **Storage behind an interface**, so the implementation can change without touching the rest → `src/data/`
+3. **Thin screens**: they display and send actions, the logic lives elsewhere → `src/components/` + `src/hooks/useSleepApp.ts`
+
+```
+src/
+  domain/      types, time helpers, nights (window, week), scoring (pdv rules) + tests
+  data/        Repository interface, local (browser) implementation
+  hooks/       useSleepApp: state + actions, the only place screens talk to
+  components/  SleepChart, NightSheet, SettingsSheet, FeedbackSheet, Sheet
+  App.tsx      the home screen, wires everything together
+```
+
+## Points (pdv) rules
+
+All in `src/domain/scoring.ts` (`RULES`):
+
+| Rule | pdv |
+| --- | --- |
+| Each hour slept inside the window | 10 |
+| Each hour slept outside the window | 5 |
+| Similarity with yesterday above 80 % | +20 |
+| Perfect night (100 % similarity, whole window slept) | +50 |
+| Back on track after an off-track night (< 70 %) | × 1.25 |
+
+## Roadmap to the ladder
+
+1. **Accounts and sync**: Supabase (auth + Postgres). Add `src/data/supabaseRepository.ts` implementing `Repository`.
+2. **Server-side scoring**: run `src/domain/scoring.ts` in a Supabase Edge Function so pdv can't be edited in the browser.
+3. **Ladder**: a weekly table of pdv per user, readable by friends in the same group (row-level security).
+4. **Bedtime reminder**: Web Push sent by a scheduled server job; or move to Expo for native local notifications.

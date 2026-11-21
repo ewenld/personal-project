@@ -15,7 +15,7 @@ npm run build      # typecheck + production build in dist/
 Every push to `main` runs the tests, builds the app and deploys it to GitHub Pages
 (`.github/workflows/deploy.yml`). In the repository settings, set **Pages → Source** to **GitHub Actions** once.
 
-To hide the "Simulation · Jour suivant" bar in a build, set `VITE_SHOW_SIMULATION=false`.
+The "Simulation · Jour suivant" bar only shows with `npm run dev`. To show it in a build, set `VITE_SHOW_SIMULATION=true`.
 
 ## How the code is organised
 

@@ -11,7 +11,7 @@ import { FeedbackSheet } from './components/FeedbackSheet.tsx';
 const repo = createLocalRepository();
 const fmtSimDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const SHOW_SIMULATION = import.meta.env.VITE_SHOW_SIMULATION !== 'false';
+import { SHOW_SIMULATION } from './config';
 
 type Panel = 'none' | 'night' | 'settings' | 'feedback';
 

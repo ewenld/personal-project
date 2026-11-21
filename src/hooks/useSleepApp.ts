@@ -1,4 +1,5 @@
 // All app state and actions live here; screens only display and call actions (rule 3).
+import { SHOW_SIMULATION } from '../config';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppState, Bounds } from '../domain/types.ts';
 import { buildNight, seedDemo, upsertNight, weekHoursInWindow, weekOf } from '../domain/nights.ts';
@@ -17,7 +18,8 @@ export function useSleepApp(repo: Repository) {
   useEffect(() => {
     let alive = true;
     repo.load().then((loaded) => {
-      if (alive) setState(loaded ? { ...loaded, simDays: loaded.simDays ?? 0 } : freshState());
+      // Outside simulation mode, "today" is always the real today.
+      if (alive) setState(loaded ? { ...loaded, simDays: SHOW_SIMULATION ? loaded.simDays ?? 0 : 0 } : freshState());
     });
     return () => {
       alive = false;

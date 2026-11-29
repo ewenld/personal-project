@@ -7,6 +7,18 @@ export interface Profile {
   inviteCode: string;
 }
 
+export interface Group {
+  id: string;
+  name: string;
+  /** invite code of the group, for ?invite=CODE */
+  code: string;
+  isCreator: boolean;
+  creatorName: string;
+  members: number;
+  /** your rank this week (equal pdv share a rank) */
+  myRank: number;
+}
+
 export interface LadderRow {
   userId: string;
   name: string;
@@ -14,7 +26,7 @@ export interface LadderRow {
   isMe: boolean;
 }
 
-/** Friends and ladder, online only. */
+/** Profile, friend groups and their ladders, online only. */
 export function createSocial(sb: SupabaseClient, userId: string) {
   const fail = (e: unknown): never => {
     throw new Error(messageOf(e));
@@ -29,22 +41,40 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       const { error } = await sb.from('profiles').update({ name: name.trim() }).eq('id', userId);
       if (error) fail(error);
     },
-    /** Pdv of the week starting on `monday`, for you and your friends, best first. */
-    async ladder(monday: Day): Promise<LadderRow[]> {
-      const { data, error } = await sb.rpc('weekly_ladder', { p_monday: monday });
+    /** Your groups, with your rank in the week starting on `monday`. */
+    async groups(monday: Day): Promise<Group[]> {
+      const { data, error } = await sb.rpc('my_groups', { p_monday: monday });
+      if (error) return fail(error);
+      return (data as { id: string; name: string; code: string; is_creator: boolean; creator_name: string; members: number; my_rank: number }[])
+        .map((g) => ({ id: g.id, name: g.name, code: g.code, isCreator: g.is_creator, creatorName: g.creator_name, members: g.members, myRank: g.my_rank }));
+    },
+    /** Pdv of the week starting on `monday` for the members of a group, best first. */
+    async ladder(groupId: string, monday: Day): Promise<LadderRow[]> {
+      const { data, error } = await sb.rpc('group_ladder', { p_group: groupId, p_monday: monday });
       if (error) return fail(error);
       return (data as { user_id: string; name: string; pts: number; is_me: boolean }[]).map((r) => ({
         userId: r.user_id, name: r.name, pts: r.pts, isMe: r.is_me,
       }));
     },
-    /** Becomes friends with the owner of the invite code; resolves with their name. */
-    async acceptInvite(code: string): Promise<string> {
-      const { data, error } = await sb.rpc('accept_invite', { p_code: code });
+    /** Creates a group you are the creator of; resolves with its id. */
+    async createGroup(name: string): Promise<string> {
+      const { data, error } = await sb.rpc('create_group', { p_name: name });
       if (error) return fail(error);
       return data as string;
     },
-    async removeFriend(friendId: string): Promise<void> {
-      const { error } = await sb.rpc('remove_friend', { p_friend: friendId });
+    /** Joins the group of an invite code (or an old personal invite code). */
+    async joinGroup(code: string): Promise<{ id: string; name: string }> {
+      const { data, error } = await sb.rpc('join_group', { p_code: code });
+      if (error) return fail(error);
+      const row = (data as { id: string; name: string }[])[0];
+      return { id: row.id, name: row.name };
+    },
+    async renameGroup(groupId: string, name: string): Promise<void> {
+      const { error } = await sb.rpc('rename_group', { p_group: groupId, p_name: name });
+      if (error) fail(error);
+    },
+    async deleteGroup(groupId: string): Promise<void> {
+      const { error } = await sb.rpc('delete_group', { p_group: groupId });
       if (error) fail(error);
     },
   };
@@ -54,7 +84,7 @@ export type Social = ReturnType<typeof createSocial>;
 
 const INVITE_KEY = 'sommeil-9h/invite';
 
-/** The invite link a user shares: the app's address with their code. */
+/** The invite link of a group: the app's address with its code. */
 export const inviteLink = (code: string): string =>
   `${window.location.origin}${import.meta.env.BASE_URL}?invite=${encodeURIComponent(code)}`;
 
@@ -89,4 +119,11 @@ export function clearPendingInvite(): void {
   } catch {
     /* ignore */
   }
+}
+
+/** 1, 2, 2, 4… : equal pdv share the same rank. */
+export function rankOf(rows: LadderRow[], i: number): number {
+  let k = i;
+  while (k > 0 && rows[k - 1].pts === rows[i].pts) k--;
+  return k + 1;
 }

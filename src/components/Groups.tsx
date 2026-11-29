@@ -1,0 +1,235 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import type { Day } from '../domain/types.ts';
+import { weekRange } from '../domain/time.ts';
+import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
+
+/** Section « Amis » of the home screen: one card per group (name and your rank), then join or create. */
+export function GroupsSection({ groups, error, onOpen, onNew }: {
+  groups: Group[] | null;
+  error: string | null;
+  onOpen: (g: Group) => void;
+  onNew: () => void;
+}) {
+  return (
+    <section className="groups" aria-labelledby="gTitle">
+      <h2 id="gTitle">Amis</h2>
+      {error && <p className="err">{error}</p>}
+      {/* Rendered once loaded: a scroll-snap row keeps its snapped card when cards are added before it. */}
+      {(groups || error) && <div className="group-row">
+        {groups?.map((g) => (
+          <button key={g.id} type="button" className="group-card" onClick={() => onOpen(g)}
+            aria-label={`${g.name}, ${g.myRank} sur ${g.members}`}>
+            <span className="gc-name">{g.name}</span>
+            <span className="gc-rank"><b>{g.myRank}</b>/{g.members}</span>
+          </button>
+        ))}
+        <button type="button" className="group-card join" onClick={onNew}><span>Rejoindre ou créer un groupe</span></button>
+      </div>}
+    </section>
+  );
+}
+
+function Page({ label, onBack, children, head }: { label: string; onBack: () => void; children: ReactNode; head?: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onBack();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onBack]);
+  return (
+    <div className="page" role="dialog" aria-modal="true" aria-label={label}>
+      <header className="page-head">
+        <button type="button" className="back" onClick={onBack} aria-label="Retour">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        {head}
+      </header>
+      {children}
+    </div>
+  );
+}
+
+/** Full-screen page of a group: ladder this week / last week, invite, rename and delete for the creator. */
+export function GroupPage({ social, group, monday, onBack, onChanged, onDeleted }: {
+  social: Social;
+  group: Group;
+  monday: Day;
+  onBack: () => void;
+  /** the name changed */
+  onChanged: () => void;
+  onDeleted: (name: string) => void;
+}) {
+  const [week, setWeek] = useState(monday);
+  const [rows, setRows] = useState<LadderRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [shared, setShared] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(group.name);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setRows(null);
+    setError(null);
+    social.ladder(group.id, week).then((r) => alive && setRows(r), (e: Error) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, [social, group.id, week]);
+
+  const invite = async () => {
+    const url = inviteLink(group.code);
+    const text = `Rejoins le groupe « ${group.name} » sur Slip pour comparer nos nuits.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Slip', text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShared(`Lien copié. Envoie-le à tes amis. ${url}`);
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+      setShared(url);
+    }
+  };
+
+  const rename = async (e: FormEvent) => {
+    e.preventDefault();
+    const v = name.trim();
+    if (!v || v.length > 30) return setError('Le nom du groupe doit faire de 1 à 30 caractères.');
+    try {
+      await social.renameGroup(group.id, v);
+      setRenaming(false);
+      setError(null);
+      onChanged();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await social.deleteGroup(group.id);
+      onDeleted(group.name);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const n = rows?.length ?? group.members;
+  return (
+    <Page label={group.name} onBack={onBack} head={<span className="note">Groupe</span>}>
+      {renaming ? (
+        <form className="inline" onSubmit={rename} noValidate>
+          <input className="text-input" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} aria-label="Nom du groupe" autoFocus />
+          <button className="btn primary" type="submit">OK</button>
+        </form>
+      ) : (
+        <h1>{group.name}</h1>
+      )}
+      <p className="note">
+        {group.isCreator ? 'Créé par toi' : `Créé par ${group.creatorName}`} · {n} membre{n > 1 ? 's' : ''}
+        {group.isCreator && !renaming && <> · <button type="button" className="link" onClick={() => setRenaming(true)}>Renommer</button></>}
+      </p>
+      {error && <p className="err">{error}</p>}
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={week === monday} onClick={() => setWeek(monday)}>Cette semaine</button>
+        <button role="tab" aria-selected={week === monday - 7} onClick={() => setWeek(monday - 7)}>Semaine dernière</button>
+      </div>
+      <p className="note">Semaine du {weekRange(week)} · pdv des nuits et des siestes</p>
+      {!rows && !error && <p className="note">Chargement…</p>}
+      {rows && (
+        <ol className="ladder">
+          {rows.map((r, i) => (
+            <li key={r.userId} className={[r.isMe ? 'me' : '', rankOf(rows, i) === 1 ? 'first' : ''].join(' ')}>
+              <span className="rank">{rankOf(rows, i)}</span>
+              <span className="who">{r.name}{r.isMe && <span className="note"> (toi)</span>}</span>
+              <span className="pts">{r.pts} pdv</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {rows && rows.length <= 1 && <p className="note">Tu es seul pour l'instant. Invite tes amis : ils apparaîtront ici dès qu'ils ouvrent ton lien.</p>}
+      <button type="button" className="btn primary" onClick={invite}>Inviter dans ce groupe</button>
+      {shared && <p className="note share-out">{shared}</p>}
+      {group.isCreator && (confirmDelete ? (
+        <div className="confirm-del" role="alertdialog" aria-labelledby="delQ">
+          <p id="delQ"><strong>Supprimer « {group.name} » ?</strong> Le groupe et son classement disparaissent pour tous les membres. Vos nuits et vos pdv ne changent pas.</p>
+          <div className="btns">
+            <button type="button" className="btn secondary" onClick={() => setConfirmDelete(false)}>Annuler</button>
+            <button type="button" className="btn danger" onClick={remove}>Supprimer</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="link danger-link" onClick={() => setConfirmDelete(true)}>Supprimer le groupe</button>
+      ))}
+    </Page>
+  );
+}
+
+/** Reads the code from a pasted invite link (…?invite=CODE), or a bare code. */
+export function inviteCodeOf(text: string): string | null {
+  const t = text.trim();
+  const m = /[?&]invite=([^&#\s]+)/.exec(t);
+  if (m) return decodeURIComponent(m[1]);
+  return /^[A-Za-z0-9]{4,20}$/.test(t) ? t : null;
+}
+
+/** Full-screen page: create a group, or join one with a link. */
+export function GroupNewPage({ social, onBack, onDone }: {
+  social: Social;
+  onBack: () => void;
+  /** a group was created or joined: open it */
+  onDone: (groupId: string) => void;
+}) {
+  const [name, setName] = useState('');
+  const [link, setLink] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const run = async (fn: () => Promise<string>) => {
+    setBusy(true);
+    try {
+      onDone(await fn());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const create = (e: FormEvent) => {
+    e.preventDefault();
+    const v = name.trim();
+    if (!v || v.length > 30) return setError('Le nom du groupe doit faire de 1 à 30 caractères.');
+    void run(() => social.createGroup(v));
+  };
+  const join = (e: FormEvent) => {
+    e.preventDefault();
+    const code = inviteCodeOf(link);
+    if (!code) return setError('Colle le lien complet reçu de ton ami (il contient « invite= »).');
+    void run(async () => (await social.joinGroup(code)).id);
+  };
+
+  return (
+    <Page label="Rejoindre ou créer un groupe" onBack={onBack}>
+      <h1>Rejoindre ou créer un groupe</h1>
+      <form className="stack" onSubmit={create} noValidate>
+        <h2>Créer un groupe</h2>
+        <div className="field">
+          <label htmlFor="gNew">Nom du groupe</label>
+          <input id="gNew" className="text-input" maxLength={30} placeholder="Ex. Les lève-tôt" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <button className="btn primary" type="submit" disabled={busy}>Créer le groupe</button>
+      </form>
+      <form className="stack" onSubmit={join} noValidate>
+        <h2>Rejoindre un groupe</h2>
+        <p className="note">Ouvre le lien qu'un ami t'a envoyé, ou colle-le ici.</p>
+        <div className="field">
+          <label htmlFor="gLink">Lien d'invitation</label>
+          <input id="gLink" className="text-input" placeholder="https://…?invite=…" value={link} onChange={(e) => setLink(e.target.value)} />
+        </div>
+        <button className="btn secondary" type="submit" disabled={busy}>Rejoindre</button>
+      </form>
+      {error && <p className="err">{error}</p>}
+    </Page>
+  );
+}

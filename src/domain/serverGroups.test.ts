@@ -1,0 +1,127 @@
+// Friend groups live in Supabase (supabase/schema.sql). This test runs that SQL in an
+// in-memory Postgres (PGlite) and checks the group rules: members only, creator only for
+// rename and delete, invite links, and the migration of friendships made before groups.
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+
+const sql = (path: string) => readFileSync(new URL(`../../supabase/${path}`, import.meta.url), 'utf8');
+
+describe('friend groups (SQL)', () => {
+  let db: PGlite;
+  const newUser = async (name: string) => {
+    const id = (await db.query<{ id: string }>('insert into auth.users default values returning id')).rows[0].id;
+    await db.query('update public.profiles set name = $1 where id = $2', [name, id]);
+    return id;
+  };
+  const as = (user: string | null) => db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user ?? '']);
+  const fails = async (q: string, params: unknown[] = []) => {
+    try {
+      await db.query(q, params);
+      return null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  const MON = 20412; // a Monday
+  const night = (user: string, day: number, bed: string, wake: string) =>
+    db.query('select app_private.add_night($1, $2, $3, $4)', [user, day, bed, wake]);
+
+  beforeAll(async () => {
+    db = new PGlite();
+    await db.exec(sql('test/auth-stub.sql'));
+    await db.exec(sql('schema.sql'));
+  }, 60000);
+
+  afterAll(async () => {
+    await db?.close();
+  });
+
+  it('migrates friendships made before groups, once, without duplicates', async () => {
+    const fresh = new PGlite();
+    await fresh.exec(sql('test/auth-stub.sql'));
+    // Before groups: the PR 2 schema had friendships only. Simulate it with the current schema,
+    // then empty the groups and run the script again.
+    await fresh.exec(sql('schema.sql'));
+    const ids: string[] = [];
+    for (const n of ['Ewen', 'Léa', 'Hugo']) {
+      const id = (await fresh.query<{ id: string }>('insert into auth.users default values returning id')).rows[0].id;
+      await fresh.query('update public.profiles set name = $1 where id = $2', [n, id]);
+      ids.push(id);
+    }
+    const [ewen, lea, hugo] = ids;
+    await fresh.query(`insert into public.friendships values ($1, $2), ($2, $1), ($1, $3), ($3, $1)`, [ewen, lea, hugo]);
+    await fresh.exec(sql('schema.sql'));
+    await fresh.exec(sql('schema.sql')); // safe to run again
+    const groups = await fresh.query<{ name: string; n: number }>(
+      `select g.name, count(*)::int as n from public.groups g join public.group_members m on m.group_id = g.id group by g.id, g.name`);
+    expect(groups.rows).toEqual([{ name: 'Les amis de Ewen', n: 3 }]);
+    await fresh.close();
+  }, 60000);
+
+  it('creates a group, joins it by link, ranks the members of the week', async () => {
+    const ewen = await newUser('Ewen');
+    const lea = await newUser('Léa');
+    const tom = await newUser('Tom');
+    await night(ewen, MON, '22:00', '08:00'); // 100 pdv
+    await night(lea, MON, '22:00', '07:00'); // 90 pdv
+    await night(lea, MON + 7, '22:00', '07:00'); // next week, not counted
+
+    await as(ewen);
+    const g = (await db.query<{ id: string }>(`select public.create_group('  Les lève-tôt ') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.my_groups($1)', [MON])).rows[0].code;
+
+    await as(lea);
+    expect((await db.query('select * from public.join_group($1)', [code])).rows).toEqual([{ id: g, name: 'Les lève-tôt' }]);
+    await db.query('select * from public.join_group($1)', [code]); // twice is fine
+
+    expect((await db.query('select name, pts, is_me from public.group_ladder($1, $2)', [g, MON])).rows).toEqual([
+      { name: 'Ewen', pts: 100, is_me: false },
+      { name: 'Léa', pts: 90, is_me: true },
+    ]);
+    expect((await db.query('select name, is_creator, creator_name, members, my_rank from public.my_groups($1)', [MON])).rows)
+      .toEqual([{ name: 'Les lève-tôt', is_creator: false, creator_name: 'Ewen', members: 2, my_rank: 2 }]);
+
+    // Not a member: no ladder, nothing listed.
+    await as(tom);
+    expect(await fails('select * from public.group_ladder($1, $2)', [g, MON])).toBe('Tu ne fais pas partie de ce groupe.');
+    expect((await db.query('select * from public.my_groups($1)', [MON])).rows).toEqual([]);
+    expect(await fails('select * from public.join_group($1)', ['nope'])).toBe('Lien d\'invitation inconnu.');
+  });
+
+  it('lets only the creator rename or delete a group', async () => {
+    const a = await newUser('Inès');
+    const b = await newUser('Malo');
+    await as(a);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Coloc') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    expect(await fails(`select public.create_group('')`)).toBe('Le nom du groupe doit faire de 1 à 30 caractères.');
+    await as(b);
+    await db.query('select * from public.join_group($1)', [code]);
+    expect(await fails('select public.rename_group($1, $2)', [g, 'Pirates'])).toBe('Seul le créateur du groupe peut le renommer.');
+    expect(await fails('select public.delete_group($1)', [g])).toBe('Seul le créateur du groupe peut le supprimer.');
+    await as(a);
+    await db.query('select public.rename_group($1, $2)', [g, 'La coloc']);
+    expect((await db.query('select name from public.my_groups($1)', [MON])).rows).toEqual([{ name: 'La coloc' }]);
+    await db.query('select public.delete_group($1)', [g]);
+    await as(b);
+    expect((await db.query('select * from public.my_groups($1)', [MON])).rows).toEqual([]);
+  });
+
+  it('turns an old personal invite link into the inviter\'s group', async () => {
+    const noe = await newUser('Noé');
+    const jade = await newUser('Jade');
+    const code = (await db.query<{ invite_code: string }>('select invite_code from public.profiles where id = $1', [noe])).rows[0].invite_code;
+    await as(jade);
+    const joined = (await db.query<{ name: string }>('select name from public.join_group($1)', [code])).rows;
+    expect(joined).toEqual([{ name: 'Les amis de Noé' }]);
+    await as(noe);
+    expect((await db.query('select name, is_creator, members from public.my_groups($1)', [MON])).rows)
+      .toEqual([{ name: 'Les amis de Noé', is_creator: true, members: 2 }]);
+    expect(await fails('select * from public.join_group($1)', [code])).toBe('C\'est ton propre lien d\'invitation.');
+  });
+
+  it('needs a signed-in user', async () => {
+    await as(null);
+    expect(await fails(`select public.create_group('x')`)).toBe('Connecte-toi d\'abord.');
+  });
+});

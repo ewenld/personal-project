@@ -1,4 +1,4 @@
--- Slip : base de données Supabase (comptes, nuits, siestes, amis, classement).
+-- Slip : base de données Supabase (comptes, nuits, siestes, amis, groupes, classement).
 -- À coller en entier dans Supabase > SQL Editor > New query, puis « Run ».
 -- Le fichier peut être relancé sans risque : il ne supprime aucune donnée.
 --
@@ -154,13 +154,13 @@ language sql stable as $$
   select bool_and(app_private.full_night(p_user, d)) from generate_series(p_monday, p_monday + 6) d
 $$;
 
--- Après une semaine parfaite : × 2 sur les siestes du lundi et la nuit lundi → mardi.
+-- Après une semaine parfaite : × 2 sur la nuit dimanche → lundi (saisie lundi matin)
+-- et sur les siestes du lundi. p_kind est gardé pour la lisibilité : les deux tombent le lundi.
 create or replace function app_private.boost_for(p_user uuid, p_day int, p_kind text) returns boolean
 language sql stable as $$
   select case
-    when p_kind = 'nap' and app_private.weekday_idx(p_day) <> 0 then false
-    when p_kind = 'night' and app_private.weekday_idx(p_day) <> 1 then false
-    else app_private.perfect_week(p_user, app_private.monday_of(p_day) - 7)
+    when app_private.weekday_idx(p_day) <> 0 then false
+    else app_private.perfect_week(p_user, p_day - 7)
   end
 $$;
 
@@ -215,7 +215,8 @@ begin
     end if;
   end if;
   perfect := not is_first and sim = 1 and in_win >= win.len;
-  ratee := ratio < 0.7 or (sim is not null and sim < 0.7);
+  -- Nuit ratée : moins de 70 % de la fenêtre dormie (la régularité ne compte plus).
+  ratee := ratio < 0.7;
   pts_in := (in_win::float8 / 60) * 10;
   pts_out := (outside::float8 / 60) * 5;
   sim_bonus := case when sim is not null and sim > 0.8 then 20 else 0 end;
@@ -364,11 +365,184 @@ drop trigger if exists profiles_check_bounds on public.profiles;
 create trigger profiles_check_bounds before insert or update on public.profiles
   for each row execute function app_private.check_bounds();
 
+-- ─────────────────────────── Groupes d'amis ───────────────────────────
+-- Un groupe a un nom, un créateur et un code d'invitation (lien ?invite=CODE).
+-- Chaque groupe a son classement de la semaine. Seul le créateur peut le renommer ou le supprimer.
+-- Personne ne lit ces tables directement : tout passe par les fonctions plus bas,
+-- qui vérifient que tu es membre du groupe.
+
+create table if not exists public.groups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 30),
+  creator uuid references auth.users (id) on delete set null,
+  code text not null unique default substr(md5(gen_random_uuid()::text), 1, 10),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.group_members (
+  group_id uuid not null references public.groups (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+create index if not exists group_members_user on public.group_members (user_id);
+
+alter table public.groups enable row level security;
+alter table public.group_members enable row level security;
+revoke all on public.groups, public.group_members from anon, authenticated;
+
+-- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes).
+create or replace function app_private.week_pts(p_user uuid, p_monday int) returns int
+language sql stable as $$
+  select (coalesce((select sum(n.pts) from public.nights n where n.user_id = p_user and n.day between p_monday and p_monday + 6), 0)
+        + coalesce((select sum(z.pts) from public.naps z where z.user_id = p_user and z.day between p_monday and p_monday + 6), 0))::int
+$$;
+
+create or replace function app_private.is_member(p_group uuid, p_user uuid) returns boolean
+language sql stable as $$
+  select exists (select 1 from public.group_members where group_id = p_group and user_id = p_user)
+$$;
+
+create or replace function app_private.clean_group_name(p_name text) returns text
+language plpgsql immutable as $$
+begin
+  if p_name is null or char_length(btrim(p_name)) not between 1 and 30 then
+    raise exception 'Le nom du groupe doit faire de 1 à 30 caractères.';
+  end if;
+  return btrim(p_name);
+end $$;
+
+-- Tes groupes, avec ton rang de la semaine (1, 2, 2, 4… : à égalité, même rang).
+create or replace function public.my_groups(p_monday int)
+returns table (id uuid, name text, code text, is_creator boolean, creator_name text, members int, my_rank int)
+language sql stable security definer set search_path = '' as $$
+  with mine as (
+    select g.* from public.groups g
+    join public.group_members m on m.group_id = g.id and m.user_id = auth.uid()
+  ),
+  ranked as (
+    select m.group_id, m.user_id,
+      rank() over (partition by m.group_id order by app_private.week_pts(m.user_id, p_monday) desc) as r,
+      count(*) over (partition by m.group_id) as n
+    from public.group_members m where m.group_id in (select mine.id from mine)
+  )
+  select g.id, g.name, g.code, g.creator = auth.uid(), coalesce(c.name, 'un ancien membre'),
+    rk.n::int, rk.r::int
+  from mine g
+  join ranked rk on rk.group_id = g.id and rk.user_id = auth.uid()
+  left join public.profiles c on c.id = g.creator
+  order by g.created_at, g.id;
+$$;
+
+-- Classement d'un groupe pour la semaine qui commence le lundi p_monday.
+-- Seuls le pseudo et le total de pdv sont visibles, pas les nuits.
+create or replace function public.group_ladder(p_group uuid, p_monday int)
+returns table (user_id uuid, name text, pts int, is_me boolean)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if not app_private.is_member(p_group, auth.uid()) then raise exception 'Tu ne fais pas partie de ce groupe.'; end if;
+  return query
+    select m.user_id, coalesce(p.name, 'Sans pseudo'), app_private.week_pts(m.user_id, p_monday), m.user_id = auth.uid()
+    from public.group_members m join public.profiles p on p.id = m.user_id
+    where m.group_id = p_group
+    order by 3 desc, 2;
+end $$;
+
+create or replace function public.create_group(p_name text)
+returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare g uuid;
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  insert into public.groups (name, creator) values (app_private.clean_group_name(p_name), auth.uid()) returning id into g;
+  insert into public.group_members (group_id, user_id) values (g, auth.uid());
+  return g;
+end $$;
+
+-- Rejoint le groupe d'un lien d'invitation. Un ancien lien personnel (code du profil, avant les groupes)
+-- fait rejoindre le premier groupe créé par cet ami, ou un groupe « Les amis de … » créé pour l'occasion.
+create or replace function public.join_group(p_code text)
+returns table (id uuid, name text)
+language plpgsql security definer set search_path = '' as $$
+declare g public.groups; other public.profiles;
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  select * into g from public.groups where code = btrim(p_code);
+  if not found then
+    select * into other from public.profiles where invite_code = btrim(p_code);
+    if not found then raise exception 'Lien d''invitation inconnu.'; end if;
+    if other.id = auth.uid() then raise exception 'C''est ton propre lien d''invitation.'; end if;
+    select * into g from public.groups where creator = other.id order by created_at, groups.id limit 1;
+    if not found then
+      insert into public.groups (name, creator)
+      values (left('Les amis de ' || coalesce(other.name, 'ton ami'), 30), other.id) returning * into g;
+      insert into public.group_members (group_id, user_id) values (g.id, other.id);
+    end if;
+    insert into public.friendships (user_id, friend_id) values (auth.uid(), other.id), (other.id, auth.uid())
+    on conflict do nothing;
+  end if;
+  insert into public.group_members (group_id, user_id) values (g.id, auth.uid()) on conflict do nothing;
+  return query select g.id, g.name;
+end $$;
+
+create or replace function public.rename_group(p_group uuid, p_name text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  update public.groups set name = app_private.clean_group_name(p_name) where id = p_group and creator = auth.uid();
+  if not found then raise exception 'Seul le créateur du groupe peut le renommer.'; end if;
+end $$;
+
+-- Le groupe et son classement disparaissent pour tous. Les nuits et les pdv ne changent pas.
+create or replace function public.delete_group(p_group uuid)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  delete from public.groups where id = p_group and creator = auth.uid();
+  if not found then raise exception 'Seul le créateur du groupe peut le supprimer.'; end if;
+end $$;
+
+-- Reprise des amitiés d'avant les groupes, une seule fois (tant qu'aucun groupe n'existe) :
+-- pour chaque personne qui a des amis, par ordre d'inscription, un groupe « Les amis de … »
+-- avec ses amis qui ne partagent encore aucun groupe avec elle.
+do $$
+declare u record; g uuid;
+begin
+  if exists (select 1 from public.groups) then return; end if;
+  for u in
+    select p.id, p.name from public.profiles p
+    where exists (select 1 from public.friendships f where f.user_id = p.id)
+    order by p.created_at, p.id
+  loop
+    if not exists (
+      select 1 from public.friendships f
+      where f.user_id = u.id and not exists (
+        select 1 from public.group_members a join public.group_members b on a.group_id = b.group_id
+        where a.user_id = u.id and b.user_id = f.friend_id)
+    ) then continue; end if;
+    insert into public.groups (name, creator) values (left('Les amis de ' || coalesce(u.name, 'ton ami'), 30), u.id)
+    returning id into g;
+    insert into public.group_members (group_id, user_id) values (g, u.id);
+    insert into public.group_members (group_id, user_id)
+    select g, f.friend_id from public.friendships f
+    where f.user_id = u.id and not exists (
+      select 1 from public.group_members a join public.group_members b on a.group_id = b.group_id
+      where a.user_id = u.id and b.user_id = f.friend_id);
+  end loop;
+end $$;
+
 -- ─────────────────────────── Droits ───────────────────────────
 
 revoke all on schema app_private from public, anon, authenticated;
 revoke all on all functions in schema app_private from public, anon, authenticated;
 revoke all on function public.save_night(int, text, text), public.save_nap(int, text, text),
-  public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int) from public, anon;
+  public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
+  public.my_groups(int), public.group_ladder(uuid, int), public.create_group(text), public.join_group(text),
+  public.rename_group(uuid, text), public.delete_group(uuid) from public, anon;
 grant execute on function public.save_night(int, text, text), public.save_nap(int, text, text),
-  public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int) to authenticated;
+  public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
+  public.my_groups(int), public.group_ladder(uuid, int), public.create_group(text), public.join_group(text),
+  public.rename_group(uuid, text), public.delete_group(uuid) to authenticated;

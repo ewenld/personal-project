@@ -32,7 +32,7 @@ src/
   data/        Repository interface, local (browser) and Supabase implementations, friends and ladder
   hooks/       useSleepApp: state + actions, the only place screens talk to
   components/  SleepChart, TimeSheet (night + nap entry), NightDetailSheet (confirmation and detail),
-               WeekRecap, WeeksSheet (history), SettingsSheet, ActionCard, Sheet
+               WeekRecap (Sunday from 20:00), WeeksSheet (history), Groups, SettingsSheet, ActionCard, Sheet
   App.tsx      the home screen, wires everything together
 ```
 
@@ -46,8 +46,8 @@ All in `src/domain/scoring.ts` (`RULES`):
 | Each hour slept outside the window | 5 |
 | Regularity with yesterday above 80 % | +20 |
 | Perfect night (100 % regularity, whole window slept) | +50 |
-| Back on track after an off-track night (< 70 %) | × 1.25 on the total |
-| Perfect week (7 nights with the whole window slept) | × 2 on the Monday naps and the Monday→Tuesday night |
+| Back on track after an off-track night (< 70 % of the window slept, or not saved; regularity does not count) | × 1.25 on the total |
+| Perfect week (7 nights with the whole window slept) | × 2 on the Sunday→Monday night (saved Monday morning) and the Monday naps |
 | Each hour of nap (2 naps a day at most) | 10 |
 
 Regularity (« similitude » in the PRD) compares bedtime and wake-up with yesterday: within 30 min = 100 % for that side,
@@ -61,16 +61,20 @@ The app talks to a Supabase project (URL and publishable key in `src/config.ts`,
 override with `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`, or set `VITE_SUPABASE_URL=` to run offline with data in the browser).
 
 - **Database**: `supabase/schema.sql`, pasted once in Supabase > SQL Editor (safe to run again).
-  Tables `profiles`, `nights`, `naps`, `friendships`, all behind row-level security: each person reads only their own rows.
+  Tables `profiles`, `nights`, `naps`, `friendships`, `groups`, `group_members`, all behind row-level security: each person reads only their own rows.
+  When the file changes (new rules, new tables), paste it again before merging the PR that changes it.
 - **Anti-cheat**: the app never writes points. It sends the times to `save_night` / `save_nap`, and Postgres computes the pdv
   with the same rules as `src/domain/scoring.ts`. Only today's night can be saved (± 1 day for time zones), once.
   `src/domain/serverScoring.test.ts` runs the SQL in PGlite and checks it gives exactly the same results as the TypeScript on random months of nights.
 - **Sign-in**: e-mail with a one-time code (works inside the installed app on iPhone) or a link.
-- **Friends**: each profile has an invite code; the link `…/?invite=CODE` makes both people friends once the friend is signed in (`accept_invite`).
-- **Ladder**: `weekly_ladder(monday)` returns the pdv of the week for you and your friends (names and totals only).
+- **Groups**: anyone can create a group (`create_group`); its link `…/?invite=CODE` lets a friend join once signed in (`join_group`).
+  Only the creator can rename or delete it. An old personal invite link joins the inviter's oldest group.
+  Tables are reached only through these functions, which check membership.
+- **Ladder**: `my_groups(monday)` gives each group with your rank in pdv; `group_ladder(group, monday)` gives names and totals.
+  `src/domain/serverGroups.test.ts` checks them in PGlite.
 
 Code: `src/data/supabaseRepository.ts` (implements `Repository`, sends only what changed),
-`src/data/social.ts` (ladder, invites), `src/hooks/useAccount.ts`, `src/components/SignIn.tsx`, `src/components/LadderSheet.tsx`, `src/Root.tsx`.
+`src/data/social.ts` (groups, ladder), `src/hooks/useAccount.ts`, `src/components/SignIn.tsx`, `src/components/Groups.tsx`, `src/Root.tsx`.
 
 ## Next
 

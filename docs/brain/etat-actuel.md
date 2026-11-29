@@ -1,12 +1,12 @@
 # État actuel
 
-Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026). Chaque ligne renvoie à l'entrée qui la justifie ; l'historique des versions remplacées est dans les entrées elles-mêmes.
+Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne renvoie à l'entrée qui la justifie ; l'historique des versions remplacées est dans les entrées elles-mêmes.
 
 ## Produit
 
 - Nom de l'app : Slip (ex « Sommeil 9 h ») ([[E-054]]).
 - Objectif : dormir 9 h par nuit, à horaires réguliers ([[E-001]]). V1 Sommeil, puis V2 Sport et V3 Alimentation, avec un classement entre amis ([[E-002]]).
-- Les changements demandés après le 29/11 à 19:07 restent dans le prototype pour l'instant ([[E-049]]).
+- Les changements du prototype faits après le 29/11 à 19:07 sont portés dans l'app, dans une PR à fusionner après le SQL Supabase ([[E-061]], remplace [[E-049]]).
 
 ## Points (pdv)
 
@@ -18,7 +18,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026). Chaque ligne renvoie à
 | Régularité avec la veille > 80 % | +20 pdv | [[E-005]] |
 | Nuit parfaite : régularité 100 % et toute la fenêtre dormie, dépasser est permis | +50 pdv | [[E-021]] |
 | Retour dans les rails : nuit ≥ 70 % de la fenêtre après une nuit ratée | × 1,25 sur le total, bonus compris | [[E-006]], [[E-013]] |
-| Semaine parfaite : 7 nuits à 100 % de la fenêtre, sans condition de régularité | × 2 le lundi, cumulable avec × 1,25 | [[E-039]] |
+| Semaine parfaite : 7 nuits à 100 % de la fenêtre, sans condition de régularité | × 2 sur la nuit dimanche → lundi et les siestes du lundi, cumulable avec × 1,25 | [[E-039]], [[E-057]] |
 
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
@@ -40,8 +40,8 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026). Chaque ligne renvoie à
 ## Semaine
 
 - Sous le graphique : pdv de la semaine et moyenne par nuit, une nuit non saisie comptant 0 h ([[E-034]]) ; les siestes à côté, « 6h + 2 min de sieste » ([[E-035]]).
-- Récap en 3 étapes, une fois par nouvelle semaine ([[E-037]]). Historique des semaines en lecture seule, sans pdv ([[E-038]]).
-- Le × 2 porte sur les siestes du lundi et la nuit lundi → mardi. **Hypothèse de Claude** ([[E-040]]).
+- Récap en 3 étapes, une fois par semaine, le dimanche à partir de 20 h (sinon à l'ouverture suivante) ([[E-037]], [[E-055]]). Historique des semaines en lecture seule, sans pdv ([[E-038]]).
+- Le × 2 porte sur la nuit dimanche → lundi (saisie le lundi matin) et les siestes du lundi ([[E-057]], remplace [[E-040]]). Badge « x2 boost » dès le dimanche 20 h si la semaine est parfaite, sans phrase d'explication ([[E-056]]).
 
 ## Siestes
 
@@ -63,23 +63,24 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026). Chaque ligne renvoie à
 ## Technique et en ligne
 
 - PWA Vite + React + TypeScript, calculs purs dans src/domain, stockage derrière Repository ([[E-010]]). Prototype porté dans l'app par la PR 1 ([[E-050]]).
-- Jouer en ligne avec ses amis : PR 2 ouverte, à fusionner après les réglages Supabase ([[E-051]]). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]).
+- Jouer en ligne avec ses amis : en ligne depuis la PR 2 ([[E-051]]).
+- Groupes d'amis : section « Amis », une carte par groupe avec mon rang en pdv (« 4/4 »), page plein écran avec le classement et l'invitation ; renommer et supprimer réservés au créateur ([[E-058]], [[E-059]], [[E-060]]). Choix techniques de Claude : fonctions serveur seulement, amitiés converties en groupes ([[E-062]]). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]).
 
 ## Écarts connus
 
 Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 
-| Décision | Prototype | App (main) | PR 2 (SQL) | PRD |
+| Décision | Prototype | App (main) | PR groupes | PRD |
 | --- | --- | --- | --- | --- |
-| Nuit ratée sans régularité ([[E-048]]) | oui | non (`scoring.ts` ligne `ratee`) | non (`schema.sql`) | non |
-| Siestes près de la lettre du jour ([[E-046]]) | oui | non | – | – |
-| Réglages allégés, sans « Tout effacer » ([[E-047]]) | oui | non | – | – |
-| Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-044]]) | oui | oui | oui | non |
-| En ligne : connexion, amis, classement ([[E-051]]) | en cours | non | oui | non |
+| Nuit ratée sans régularité ([[E-048]]) | oui | non | oui (`scoring.ts` et `schema.sql`) | non |
+| Boost sur la nuit dimanche → lundi ([[E-057]]) | oui | non | oui (`scoring.ts` et `schema.sql`) | non |
+| Récap le dimanche à 20 h ([[E-055]]) | oui | non | oui | non |
+| Réglages allégés, sans « Tout effacer » ([[E-047]]) | oui | non | oui | – |
+| Groupes d'amis ([[E-058]] à [[E-060]]) | oui | non | oui | non |
+| Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |
 
 ## Questions ouvertes
 
 - Pas de −20 par demi-heure pour la régularité ([[E-025]]).
 - Régularité à 0 % après une nuit non saisie ([[E-026]]).
-- Nuits doublées par le boost : lundi → mardi seulement, ou aussi dimanche → lundi ([[E-040]]) ?
 - Palette du design system ([[E-032]]) et icône cœur ([[E-033]]).

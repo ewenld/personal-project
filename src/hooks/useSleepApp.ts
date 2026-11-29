@@ -2,7 +2,7 @@
 import { SHOW_SIMULATION } from '../config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Bounds, Day } from '../domain/types.ts';
-import { boostFor, weekStats } from '../domain/scoring.ts';
+import { boostBadge, weekStats } from '../domain/scoring.ts';
 import * as S from '../domain/state.ts';
 import { dayNum, mondayOf } from '../domain/time.ts';
 import type { Repository } from '../data/repository.ts';
@@ -59,25 +59,28 @@ export function useSleepApp(repo: Repository) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const today: Day = useMemo(() => dayNum(new Date()) + (state?.simDays ?? 0), [state?.simDays, tick]);
+  // From 20:00 (Sunday recap, boost badge). The simulation can force it.
+  const [simEvening, setSimEvening] = useState<boolean | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const realEvening = useMemo(() => new Date().getHours() >= S.RECAP_HOUR, [tick]);
+  const evening = simulate && simEvening !== null ? simEvening : realEvening;
 
   const derived = useMemo(() => {
     if (!state) return null;
     const monday = mondayOf(today);
     const napsToday = state.naps[today]?.length ?? 0;
-    let boostText: string | null = null;
-    if (boostFor(today, 'nap', state.nights)) boostText = 'Lundi boost : tes siestes et ta nuit de ce soir comptent double.';
-    else if (boostFor(today, 'night', state.nights) && !state.nights[today]) boostText = 'Ta nuit de lundi à mardi compte double.';
     return {
       monday,
       todayNight: state.nights[today] ?? null,
       napsLeft: S.napsLeft(state, today),
       napsToday,
-      boostText,
-      recapWeek: S.recapDue(state, today),
+      /** « x2 boost » next to the pdv, without explanation */
+      boost: boostBadge(today, evening, state.nights),
+      recapWeek: S.recapDue(state, today, evening),
       weeks: S.historyWeeks(state, today),
       hasDemo: S.hasDemo(state),
     };
-  }, [state, today]);
+  }, [state, today, evening]);
 
   /** Applies a change; returns the error message, or null when saved. */
   const apply = (r: { state: AppState | null; error: string | null }): string | null => {
@@ -99,8 +102,12 @@ export function useSleepApp(repo: Repository) {
     addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),
-    markRecapSeen() {
-      if (state) save({ ...state, recapSeen: mondayOf(today) });
+    evening,
+    /** simulation: switch between morning and 20:00 */
+    toggleEvening: () => setSimEvening(!evening),
+    /** The recap of the week starting on `monday` was seen. */
+    markRecapSeen(monday: Day) {
+      if (state && (state.recapSeen === null || state.recapSeen < monday + 7)) save({ ...state, recapSeen: monday + 7 });
     },
     clearDemo() {
       if (state) save(S.clearDemo(state));
@@ -112,6 +119,7 @@ export function useSleepApp(repo: Repository) {
       if (state) save({ ...S.demoState(dayNum(new Date()) + state.simDays), simDays: state.simDays });
     },
     nextDay() {
+      setSimEvening(false);
       if (state) save({ ...state, simDays: state.simDays + 1 });
     },
     resetDay() {

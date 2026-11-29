@@ -78,8 +78,8 @@ export function WeekRecap({ monday, stats: s, before: p, bounds, onEnd }: Props)
         <p className="big">× 2</p>
         <h2>Boost débloqué pour lundi</h2>
         <p>
-          Tes 7 nuits ont rempli toute ta fenêtre, de {fmtBorne(bounds.start)} à {fmtBorne(bounds.end)}. Les siestes de ce
-          lundi et ta nuit du lundi au mardi comptent double, en plus du × 1,25.
+          Tes 7 nuits ont rempli toute ta fenêtre, de {fmtBorne(bounds.start)} à {fmtBorne(bounds.end)}. Ta nuit de dimanche
+          à lundi et tes siestes de lundi comptent double, en plus du × 1,25.
         </p>
         <p><BoostPill /> s'affichera à côté de chaque pdv gagné grâce au boost.</p>
       </>

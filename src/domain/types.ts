@@ -81,7 +81,7 @@ export interface AppState {
   nights: Record<string, Night>;
   /** keyed by Day, at most 2 per day */
   naps: Record<string, Nap[]>;
-  /** Monday (Day) of the last week whose recap was opened, or null */
+  /** Monday after the last week whose recap was seen (the recap of week W sets W + 7), or null */
   recapSeen: Day | null;
   /** days added to today's date, used to simulate several days in a row (dev only) */
   simDays: number;

@@ -1,0 +1,84 @@
+# État actuel
+
+Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026). Chaque ligne renvoie à l'entrée qui la justifie ; l'historique des versions remplacées est dans les entrées elles-mêmes.
+
+## Produit
+
+- Objectif : dormir 9 h par nuit, à horaires réguliers ([[E-001]]). V1 Sommeil, puis V2 Sport et V3 Alimentation, avec un classement entre amis ([[E-002]]).
+- Les changements demandés après le 29/11 à 19:07 restent dans le prototype pour l'instant ([[E-049]]).
+
+## Points (pdv)
+
+| Règle | Valeur | Entrée |
+| --- | --- | --- |
+| Heure dormie dans les bornes | +10 pdv | [[E-003]] |
+| Heure dormie hors bornes | +5 pdv | [[E-003]] |
+| Heure de sieste (2 par jour au plus) | +10 pdv | [[E-041]] |
+| Régularité avec la veille > 80 % | +20 pdv | [[E-005]] |
+| Nuit parfaite : régularité 100 % et toute la fenêtre dormie, dépasser est permis | +50 pdv | [[E-021]] |
+| Retour dans les rails : nuit ≥ 70 % de la fenêtre après une nuit ratée | × 1,25 sur le total, bonus compris | [[E-006]], [[E-013]] |
+| Semaine parfaite : 7 nuits à 100 % de la fenêtre, sans condition de régularité | × 2 le lundi, cumulable avec × 1,25 | [[E-039]] |
+
+- Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
+- Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
+- Les bonus +50 et +20 se cumulent ([[E-013]]).
+- On ne saisit que la nuit du jour, une fois, sans correction ([[E-014]]). Heures arrondies à 10 min ([[E-017]]).
+- Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).
+
+## Régularité (« similitude » dans le PRD et le code)
+
+- Coucher et lever comparés à ceux de la veille, sur les heures réelles. Chaque côté vaut 100 % jusqu'à 30 min d'écart, puis baisse par demi-heure ; la régularité est la moyenne des deux côtés ([[E-024]]).
+- Pas : −20 points par demi-heure au-delà de 30 min, plancher 0 par côté. **Proposition de Claude, pas validée par Ewen** ([[E-025]]).
+- Première nuit : régularité non calculée ([[E-018]]).
+- Après une nuit non saisie : 0 %. **Hypothèse de Claude** ([[E-026]]).
+
+## Nuit ratée
+
+- Moins de 70 % de la fenêtre dormie, ou nuit non saisie. La régularité ne compte plus ([[E-048]], remplace [[E-008]]). Une nuit non saisie est ratée ([[E-015]]).
+
+## Semaine
+
+- Sous le graphique : pdv de la semaine et moyenne par nuit, une nuit non saisie comptant 0 h ([[E-034]]) ; les siestes à côté, « 6h + 2 min de sieste » ([[E-035]]).
+- Récap en 3 étapes, une fois par nouvelle semaine ([[E-037]]). Historique des semaines en lecture seule, sans pdv ([[E-038]]).
+- Le × 2 porte sur les siestes du lundi et la nuit lundi → mardi. **Hypothèse de Claude** ([[E-040]]).
+
+## Siestes
+
+- 2 par jour au plus, sans durée minimale ni maximale ; elles donnent juste des points ([[E-041]]).
+- Sur le graphique : petits blocs bleu #1fa8ff, halo adouci, empilés juste au-dessus de la lettre du jour ([[E-046]]).
+
+## Écrans
+
+- Pas de légende sous le graphique ([[E-027]]). Toucher une barre ouvre le même écran que la confirmation de saisie ([[E-036]]).
+- Saisie : tiroir « Ajouter mon temps de sommeil », « Maintenant » seulement sur « Levé à » ([[E-043]]). Bouton « Ajouter une sieste » = composant ActionCard du Figma ([[E-042]]).
+- Confirmation : le mot affiché est « régularité », sans pourcentage pour « dans les bornes » ([[E-044]]).
+- Réglages : pas d'explication des points, heure ouverte au clic, sans « Tout effacer » ([[E-047]]).
+
+## Design
+
+- Noir, blanc et or (or réservé aux nuits parfaites) ([[E-031]], [[E-030]]). Refonte ouverte : Ewen garde les textes de l'option A et n'a retenu aucune palette ([[E-032]]).
+- Icône cœur « points de vie » à visages, en attente de retour ([[E-033]]).
+
+## Technique et en ligne
+
+- PWA Vite + React + TypeScript, calculs purs dans src/domain, stockage derrière Repository ([[E-010]]). Prototype porté dans l'app par la PR 1 ([[E-050]]).
+- Jouer en ligne avec ses amis : PR 2 ouverte, à fusionner après les réglages Supabase ([[E-051]]). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]).
+
+## Écarts connus
+
+Ce qui est décidé mais pas encore partout. À vider au fil des portages.
+
+| Décision | Prototype | App (main) | PR 2 (SQL) | PRD |
+| --- | --- | --- | --- | --- |
+| Nuit ratée sans régularité ([[E-048]]) | oui | non (`scoring.ts` ligne `ratee`) | non (`schema.sql`) | non |
+| Siestes près de la lettre du jour ([[E-046]]) | oui | non | – | – |
+| Réglages allégés, sans « Tout effacer » ([[E-047]]) | oui | non | – | – |
+| Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-044]]) | oui | oui | oui | non |
+| En ligne : connexion, amis, classement ([[E-051]]) | en cours | non | oui | non |
+
+## Questions ouvertes
+
+- Pas de −20 par demi-heure pour la régularité ([[E-025]]).
+- Régularité à 0 % après une nuit non saisie ([[E-026]]).
+- Nuits doublées par le boost : lundi → mardi seulement, ou aussi dimanche → lundi ([[E-040]]) ?
+- Palette du design system ([[E-032]]) et icône cœur ([[E-033]]).

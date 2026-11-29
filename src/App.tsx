@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { createLocalRepository } from './data/localRepository.ts';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { Repository } from './data/repository.ts';
+import type { Account } from './hooks/useAccount.ts';
+import type { LadderRow } from './data/social.ts';
 import { useSleepApp } from './hooks/useSleepApp.ts';
 import { RULES } from './domain/scoring.ts';
 import { weekHasData } from './domain/state.ts';
 import type { Day } from './domain/types.ts';
 import { fmtDur, fmtLong, fmtMin, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
-import { SHOW_SIMULATION } from './config';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
 import { NapDoneSheet, NightDetailSheet } from './components/NightDetailSheet.tsx';
@@ -13,12 +14,17 @@ import { SettingsSheet } from './components/SettingsSheet.tsx';
 import { WeeksSheet } from './components/WeeksSheet.tsx';
 import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
+import { LadderSheet, rankOf } from './components/LadderSheet.tsx';
 
-const repo = createLocalRepository();
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'settings' | 'weeks' | 'feedback' | 'detail' | 'ladder';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'settings' | 'weeks' | 'feedback' | 'detail';
+interface Props {
+  repo: Repository;
+  /** online only: sign-in, friends and ladder */
+  account?: Account;
+}
 
-export function App() {
+export function App({ repo, account }: Props) {
   const app = useSleepApp(repo);
   const [panel, setPanel] = useState<Panel>('none');
   const [popHidden, setPopHidden] = useState(false);
@@ -31,6 +37,26 @@ export function App() {
   const idx = weekdayIdx(app.today);
   useLayoutEffect(() => placePop(popRef.current, barX(idx) / CHART_WIDTH));
 
+  // Your rank this week, refreshed when your pdv change or the ladder closes.
+  const social = account?.social ?? null;
+  const monday = app.derived?.monday ?? null;
+  const myPts = monday !== null ? app.statsOf(monday)?.pts : undefined;
+  const [ladder, setLadder] = useState<LadderRow[] | null>(null);
+  useEffect(() => {
+    if (!social || monday === null || panel === 'ladder') return;
+    let alive = true;
+    const t = setTimeout(() => social.ladder(monday).then((r) => alive && setLadder(r), () => undefined), 400);
+    return () => { alive = false; clearTimeout(t); };
+  }, [social, monday, myPts, panel]);
+
+  if (app.loadError) {
+    return (
+      <main className="app auth">
+        <p className="err">{app.loadError}</p>
+        <button className="btn primary" onClick={app.retryLoad}>Réessayer</button>
+      </main>
+    );
+  }
   if (!app.state || !app.derived) return <main className="app" />;
   const { state, derived, today } = app;
   const close = () => { setPanel('none'); setFlash(false); };
@@ -51,7 +77,7 @@ export function App() {
 
   return (
     <>
-      {SHOW_SIMULATION && (
+      {app.simulate && (
         <div className="sim">
           <span>Simulation · {fmtLong(today)}</span>
           <button className="sim-btn" onClick={() => { app.nextDay(); resetUi(); }}>Jour suivant →</button>
@@ -88,9 +114,26 @@ export function App() {
           <p className="sub">{avgTxt}</p>
         </section>
 
+        {app.syncError && (
+          <p className="banner err" role="alert">
+            <span>{app.syncError}</span>
+            <button className="link" onClick={app.dismissSyncError}>OK</button>
+          </p>
+        )}
+        {account?.notice && (
+          <p className="banner" role="status">
+            <span>{account.notice}</span>
+            <button className="link" onClick={account.dismissNotice}>OK</button>
+          </p>
+        )}
+
         {!past && (
           <ActionCard label="Ajouter une sieste" meta={`+${RULES.perHourNap} pdv/h`} disabled={derived.napsLeft <= 0}
             onClick={() => setPanel('nap')} />
+        )}
+
+        {social && !past && (
+          <ActionCard label="Classement avec mes amis" meta={rankText(ladder)} onClick={() => setPanel('ladder')} />
         )}
 
         {derived.hasDemo && !past && (
@@ -121,7 +164,14 @@ export function App() {
         {panel === 'napDone' && lastNap && <NapDoneSheet nap={lastNap} onClose={close} />}
         {panel === 'settings' && (
           <SettingsSheet bounds={state.bounds} hasDemo={derived.hasDemo} onClose={close}
-            onSaveBounds={app.setBounds} onClearDemo={app.clearDemo} onWipe={() => { app.wipe(); resetUi(); }} />
+            onSaveBounds={app.setBounds} onClearDemo={app.clearDemo}
+            onWipe={app.online ? undefined : () => { app.wipe(); resetUi(); }}
+            account={account?.profile?.name ? {
+              email: account.email, name: account.profile.name, onRename: account.rename, onSignOut: account.signOut,
+            } : undefined} />
+        )}
+        {panel === 'ladder' && social && account?.profile && (
+          <LadderSheet social={social} monday={derived.monday} inviteCode={account.profile.inviteCode} onClose={close} />
         )}
         {panel === 'weeks' && (
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
@@ -140,6 +190,15 @@ export function App() {
       </main>
     </>
   );
+}
+
+/** "2e sur 4", "1er sur 3", or the invite hint when alone. */
+function rankText(rows: LadderRow[] | null): string {
+  if (!rows) return '';
+  const i = rows.findIndex((r) => r.isMe);
+  if (rows.length <= 1 || i < 0) return 'Inviter';
+  const rank = rankOf(rows, i);
+  return `${rank === 1 ? '1er' : `${rank}e`} sur ${rows.length}`;
 }
 
 /** Keeps the popover inside the screen, its arrow above today's bar. */

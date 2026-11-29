@@ -1,6 +1,6 @@
 // All app state and actions live here; screens only display and call actions (rule 3).
 import { SHOW_SIMULATION } from '../config';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Bounds, Day } from '../domain/types.ts';
 import { boostFor, weekStats } from '../domain/scoring.ts';
 import * as S from '../domain/state.ts';
@@ -10,18 +10,28 @@ import type { Repository } from '../data/repository.ts';
 export function useSleepApp(repo: Repository) {
   const [state, setState] = useState<AppState | null>(null);
   const [tick, setTick] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [loads, setLoads] = useState(0);
+  const version = useRef(0);
+  const simulate = SHOW_SIMULATION && !repo.online;
 
   useEffect(() => {
     let alive = true;
-    repo.load().then((loaded) => {
-      if (!alive) return;
-      // Outside simulation mode, "today" is always the real today.
-      setState(loaded ? { ...loaded, simDays: SHOW_SIMULATION ? loaded.simDays ?? 0 : 0 } : S.demoState(dayNum(new Date())));
-    });
+    setLoadError(null);
+    repo.load().then(
+      (loaded) => {
+        if (!alive) return;
+        // Outside simulation mode, "today" is always the real today. Online, a new account starts empty.
+        if (loaded) setState({ ...loaded, simDays: simulate ? loaded.simDays ?? 0 : 0 });
+        else setState(repo.online ? S.emptyState(dayNum(new Date())) : S.demoState(dayNum(new Date())));
+      },
+      (e: Error) => alive && setLoadError(e.message),
+    );
     return () => {
       alive = false;
     };
-  }, [repo]);
+  }, [repo, loads, simulate]);
 
   // Refresh "today" every minute so the week rolls over at midnight.
   useEffect(() => {
@@ -32,7 +42,17 @@ export function useSleepApp(repo: Repository) {
   const save = useCallback(
     (next: AppState) => {
       setState(next);
-      void repo.save(next);
+      setSyncError(null);
+      const v = ++version.current;
+      repo.save(next).then(
+        // Online: take the points as the server computed them.
+        (server) => server && v === version.current && setState(server),
+        (e: Error) => {
+          setSyncError(e.message);
+          // Show what is really saved online.
+          repo.load().then((s) => s && setState(s), () => undefined);
+        },
+      );
     },
     [repo],
   );
@@ -68,6 +88,12 @@ export function useSleepApp(repo: Repository) {
   return {
     state,
     today,
+    online: repo.online,
+    simulate,
+    loadError,
+    syncError,
+    retryLoad: () => setLoads((n) => n + 1),
+    dismissSyncError: () => setSyncError(null),
     derived,
     statsOf: (monday: Day) => (state ? weekStats(monday, today, state.nights, state.naps) : null),
     addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),

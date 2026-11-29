@@ -30,10 +30,10 @@ export function LadderSheet({ social, monday, inviteCode, onClose }: Props) {
 
   const invite = async () => {
     const url = inviteLink(inviteCode);
-    const text = 'Viens comparer tes nuits avec moi sur Sommeil 9 h.';
+    const text = 'Viens comparer tes nuits avec moi sur Slip.';
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Sommeil 9 h', text, url });
+        await navigator.share({ title: 'Slip', text, url });
         return;
       }
       await navigator.clipboard.writeText(url);

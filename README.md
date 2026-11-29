@@ -1,4 +1,4 @@
-# Sommeil 9 h
+# Slip
 
 A habit app to build and keep the habit of sleeping 9 hours a night at regular times.
 Installable on a phone as a PWA (Progressive Web App).

@@ -1,7 +1,10 @@
 import type { AppState } from '../domain/types.ts';
+import { migrateV1 } from '../domain/state.ts';
+import { dayNum } from '../domain/time.ts';
 import type { Repository } from './repository.ts';
 
-const KEY = 'sommeil-9h/v1';
+const KEY = 'sommeil-9h/v2';
+const OLD_KEY = 'sommeil-9h/v1';
 
 /** Stores everything in the browser. Falls back to memory if storage is blocked. */
 export function createLocalRepository(): Repository {
@@ -11,6 +14,9 @@ export function createLocalRepository(): Repository {
       try {
         const raw = localStorage.getItem(KEY);
         if (raw) return JSON.parse(raw) as AppState;
+        // Version 1 kept nights without frozen points: rebuild them once.
+        const old = localStorage.getItem(OLD_KEY);
+        if (old) return migrateV1(JSON.parse(old), dayNum(new Date()));
       } catch {
         /* storage unavailable: use memory */
       }
@@ -20,6 +26,7 @@ export function createLocalRepository(): Repository {
       memory = state;
       try {
         localStorage.setItem(KEY, JSON.stringify(state));
+        localStorage.removeItem(OLD_KEY);
       } catch {
         /* storage unavailable: memory only */
       }

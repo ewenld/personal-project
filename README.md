@@ -27,10 +27,12 @@ Three rules keep a later move to Expo (React Native) cheap:
 
 ```
 src/
-  domain/      types, time helpers, nights (window, week), scoring (pdv rules) + tests
+  domain/      types, time helpers, nights (window), scoring (pdv rules, boost, week stats),
+               state (pure state changes, recap, history, demo data) + tests
   data/        Repository interface, local (browser) implementation
   hooks/       useSleepApp: state + actions, the only place screens talk to
-  components/  SleepChart, NightSheet, SettingsSheet, FeedbackSheet, Sheet
+  components/  SleepChart, TimeSheet (night + nap entry), NightDetailSheet (confirmation and detail),
+               WeekRecap, WeeksSheet (history), SettingsSheet, ActionCard, Sheet
   App.tsx      the home screen, wires everything together
 ```
 
@@ -42,9 +44,16 @@ All in `src/domain/scoring.ts` (`RULES`):
 | --- | --- |
 | Each hour slept inside the window | 10 |
 | Each hour slept outside the window | 5 |
-| Similarity with yesterday above 80 % | +20 |
-| Perfect night (100 % similarity, whole window slept) | +50 |
-| Back on track after an off-track night (< 70 %) | × 1.25 |
+| Regularity with yesterday above 80 % | +20 |
+| Perfect night (100 % regularity, whole window slept) | +50 |
+| Back on track after an off-track night (< 70 %) | × 1.25 on the total |
+| Perfect week (7 nights with the whole window slept) | × 2 on the Monday naps and the Monday→Tuesday night |
+| Each hour of nap (2 naps a day at most) | 10 |
+
+Regularity (« similitude » in the PRD) compares bedtime and wake-up with yesterday: within 30 min = 100 % for that side,
+each extra half hour removes 20 points (floor 0), then the two sides are averaged.
+A night not saved counts as 0 h in the weekly average and as an off-track night with 0 % regularity.
+Points are frozen when a night is saved: changing the bounds does not recompute the past.
 
 ## Roadmap to the ladder
 

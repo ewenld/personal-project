@@ -1,15 +1,11 @@
 // All app state and actions live here; screens only display and call actions (rule 3).
 import { SHOW_SIMULATION } from '../config';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AppState, Bounds } from '../domain/types.ts';
-import { buildNight, seedDemo, upsertNight, weekHoursInWindow, weekOf } from '../domain/nights.ts';
-import { weekPdv } from '../domain/scoring.ts';
-import { dayKey, startOfDay } from '../domain/time.ts';
+import type { AppState, Bounds, Day } from '../domain/types.ts';
+import { boostFor, weekStats } from '../domain/scoring.ts';
+import * as S from '../domain/state.ts';
+import { dayNum, mondayOf } from '../domain/time.ts';
 import type { Repository } from '../data/repository.ts';
-
-const DEFAULT_BOUNDS: Bounds = { start: 22 * 60, end: 8 * 60 };
-
-const freshState = (): AppState => ({ bounds: DEFAULT_BOUNDS, nights: seedDemo(new Date()), simDays: 0 });
 
 export function useSleepApp(repo: Repository) {
   const [state, setState] = useState<AppState | null>(null);
@@ -18,8 +14,9 @@ export function useSleepApp(repo: Repository) {
   useEffect(() => {
     let alive = true;
     repo.load().then((loaded) => {
+      if (!alive) return;
       // Outside simulation mode, "today" is always the real today.
-      if (alive) setState(loaded ? { ...loaded, simDays: SHOW_SIMULATION ? loaded.simDays ?? 0 : 0 } : freshState());
+      setState(loaded ? { ...loaded, simDays: SHOW_SIMULATION ? loaded.simDays ?? 0 : 0 } : S.demoState(dayNum(new Date())));
     });
     return () => {
       alive = false;
@@ -32,61 +29,67 @@ export function useSleepApp(repo: Repository) {
     return () => clearInterval(id);
   }, []);
 
-  const update = useCallback(
-    (fn: (s: AppState) => AppState) => {
-      setState((prev) => {
-        if (!prev) return prev;
-        const next = fn(prev);
-        void repo.save(next);
-        return next;
-      });
+  const save = useCallback(
+    (next: AppState) => {
+      setState(next);
+      void repo.save(next);
     },
     [repo],
   );
 
-  const now = useMemo(() => {
-    const d = new Date();
-    if (state) d.setDate(d.getDate() + state.simDays);
-    return d;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.simDays, tick]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const today: Day = useMemo(() => dayNum(new Date()) + (state?.simDays ?? 0), [state?.simDays, tick]);
 
   const derived = useMemo(() => {
     if (!state) return null;
-    const week = weekOf(now, state.nights);
+    const monday = mondayOf(today);
+    const napsToday = state.naps[today]?.length ?? 0;
+    let boostText: string | null = null;
+    if (boostFor(today, 'nap', state.nights)) boostText = 'Lundi boost : tes siestes et ta nuit de ce soir comptent double.';
+    else if (boostFor(today, 'night', state.nights) && !state.nights[today]) boostText = 'Ta nuit de lundi à mardi compte double.';
     return {
-      week,
-      totalHours: weekHoursInWindow(week, state.bounds),
-      pdv: weekPdv(week, state.nights, state.bounds),
-      todayNight: week.find((d) => d.isToday)?.night ?? null,
-      hasDemo: state.nights.some((n) => n.demo),
+      monday,
+      todayNight: state.nights[today] ?? null,
+      napsLeft: S.napsLeft(state, today),
+      napsToday,
+      boostText,
+      recapWeek: S.recapDue(state, today),
+      weeks: S.historyWeeks(state, today),
+      hasDemo: S.hasDemo(state),
     };
-  }, [state, now]);
+  }, [state, today]);
+
+  /** Applies a change; returns the error message, or null when saved. */
+  const apply = (r: { state: AppState | null; error: string | null }): string | null => {
+    if (r.state) save(r.state);
+    return r.error;
+  };
 
   return {
     state,
-    now,
+    today,
     derived,
-    /** Saves today's night and returns its key, to show the feedback. */
-    addTodayNight(bed: string, wake: string): string {
-      const night = buildNight(bed, wake, startOfDay(now));
-      update((s) => ({ ...s, nights: upsertNight(s.nights, night) }));
-      return dayKey(new Date(night.wake));
-    },
-    setBounds(bounds: Bounds) {
-      update((s) => ({ ...s, bounds }));
+    statsOf: (monday: Day) => (state ? weekStats(monday, today, state.nights, state.naps) : null),
+    addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),
+    addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
+    setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),
+    markRecapSeen() {
+      if (state) save({ ...state, recapSeen: mondayOf(today) });
     },
     clearDemo() {
-      update((s) => ({ ...s, nights: s.nights.filter((n) => !n.demo) }));
+      if (state) save(S.clearDemo(state));
     },
     wipe() {
-      update((s) => ({ ...s, nights: [] }));
+      if (state) save({ ...S.emptyState(today, state.bounds), simDays: state.simDays });
+    },
+    loadDemo() {
+      if (state) save({ ...S.demoState(dayNum(new Date()) + state.simDays), simDays: state.simDays });
     },
     nextDay() {
-      update((s) => ({ ...s, simDays: s.simDays + 1 }));
+      if (state) save({ ...state, simDays: state.simDays + 1 });
     },
     resetDay() {
-      update((s) => ({ ...s, simDays: 0 }));
+      if (state) save({ ...state, simDays: 0 });
     },
   };
 }

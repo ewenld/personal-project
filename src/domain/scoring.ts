@@ -1,61 +1,163 @@
 // Points (pdv) rules. Pure TypeScript so the same file can later run on the
 // server to compute the ladder and prevent cheating.
-import type { Bounds, Night } from './types.ts';
-import { overlap, previousNight, winHours, clip, type WeekDay } from './nights.ts';
+import type { Bounds, Day, Nap, NapResult, Night, NightResult, NightTimes } from './types.ts';
+import { inWindow, windowOf } from './nights.ts';
+import { weekdayIdx, mondayOf } from './time.ts';
 
 export const RULES = {
   /** pdv per hour slept inside the window */
   perHourIn: 10,
   /** pdv per hour slept outside the window */
   perHourOut: 5,
-  /** similarity with yesterday above this earns the bonus */
+  /** regularity with yesterday above this earns the bonus */
   similarityThreshold: 0.8,
   similarityBonus: 20,
   perfectBonus: 50,
-  /** below this (hours ratio or similarity), the night is "off track" */
+  /** below this (window ratio or regularity), the night is off track */
   offTrackThreshold: 0.7,
   /** multiplier when you get back on track after an off-track night */
-  comebackBoost: 0.25,
+  comebackMultiplier: 1.25,
+  /** bedtime and wake-up within this many minutes of yesterday: 100 % on that side */
+  regularityTolerance: 30,
+  /** each extra half hour of gap removes this from that side */
+  regularityStep: 0.2,
+  /** multiplier after a perfect week (Monday naps and the Monday→Tuesday night) */
+  perfectWeekBoost: 2,
+  /** pdv per hour of nap */
+  perHourNap: 10,
+  maxNapsPerDay: 2,
 } as const;
 
-/** Shared hours inside the window divided by the hours covered by either night (0..1). */
-export function similarity(a: Night | null, b: Night | null, bounds: Bounds): number | null {
-  if (!a || !b) return null;
-  const [x0, x1] = clip(a, bounds);
-  const [y0, y1] = clip(b, bounds);
-  const inter = Math.max(0, Math.min(x1, y1) - Math.max(x0, y0));
-  const union = (x1 - x0) + (y1 - y0) - inter;
-  return union <= 0 ? 0 : inter / union;
+type Nights = Record<string, Night>;
+
+/** Score of one side (bedtime or wake-up) from its gap with yesterday, in minutes. */
+export function sideScore(gap: number): number {
+  const halfHoursOver = Math.max(0, Math.ceil(gap / RULES.regularityTolerance) - 1);
+  return Math.max(0, 1 - halfHoursOver * RULES.regularityStep);
 }
 
-const isFull = (x: number) => Math.round(x * 1000) === 1000;
-
-function core(nights: Night[], n: Night, bounds: Bounds) {
-  const prev = previousNight(nights, n);
-  const W = winHours(bounds);
-  const hours = (n.wake - n.bed) / 3600000;
-  const inWindow = overlap(n, bounds);
-  const ratio = inWindow / W;
-  const sim = similarity(n, prev, bounds);
-  const perfect = sim !== null && isFull(sim) && isFull(ratio);
-  const offTrack = ratio < RULES.offTrackThreshold || (sim !== null && sim < RULES.offTrackThreshold);
-  return { prev, W, hours, inWindow, ratio, sim, perfect, offTrack };
+/**
+ * Regularity with yesterday (shown as « Régularité avec hier »; « similitude » in the PRD):
+ * bedtime and wake-up compared with yesterday's, then averaged. Rounded to 1 %.
+ */
+export function regularity(a: NightTimes, b: NightTimes): number {
+  const s = (sideScore(Math.abs(a.bed - b.bed)) + sideScore(Math.abs(a.wake - b.wake))) / 2;
+  return Math.round(s * 100) / 100;
 }
 
-export type NightResult = ReturnType<typeof evaluateNight>;
+/** The whole window slept. */
+export const fullNight = (n: Night | undefined): boolean => !!n && n.res.inWin >= n.res.winLen;
 
-export function evaluateNight(nights: Night[], n: Night, bounds: Bounds) {
-  const c = core(nights, n, bounds);
-  const outside = Math.max(0, c.hours - c.inWindow);
-  const ptsIn = c.inWindow * RULES.perHourIn;
-  const ptsOut = outside * RULES.perHourOut;
-  const simBonus = c.sim !== null && c.sim > RULES.similarityThreshold ? RULES.similarityBonus : 0;
-  const perfectBonus = c.perfect ? RULES.perfectBonus : 0;
+/** Perfect week: the 7 nights saved, each with 100 % of the window slept (regularity not required). */
+export function perfectWeek(monday: Day, nights: Nights): boolean {
+  for (let d = monday; d < monday + 7; d++) if (!fullNight(nights[d])) return false;
+  return true;
+}
+
+/**
+ * After a perfect week, × 2 on the Monday naps and on the Monday→Tuesday night
+ * (the night saved on Tuesday morning).
+ */
+export function boostFor(day: Day, kind: 'night' | 'nap', nights: Nights): boolean {
+  const idx = weekdayIdx(day);
+  if (kind === 'nap' ? idx !== 0 : idx !== 1) return false;
+  return perfectWeek(mondayOf(day) - 7, nights);
+}
+
+/** Points of a night, frozen when the night is saved. `nights` holds the nights already saved. */
+export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds): NightResult {
+  const win = windowOf(bounds);
+  const dur = night.wake - night.bed;
+  const inWin = inWindow(night, bounds);
+  const outside = dur - inWin;
+  const ratio = inWin / win.len;
+  const isFirst = !Object.keys(nights).some((k) => Number(k) < day);
+  const prev = nights[day - 1];
+  let sim: number | null = null;
+  let prevRatee = false;
+  let prevMissing = false;
+  if (!isFirst) {
+    if (prev) {
+      sim = regularity(night, prev);
+      prevRatee = prev.res.ratee;
+    } else {
+      // A night not saved counts as an off-track night with 0 % regularity.
+      sim = 0;
+      prevRatee = true;
+      prevMissing = true;
+    }
+  }
+  const perfect = !isFirst && sim === 1 && inWin >= win.len;
+  const ratee = ratio < RULES.offTrackThreshold || (sim !== null && sim < RULES.offTrackThreshold);
+  const ptsIn = (inWin / 60) * RULES.perHourIn;
+  const ptsOut = (outside / 60) * RULES.perHourOut;
+  const simBonus = sim !== null && sim > RULES.similarityThreshold ? RULES.similarityBonus : 0;
+  const perfectBonus = perfect ? RULES.perfectBonus : 0;
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
-  const comeback = !!c.prev && core(nights, c.prev, bounds).offTrack && c.ratio >= RULES.offTrackThreshold;
-  const pdv = Math.round(comeback ? base * (1 + RULES.comebackBoost) : base);
-  return { ...c, outside, ptsIn, ptsOut, simBonus, perfectBonus, comeback, pdv };
+  const buff = prevRatee && ratio >= RULES.offTrackThreshold;
+  const boost = boostFor(day, 'night', nights);
+  const pts = Math.round(base * (buff ? RULES.comebackMultiplier : 1) * (boost ? RULES.perfectWeekBoost : 1));
+  return {
+    dur, inWin, outside, ratio, winLen: win.len, sim, isFirst, prevMissing, perfect, ratee,
+    ptsIn, ptsOut, simBonus, perfectBonus, base, buff, boost, pts,
+  };
 }
 
-export const weekPdv = (week: WeekDay[], nights: Night[], bounds: Bounds): number =>
-  week.reduce((t, d) => t + (d.night ? evaluateNight(nights, d.night, bounds).pdv : 0), 0);
+/** A nap: +10 pdv/h, × 2 on a boost Monday. It does not change perfect nights or regularity. */
+export function evaluateNap(nap: { start: number; end: number }, day: Day, nights: Nights): NapResult {
+  const dur = nap.end - nap.start;
+  const boost = boostFor(day, 'nap', nights);
+  const base = (dur / 60) * RULES.perHourNap;
+  return { dur, base, boost, pts: Math.round(base * (boost ? RULES.perfectWeekBoost : 1)) };
+}
+
+export function napError(start: number, end: number, napsToday: number): string | null {
+  if (napsToday >= RULES.maxNapsPerDay) return 'Deux siestes par jour au plus.';
+  if (end <= start) return 'La fin doit venir après le début.';
+  return null;
+}
+
+export interface WeekStats {
+  pts: number;
+  nightMin: number;
+  napMin: number;
+  perfect: number;
+  /** nights with the whole window slept */
+  full: number;
+  /** days counted in the average */
+  count: number;
+  /** average sleep per night, a night not saved counts 0 h; null before the first counted day */
+  avg: number | null;
+  napAvg: number;
+  isPerfect: boolean;
+}
+
+/**
+ * Stats of the week starting on `monday`, seen on `today`.
+ * Days counted in the average: the whole week once it is over; otherwise the days gone by,
+ * and today once its night is saved.
+ */
+export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<string, Nap[]>): WeekStats {
+  let count = 0;
+  let pts = 0, nightMin = 0, napMin = 0, perfect = 0, full = 0;
+  for (let d = monday; d < monday + 7; d++) {
+    const n = nights[d];
+    if (d < today || (d === today && n)) count++;
+    if (n) {
+      pts += n.res.pts;
+      nightMin += n.res.dur;
+      if (n.res.perfect) perfect++;
+      if (fullNight(n)) full++;
+    }
+    for (const p of naps[d] ?? []) {
+      pts += p.res.pts;
+      napMin += p.res.dur;
+    }
+  }
+  return {
+    pts, nightMin, napMin, perfect, full, count,
+    avg: count ? nightMin / count : null,
+    napAvg: count ? napMin / count : 0,
+    isPerfect: perfectWeek(monday, nights),
+  };
+}

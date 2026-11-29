@@ -1,55 +1,40 @@
-import { useState, type FormEvent } from 'react';
 import type { Bounds, Night } from '../domain/types.ts';
-import { buildNight, overlap } from '../domain/nights.ts';
-import { fmtH, fmtTime, fmtTotal, hm } from '../domain/time.ts';
-import { Sheet } from './Sheet.tsx';
+import { fmtHM } from '../domain/time.ts';
+import { TimeSheet } from './TimeSheet.tsx';
 
 interface Props {
   bounds: Bounds;
-  existing: Night | null;
-  onSave: (bed: string, wake: string) => void;
+  /** yesterday's night, to prefill the times */
+  yesterday: Night | null;
+  onSave: (bed: string, wake: string) => string | null;
   onClose: () => void;
 }
 
-/** "Ajouter mon temps de sommeil": always for today's wake-up. */
-export function NightSheet({ bounds, existing, onSave, onClose }: Props) {
-  const [bed, setBed] = useState(existing ? hm(new Date(existing.bed)) : fmtTime(bounds.start));
-  const [wake, setWake] = useState(existing ? hm(new Date(existing.wake)) : fmtTime(bounds.end));
-
-  let preview = '';
-  if (bed && wake) {
-    const n = buildNight(bed, wake, new Date());
-    preview = `${fmtTotal((n.wake - n.bed) / 3600000)} de sommeil, dont ${fmtTotal(overlap(n, bounds))} entre ${fmtH(bounds.start)} et ${fmtH(bounds.end)}`;
-  }
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (bed && wake) onSave(bed, wake);
-  };
-
+/** « Ajouter mon temps de sommeil »: always the night that ends today. */
+export function NightSheet({ bounds, yesterday, onSave, onClose }: Props) {
   return (
-    <Sheet title="Ajouter mon temps de sommeil" onClose={onClose}>
-      <form className="stack" onSubmit={submit}>
-        <div className="field">
-          <label htmlFor="nBed">Couché à</label>
-          <span className="field-end">
-            <button type="button" className="link" onClick={() => setBed(hm(new Date()))}>Maintenant</button>
-            <input type="time" id="nBed" value={bed} onChange={(e) => setBed(e.target.value)} required autoFocus />
-          </span>
-        </div>
-        <div className="field">
-          <label htmlFor="nWake">Levé à</label>
-          <span className="field-end">
-            <button type="button" className="link" onClick={() => setWake(hm(new Date()))}>Maintenant</button>
-            <input type="time" id="nWake" value={wake} onChange={(e) => setWake(e.target.value)} required />
-          </span>
-        </div>
-        <p className="hint">{preview}</p>
-        <div className="row">
-          <button type="submit" className="btn">Enregistrer</button>
-          <button type="button" className="btn ghost" onClick={onClose}>Annuler</button>
-        </div>
-      </form>
-    </Sheet>
+    <TimeSheet
+      title="Ajouter mon temps de sommeil"
+      rows={[
+        { id: 'eBed', label: 'Couché à', initial: yesterday ? fmtHM(yesterday.bed) : fmtHM(bounds.start + 60), step: 600 },
+        { id: 'eWake', label: 'Levé à', initial: yesterday ? fmtHM(yesterday.wake) : fmtHM(bounds.end), step: 600, now: true },
+      ]}
+      onSave={onSave}
+      onClose={onClose}
+    />
+  );
+}
+
+export function NapSheet({ onSave, onClose }: Pick<Props, 'onSave' | 'onClose'>) {
+  return (
+    <TimeSheet
+      title="Ajouter une sieste"
+      rows={[
+        { id: 'nStart', label: 'Endormi à', initial: '14:00' },
+        { id: 'nEnd', label: 'Réveillé à', initial: '14:30' },
+      ]}
+      onSave={onSave}
+      onClose={onClose}
+    />
   );
 }

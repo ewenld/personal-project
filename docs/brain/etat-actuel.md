@@ -6,7 +6,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 - Nom de l'app : Slip (ex « Sommeil 9 h ») ([[E-054]]).
 - Objectif : dormir 9 h par nuit, à horaires réguliers ([[E-001]]). V1 Sommeil, puis V2 Sport et V3 Alimentation, avec un classement entre amis ([[E-002]]).
-- Les changements du prototype faits après le 29/11 à 19:07 sont portés dans l'app, dans une PR à fusionner après le SQL Supabase ([[E-061]], remplace [[E-049]]).
+- Les changements du prototype faits après le 29/11 à 19:07 sont portés dans l'app, dans la PR 5 (https://github.com/ewenld/personal-project/pull/5), à fusionner après le SQL Supabase ([[E-061]], remplace [[E-049]]).
 
 ## Points (pdv)
 
@@ -70,7 +70,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 
-| Décision | Prototype | App (main) | PR groupes | PRD |
+| Décision | Prototype | App (main) | PR 5 | PRD |
 | --- | --- | --- | --- | --- |
 | Nuit ratée sans régularité ([[E-048]]) | oui | non | oui (`scoring.ts` et `schema.sql`) | non |
 | Boost sur la nuit dimanche → lundi ([[E-057]]) | oui | non | oui (`scoring.ts` et `schema.sql`) | non |

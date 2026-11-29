@@ -48,7 +48,7 @@
       "titre": "Portage dans l'app",
       "date": "2026-11-29",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLF8bBvsWtDMKemMeZBN41T",
-      "resume": "Portage du prototype dans le code. PR 1 : https://github.com/ewenld/personal-project/pull/1 (fusionnée le 29/11)."
+      "resume": "Portage du prototype dans le code. PR 1 : https://github.com/ewenld/personal-project/pull/1 (fusionnée le 29/11), puis portage du soir (nuit ratée v2, boost dimanche → lundi, récap 20 h, groupes)."
     },
     {
       "id": "S-enligne",
@@ -1031,7 +1031,8 @@
       ],
       "precise": [],
       "dans": [
-        "prototype"
+        "prototype",
+        "app"
       ],
       "citation": "Je veux qua la sieste s'ajoute sur la graphe de manière proportionnelle genre id\"alement le plus proche possible de la lettre du jour à chaque fois",
       "texte": "Bleu #1fa8ff (« peu electrique genre solo leveling », puis « Ok avec moins d'effet néon »), hauteur proportionnelle à la durée, empilées juste au-dessus de la lettre du jour.",

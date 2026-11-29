@@ -27,7 +27,7 @@ export function SignIn({ sendCode, verifyCode }: Props) {
 
   return (
     <main className="app auth">
-      <h1>Sommeil 9 h</h1>
+      <h1>Slip</h1>
       {invited && <p className="callout">Un ami t’invite à comparer vos nuits. Connecte-toi pour le rejoindre.</p>}
       {step === 'email' ? (
         <form className="stack" onSubmit={(e) => run(e, () => sendCode(email), () => setStep('code'))}>

@@ -1,4 +1,4 @@
--- Sommeil 9 h : base de données Supabase (comptes, nuits, siestes, amis, classement).
+-- Slip : base de données Supabase (comptes, nuits, siestes, amis, classement).
 -- À coller en entier dans Supabase > SQL Editor > New query, puis « Run ».
 -- Le fichier peut être relancé sans risque : il ne supprime aucune donnée.
 --

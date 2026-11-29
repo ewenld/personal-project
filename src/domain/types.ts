@@ -1,20 +1,88 @@
-/** A recorded night. Timestamps are epoch milliseconds. */
-export interface Night {
-  bed: number;
-  wake: number;
-  /** Example data shown on first launch, removable in one tap. */
-  demo?: boolean;
-}
-
 /** The sleep window, in minutes since midnight (e.g. 22:00 = 1320). */
 export interface Bounds {
   start: number;
   end: number;
 }
 
-export interface AppState {
+/**
+ * A day is a local calendar date counted in days since 1970-01-01 (see `dayNum`).
+ * A night belongs to the day you wake up on.
+ */
+export type Day = number;
+
+/**
+ * A night, in minutes on a timeline that starts at 00:00 the day before the wake-up day.
+ * Bed 23:00 / wake 07:00 = { bed: 1380, wake: 1860 }.
+ */
+export interface NightTimes {
+  bed: number;
+  wake: number;
+}
+
+/** Everything the points of a night depend on. Computed once, when the night is saved. */
+export interface NightResult {
+  /** minutes slept */
+  dur: number;
+  /** minutes slept inside the window */
+  inWin: number;
+  /** minutes slept outside the window */
+  outside: number;
+  /** inWin / winLen */
+  ratio: number;
+  /** window length in minutes */
+  winLen: number;
+  /** regularity with yesterday (0..1), null for the very first night */
+  sim: number | null;
+  isFirst: boolean;
+  /** yesterday had no night: regularity 0 % */
+  prevMissing: boolean;
+  perfect: boolean;
+  /** off-track night (< 70 % of the window, or regularity < 70 %) */
+  ratee: boolean;
+  ptsIn: number;
+  ptsOut: number;
+  simBonus: number;
+  perfectBonus: number;
+  base: number;
+  /** back on track after an off-track night: × 1.25 */
+  buff: boolean;
+  /** perfect-week boost: × 2 */
+  boost: boolean;
+  pts: number;
+}
+
+export interface Night extends NightTimes {
+  /** bounds when the night was saved (points are not recomputed when they change) */
   bounds: Bounds;
-  nights: Night[];
-  /** Days added to today's date, used to simulate several nights in a row. */
+  res: NightResult;
+  /** example data shown on first launch, removable in one tap */
+  demo?: boolean;
+}
+
+export interface NapResult {
+  dur: number;
+  base: number;
+  boost: boolean;
+  pts: number;
+}
+
+/** A nap, in minutes since 00:00 of its day. */
+export interface Nap {
+  start: number;
+  end: number;
+  res: NapResult;
+  demo?: boolean;
+}
+
+export interface AppState {
+  version: 2;
+  bounds: Bounds;
+  /** keyed by Day */
+  nights: Record<string, Night>;
+  /** keyed by Day, at most 2 per day */
+  naps: Record<string, Nap[]>;
+  /** Monday (Day) of the last week whose recap was opened, or null */
+  recapSeen: Day | null;
+  /** days added to today's date, used to simulate several days in a row (dev only) */
   simDays: number;
 }

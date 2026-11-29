@@ -1,11 +1,7 @@
 // Pure date and time helpers. No browser APIs here (architecture rule 1).
+import type { Day } from './types.ts';
 
 export const pad = (n: number): string => String(n).padStart(2, '0');
-
-/** "22:05" from a Date. */
-export const hm = (d: Date): string => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-export const minsOfDay = (d: Date): number => d.getHours() * 60 + d.getMinutes();
 
 /** "22:05" -> 1325 */
 export const parseHM = (s: string): number => {
@@ -13,27 +9,70 @@ export const parseHM = (s: string): number => {
   return h * 60 + m;
 };
 
-/** 1325 -> "22:05" (value for <input type="time">) */
-export const fmtTime = (m: number): string => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+/** 1325 -> "22:05" (any number of minutes, wrapped to one day; value for <input type="time">) */
+export const fmtHM = (m: number): string => {
+  const x = ((Math.round(m) % 1440) + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+};
 
-/** 1320 -> "22h", 1350 -> "22h30" */
-export const fmtH = (m: number): string => {
+/** 1320 -> "22h", 1350 -> "22h30" (a bound) */
+export const fmtBorne = (m: number): string => {
   const h = Math.floor(m / 60) % 24;
-  const mm = m % 60;
-  return `${h}h${mm ? pad(mm) : ''}`;
+  const r = m % 60;
+  return `${h}h${r ? pad(r) : ''}`;
 };
 
-/** 9.5 -> "9h30", 28 -> "28h" */
-export const fmtTotal = (hours: number): string => {
-  const t = Math.round(hours * 60);
+/** 570 -> "9h30", 480 -> "8h" (a duration in minutes) */
+export const fmtDur = (m: number): string => {
+  const t = Math.round(m);
   const h = Math.floor(t / 60);
-  const m = t % 60;
-  return `${h}h${m ? pad(m) : ''}`;
+  const r = t % 60;
+  return `${h}h${r ? pad(r) : ''}`;
 };
 
-export const dayKey = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** 20 -> "20 min", 90 -> "1h30" */
+export const fmtMin = (m: number): string => (Math.round(m) < 60 ? `${Math.round(m)} min` : fmtDur(m));
+
+/** Times are entered to the nearest 10 minutes. */
+export const round10 = (m: number): number => Math.round(m / 10) * 10;
+
+export const pct = (x: number): string => `${Math.round(x * 100)} %`;
+
+/** 12.5 -> "12,5" */
+export const fmtPts = (x: number): string => String(Math.round(x * 10) / 10).replace('.', ',');
+
+export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Days since epoch for a local calendar date, safe across DST changes. */
-export const dayNum = (d: Date): number => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+export const dayNum = (d: Date): Day => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 
-export const startOfDay = (d: Date, addDays = 0): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + addDays);
+/** Local date (midnight) of a Day. */
+export const dateOf = (day: Day): Date => {
+  const u = new Date(day * 86400000);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
+};
+
+/** 0 = Monday … 6 = Sunday (1970-01-01 was a Thursday). */
+export const weekdayIdx = (day: Day): number => (((day + 3) % 7) + 7) % 7;
+
+/** The Monday of the week that holds `day`. */
+export const mondayOf = (day: Day): Day => day - weekdayIdx(day);
+
+const fmtLongFr = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtShortFr = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+const fmtMonthFr = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
+
+/** "Lundi 16 novembre" */
+export const fmtLong = (day: Day): string => cap(fmtLongFr.format(dateOf(day)));
+
+/** "16 nov." */
+export const fmtShort = (day: Day): string => fmtShortFr.format(dateOf(day));
+
+/** "9–15 nov." or "30 nov. – 6 déc." */
+export function weekRange(monday: Day): string {
+  const a = dateOf(monday);
+  const b = dateOf(monday + 6);
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()}–${b.getDate()} ${fmtMonthFr.format(b)}`
+    : `${fmtShortFr.format(a)} – ${fmtShortFr.format(b)}`;
+}

@@ -1,0 +1,120 @@
+// Pure state changes. The hook calls these and saves the result through the Repository.
+import type { AppState, Bounds, Day, Nap, Night } from './types.ts';
+import { boundsError, nightError, toNight } from './nights.ts';
+import { RULES, evaluateNap, evaluateNight, napError } from './scoring.ts';
+import { dateOf, mondayOf, parseHM } from './time.ts';
+
+export const DEFAULT_BOUNDS: Bounds = { start: 22 * 60, end: 8 * 60 };
+
+type Result = { state: AppState; error: null } | { state: null; error: string };
+
+export const emptyState = (today: Day, bounds: Bounds = DEFAULT_BOUNDS): AppState => ({
+  version: 2, bounds, nights: {}, naps: {}, recapSeen: mondayOf(today), simDays: 0,
+});
+
+/** Saves the night that ends on `day`. Only once per day: a saved night cannot be changed. */
+export function addNight(s: AppState, day: Day, bed: string, wake: string, demo = false): Result {
+  if (s.nights[day]) return { state: null, error: 'La nuit du jour est déjà saisie.' };
+  const times = toNight(bed, wake);
+  const error = nightError(times);
+  if (error) return { state: null, error };
+  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds) };
+  if (demo) night.demo = true;
+  return { state: { ...s, nights: { ...s.nights, [day]: night } }, error: null };
+}
+
+/** Saves a nap of `day` (2 per day at most). */
+export function addNap(s: AppState, day: Day, start: string, end: string, demo = false): Result {
+  const a = parseHM(start);
+  const b = parseHM(end);
+  const today = s.naps[day] ?? [];
+  const error = napError(a, b, today.length);
+  if (error) return { state: null, error };
+  const nap: Nap = { start: a, end: b, res: evaluateNap({ start: a, end: b }, day, s.nights) };
+  if (demo) nap.demo = true;
+  return { state: { ...s, naps: { ...s.naps, [day]: [...today, nap] } }, error: null };
+}
+
+/** New bounds apply to the next nights; saved nights keep their points. */
+export function setBounds(s: AppState, bounds: Bounds): Result {
+  const error = boundsError(bounds);
+  return error ? { state: null, error } : { state: { ...s, bounds }, error: null };
+}
+
+export const hasDemo = (s: AppState): boolean =>
+  Object.values(s.nights).some((n) => n.demo) || Object.values(s.naps).some((l) => l.some((p) => p.demo));
+
+export function clearDemo(s: AppState): AppState {
+  const nights = Object.fromEntries(Object.entries(s.nights).filter(([, n]) => !n.demo));
+  const naps = Object.fromEntries(
+    Object.entries(s.naps).map(([k, l]) => [k, l.filter((p) => !p.demo)] as const).filter(([, l]) => l.length),
+  );
+  return { ...s, nights, naps };
+}
+
+const hasData = (s: AppState, monday: Day): boolean => {
+  for (let d = monday; d < monday + 7; d++) if (s.nights[d] || s.naps[d]?.length) return true;
+  return false;
+};
+
+/** The Monday of the week to recap, once per new week, if that week has data; otherwise null. */
+export function recapDue(s: AppState, today: Day): Day | null {
+  const cur = mondayOf(today);
+  if (s.recapSeen !== null && s.recapSeen >= cur) return null;
+  return hasData(s, cur - 7) ? cur - 7 : null;
+}
+
+export const weekHasData = hasData;
+
+/** Mondays from the current week back to the first week with data. */
+export function historyWeeks(s: AppState, today: Day): Day[] {
+  const days = [...Object.keys(s.nights), ...Object.keys(s.naps)].map(Number);
+  const first = mondayOf(Math.min(today, ...days));
+  const out: Day[] = [];
+  for (let m = mondayOf(today); m >= first; m -= 7) out.push(m);
+  return out;
+}
+
+/** Example data: two full weeks before this one (the last one perfect), then this week until yesterday. */
+export function demoState(today: Day): AppState {
+  const cur = mondayOf(today);
+  let s: AppState = { ...emptyState(today), recapSeen: cur - 7 };
+  const older: ([string, string] | null)[] = [
+    ['23:00', '07:00'], ['22:30', '07:30'], ['00:30', '07:00'], null, ['22:00', '08:00'], ['23:30', '09:00'], ['22:00', '08:00'],
+  ];
+  const perfect: [string, string][] = [
+    ['22:00', '08:00'], ['22:00', '08:10'], ['21:50', '08:00'], ['22:00', '08:30'], ['22:00', '08:00'], ['21:40', '08:00'], ['22:00', '08:20'],
+  ];
+  const current: [string, string][] = [
+    ['22:00', '08:00'], ['22:10', '08:00'], ['23:00', '07:30'], ['22:00', '08:00'], ['22:20', '08:00'], ['01:00', '07:00'],
+  ];
+  const naps: Record<number, [string, string][]> = { 2: [['14:00', '14:30']], 5: [['15:00', '16:00']], 9: [['13:30', '14:00']], 12: [['14:00', '14:20'], ['16:00', '16:30']] };
+  const plan = [...older, ...perfect, ...current.slice(0, today - cur)];
+  plan.forEach((n, i) => {
+    const day = cur - 14 + i;
+    if (n) s = addNight(s, day, n[0], n[1], true).state ?? s;
+    for (const [a, b] of naps[i] ?? []) s = addNap(s, day, a, b, true).state ?? s;
+  });
+  return s;
+}
+
+/** Version 1 stored nights as epoch milliseconds, without frozen points: rebuild them in order. */
+export function migrateV1(old: { bounds?: Bounds; nights?: { bed: number; wake: number; demo?: boolean }[]; simDays?: number }, today: Day): AppState {
+  let s: AppState = { ...emptyState(today, old.bounds ?? DEFAULT_BOUNDS), simDays: old.simDays ?? 0 };
+  const list = [...(old.nights ?? [])].sort((a, b) => a.wake - b.wake);
+  for (const n of list) {
+    const w = new Date(n.wake);
+    const day = Math.round(Date.UTC(w.getFullYear(), w.getMonth(), w.getDate()) / 86400000);
+    const origin = dateOf(day - 1).getTime();
+    const bed = Math.round((n.bed - origin) / 60000);
+    const wake = Math.round((n.wake - origin) / 60000);
+    if (s.nights[day] || wake - bed < 10) continue;
+    const times = { bed, wake };
+    const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds) };
+    if (n.demo) night.demo = true;
+    s = { ...s, nights: { ...s.nights, [day]: night } };
+  }
+  return s;
+}
+
+export const napsLeft = (s: AppState, day: Day): number => RULES.maxNapsPerDay - (s.naps[day]?.length ?? 0);

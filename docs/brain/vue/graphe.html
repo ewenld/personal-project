@@ -330,7 +330,7 @@ blockquote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--gold); 
     q = (q || '').trim(); if (!q || busy) return;
     if (!sampleFn) { renderAnswer('Les questions ne sont pas disponibles ici. Ouvre cette page dans claude.ai, ou pose la question à Claude dans le projet.'); return; }
     busy = true; btn.disabled = true; renderAnswer('Je lis les entrées…');
-    const prompt = `Tu es le « second brain » de l'app Sommeil 9 h d'Ewen. Réponds en français, en 2 à 6 phrases simples, uniquement à partir des entrées ci-dessous.
+    const prompt = `Tu es le « second brain » de l'app Slip (ex « Sommeil 9 h ») d'Ewen. Réponds en français, en 2 à 6 phrases simples, uniquement à partir des entrées ci-dessous.
 Règles :
 - Donne ce qui est vrai AUJOURD'HUI : appuie-toi sur les entrées au statut « active » ; une entrée « remplacée » ou « annulée » ne sert qu'à expliquer l'historique.
 - Cite chaque affirmation avec l'id entre crochets, par exemple [E-024]. Quand c'est utile, reprends quelques mots de la citation d'Ewen entre guillemets.

@@ -1,0 +1,364 @@
+<title>Cerveau Slip</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : en-tête + question, puis graphe (gauche) et fiche de l'entrée (droite), puis le fil daté. Noir, blanc et or comme l'app. */
+:root {
+  --bg: #fbfbf9; --panel: #ffffff; --ink: #121212; --muted: #6b6a66; --line: #e4e2dc;
+  --pale: #c9c7c0; --gold: #efc84a; --gold-ink: #8a6a00; --nap: #1fa8ff;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e0e10; --panel: #17171a; --ink: #f2f1ed; --muted: #9a988f; --line: #2a2a2e;
+  --pale: #4a4a50; --gold: #efc84a; --gold-ink: #efc84a; --nap: #4cbcff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e0e10; --panel: #17171a; --ink: #f2f1ed; --muted: #9a988f; --line: #2a2a2e;
+  --pale: #4a4a50; --gold: #efc84a; --gold-ink: #efc84a; --nap: #4cbcff; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; }
+.sub { color: var(--muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Question */
+.ask { display: grid; gap: 10px; }
+.ask form { display: flex; gap: 8px; flex-wrap: wrap; }
+.ask input { flex: 1 1 260px; min-width: 0; padding: 12px 14px; font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 10px; }
+.ask button[type=submit] { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--ink); color: var(--bg); font-weight: 600; }
+.ask button[disabled] { opacity: .5; cursor: default; }
+.samples { display: flex; flex-wrap: wrap; gap: 6px; }
+.samples button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--muted); }
+.answer { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; white-space: pre-wrap; min-width: 0; }
+.cite { display: inline-block; font-family: var(--font-mono); font-size: 12px; padding: 1px 6px; margin: 0 1px; border-radius: 6px;
+  border: 1px solid var(--gold); background: transparent; color: var(--gold-ink); }
+
+/* Graphe + fiche */
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.graph-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--line); align-items: center; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.toolbar input { margin-left: auto; flex: 0 1 200px; min-width: 120px; padding: 5px 10px; font: inherit; font-size: 13px; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 999px; }
+svg#g { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 14px 14px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; min-width: 0; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+@media (max-width: 900px) { .card { position: static; } }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.pill.active { color: var(--ink); border-color: var(--ink); }
+.pill.remplacee, .pill.annulee { text-decoration: line-through; }
+.pill.attente { color: var(--gold-ink); border-color: var(--gold); }
+.idtag { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+blockquote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 9%, transparent);
+  border-radius: 0 8px 8px 0; white-space: pre-wrap; font-size: 14.5px; }
+.who { font-size: 12.5px; color: var(--muted); }
+.rels { display: grid; gap: 6px; font-size: 13.5px; }
+.rels button { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.empty { color: var(--muted); }
+
+/* Fil daté */
+.feed { display: grid; gap: 4px; }
+.day { margin-top: 14px; }
+.row { display: grid; grid-template-columns: 56px 64px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 7px 8px;
+  border-radius: 8px; border: 0; background: transparent; text-align: left; width: 100%; }
+.row:hover { background: var(--panel); }
+.row .t { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row .ti { min-width: 0; }
+.row.old .ti { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--pale); }
+.row .k { font-size: 11.5px; color: var(--muted); }
+@media (max-width: 560px) { .row { grid-template-columns: 48px minmax(0, 1fr); } .row .k, .row .t.time { display: none; } }
+.foot { color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Second brain</div>
+    <h1>Le cerveau de Slip</h1>
+    <p class="sub" id="stats"></p>
+  </header>
+
+  <section class="ask" aria-labelledby="ask-h">
+    <h2 id="ask-h">Poser une question</h2>
+    <form id="ask-form">
+      <input id="ask-input" type="text" autocomplete="off" placeholder="Ex. Qu'est-ce qu'une nuit ratée aujourd'hui ?" aria-label="Ta question">
+      <button type="submit" id="ask-btn">Demander</button>
+    </form>
+    <div class="samples" id="samples"></div>
+    <div class="answer" id="answer" hidden></div>
+  </section>
+
+  <div class="main">
+    <section class="graph-box" aria-label="Graphe des décisions">
+      <div class="toolbar" id="toolbar"></div>
+      <svg id="g" role="img" aria-label="Chaque discussion est un nœud cerclé, entouré des entrées qui en sont issues. Les flèches dorées vont d'une décision vers celle qu'elle remplace."></svg>
+      <div class="legend">
+        <span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="8" cy="8" r="3" fill="var(--ink)"/></svg>Discussion, la source</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--ink)"/></svg>Décision en vigueur</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--panel)" stroke="var(--gold-ink)" stroke-width="1.6"/></svg>En attente de validation</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="3.5" fill="var(--pale)"/></svg>Remplacée ou annulée</span>
+        <span><svg width="28" height="10"><line x1="2" y1="5" x2="26" y2="5" stroke="var(--gold-ink)" stroke-width="1.5" stroke-dasharray="3 2"/></svg>Remplace</span>
+      </div>
+    </section>
+    <aside class="card" id="card" aria-live="polite"></aside>
+  </div>
+
+  <section aria-labelledby="feed-h">
+    <h2 id="feed-h">Toutes les entrées, par date</h2>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script id="brain-data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById('brain-data').textContent);
+  const E = DATA.entrees, S = DATA.sources;
+  const byId = new Map(E.map(e => [e.id, e]));
+  const srcById = new Map(S.map(s => [s.id, s]));
+  const SUJETS = { points: 'Points', regularite: 'Régularité', 'nuit-parfaite': 'Nuit parfaite', 'nuit-ratee': 'Nuit ratée',
+    semaine: 'Semaine', siestes: 'Siestes', ecrans: 'Écrans', design: 'Design', tech: 'Technique', 'en-ligne': 'En ligne', produit: 'Produit' };
+  const DANS = { prd: 'PRD', prototype: 'Prototype', app: 'App', 'app-pr2': 'PR 2 (en ligne)' };
+  const isOld = e => e.statut === 'remplacée' || e.statut === 'annulée';
+  const isWait = e => e.statut === 'en attente';
+  const el = (tag, attrs, text) => { const n = document.createElement(tag); if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+  const fmtDate = d => { const [y, m, j] = d.slice(0, 10).split('-'); return `${j}/${m}`; };
+  const fmtTime = d => d.length > 11 ? d.slice(11, 16) : '';
+
+  const nActive = E.filter(e => e.statut === 'active').length, nOld = E.filter(isOld).length, nWait = E.filter(isWait).length;
+  document.getElementById('stats').textContent =
+    `${S.length} discussions · ${E.length} entrées · ${nActive} en vigueur · ${nWait} en attente · ${nOld} remplacées ou annulées`;
+  document.getElementById('foot').textContent =
+    `Source : dossier docs/brain du dépôt personal-project, généré le ${fmtDate(DATA.genere)}/${DATA.genere.slice(0,4)}. Les citations d'Ewen sont recopiées telles quelles.`;
+
+  /* ---------- sélection ---------- */
+  let selected = null, sujetFilter = null, query = '';
+  function select(id, push = true) {
+    selected = byId.has(id) ? id : null;
+    renderCard(); updateGraph();
+    if (push && selected) { try { history.replaceState(null, '', '#' + selected); } catch (_) { location.hash = selected; } }
+  }
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (byId.has(h)) select(h, false); });
+
+  function relLine(label, ids) {
+    if (!ids || !ids.length) return null;
+    const p = el('div'); p.append(el('span', { class: 'who' }, label + ' '));
+    ids.forEach((id, i) => {
+      const b = el('button', { type: 'button' }, `${id} ${byId.get(id).titre}`);
+      b.addEventListener('click', () => select(id));
+      if (i) p.append(document.createTextNode(' · '));
+      p.append(b);
+    });
+    return p;
+  }
+  function renderCard() {
+    const card = document.getElementById('card'); card.replaceChildren();
+    if (!selected) {
+      card.append(el('div', { class: 'eyebrow' }, 'Entrée'), el('h3', null, 'Choisis un point du graphe'),
+        el('p', { class: 'empty' }, 'Chaque point est une entrée : une décision d’Ewen, ou une proposition de Claude en attente. La fiche montre la citation, la date, la discussion source et ce que l’entrée remplace.'));
+      return;
+    }
+    const e = byId.get(selected), s = srcById.get(e.source);
+    const meta = el('div', { class: 'meta' });
+    meta.append(el('span', { class: 'idtag' }, e.id));
+    const cls = e.statut === 'active' ? 'active' : e.statut === 'en attente' ? 'attente' : e.statut === 'annulée' ? 'annulee' : 'remplacee';
+    meta.append(el('span', { class: 'pill' }, e.type), el('span', { class: 'pill ' + cls }, e.statut), el('span', { class: 'pill' }, SUJETS[e.sujet] || e.sujet));
+    card.append(meta, el('h3', null, e.titre));
+    const when = new Date(e.date);
+    const whenTxt = isNaN(when) ? e.date : when.toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+    if (e.citation) {
+      card.append(el('blockquote', null, e.citation));
+      const who = el('div', { class: 'who' });
+      who.append(document.createTextNode(`${e.auteur}, le ${whenTxt}, dans `));
+      if (s && /^https:\/\//.test(s.lien)) { const a = el('a', { href: s.lien, target: '_blank', rel: 'noopener' }, s.titre); who.append(a); }
+      else who.append(document.createTextNode(s ? s.titre : e.source));
+      card.append(who);
+    } else {
+      const who = el('div', { class: 'who' }, `${e.auteur === 'Claude' ? 'Choix de Claude' : 'Résumé de la conversation d’origine'}, le ${whenTxt}${s ? ' · ' + s.titre : ''}`);
+      card.append(who);
+    }
+    if (e.texte) card.append(el('p', { style: 'margin:0' }, e.texte.replace(/\[\[(E-\d{3})\]\]/g, '$1')));
+    const rels = el('div', { class: 'rels' });
+    [relLine('Remplace', e.remplace), relLine('Remplacée par', e.remplace_par), relLine('Précise', e.precise)].forEach(x => x && rels.append(x));
+    if (e.dans && e.dans.length) rels.append(el('div', { class: 'who' }, 'Appliquée dans : ' + e.dans.map(d => DANS[d] || d).join(', ')));
+    else rels.append(el('div', { class: 'who' }, 'Appliquée dans : nulle part pour l’instant'));
+    card.append(rels);
+  }
+
+  /* ---------- filtres ---------- */
+  const tb = document.getElementById('toolbar');
+  const mkChip = (label, val) => { const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(sujetFilter === val) }, label);
+    b.addEventListener('click', () => { sujetFilter = sujetFilter === val ? null : val; [...tb.querySelectorAll('.chip')].forEach(c => c.setAttribute('aria-pressed', String(c === b && sujetFilter === val))); updateGraph(); renderFeed(); });
+    return b; };
+  Object.entries(SUJETS).forEach(([k, v]) => { if (E.some(e => e.sujet === k)) tb.append(mkChip(v, k)); });
+  const search = el('input', { type: 'search', id: 'q', placeholder: 'Chercher…', 'aria-label': 'Chercher une entrée' });
+  search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); updateGraph(); renderFeed(); });
+  tb.append(search);
+  const matches = e => (!sujetFilter || e.sujet === sujetFilter) &&
+    (!query || (e.id + ' ' + e.titre + ' ' + e.citation + ' ' + e.texte).toLowerCase().includes(query));
+
+  /* ---------- graphe ---------- */
+  const svg = d3.select('#g');
+  let nodeSel, linkSel, supSel, labelSel;
+  function layout() {
+    const W = Math.max(320, document.querySelector('.graph-box').clientWidth);
+    const cols = W < 560 ? 2 : W < 820 ? 3 : 4;
+    const cellW = W / cols, cellH = W < 560 ? 230 : 260;
+    const rows = Math.ceil(S.length / cols), H = rows * cellH + 20;
+    svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', null);
+    const srcNodes = S.map((s, i) => ({ kind: 'src', id: s.id, s, fx: (i % cols + 0.5) * cellW, fy: Math.floor(i / cols) * cellH + cellH / 2 + 10 }));
+    const sPos = new Map(srcNodes.map(n => [n.id, n]));
+    const entNodes = E.map(e => ({ kind: 'ent', id: e.id, e, x: sPos.get(e.source).fx + (Math.random() - .5) * 40, y: sPos.get(e.source).fy + (Math.random() - .5) * 40 }));
+    const nodes = srcNodes.concat(entNodes);
+    const links = E.map(e => ({ source: e.source, target: e.id }));
+    const sup = [];
+    const R = Math.min(cellW, cellH) * 0.34;
+    const sim = d3.forceSimulation(nodes)
+      .force('link', d3.forceLink(links).id(d => d.id).distance(d => R * (0.55 + 0.45 * ((d.target.e && d.target.e.id.charCodeAt(4) % 3) / 2))).strength(0.9))
+      .force('charge', d3.forceManyBody().strength(-38))
+      .force('collide', d3.forceCollide(d => d.kind === 'src' ? 14 : 8))
+      .force('x', d3.forceX(d => d.kind === 'ent' ? sPos.get(d.e.source).fx : d.fx).strength(0.08))
+      .force('y', d3.forceY(d => d.kind === 'ent' ? sPos.get(d.e.source).fy : d.fy).strength(0.08))
+      .stop();
+    for (let i = 0; i < 320; i++) sim.tick();
+    const nPos = new Map(entNodes.map(n => [n.id, n]));
+    E.forEach(e => (e.remplace || []).forEach(r => { if (nPos.has(r)) sup.push({ source: nPos.get(e.id), target: nPos.get(r) }); }));
+    const pad = 10; entNodes.forEach(n => { n.x = Math.max(pad, Math.min(W - pad, n.x)); n.y = Math.max(pad, Math.min(H - pad, n.y)); });
+
+    svg.selectAll('*').remove();
+    const defs = svg.append('defs');
+    defs.append('marker').attr('id', 'arr').attr('viewBox', '0 0 8 8').attr('refX', 13).attr('refY', 4).attr('markerWidth', 7).attr('markerHeight', 7).attr('orient', 'auto')
+      .append('path').attr('d', 'M0,0 L8,4 L0,8 Z').attr('fill', 'var(--gold-ink)');
+    linkSel = svg.append('g').selectAll('line').data(links).join('line')
+      .attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y)
+      .attr('stroke', 'var(--line)').attr('stroke-width', 1);
+    supSel = svg.append('g').selectAll('path').data(sup).join('path')
+      .attr('d', d => { const dx = d.target.x - d.source.x, dy = d.target.y - d.source.y, dr = Math.hypot(dx, dy) * 1.4; return `M${d.source.x},${d.source.y} A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`; })
+      .attr('fill', 'none').attr('stroke', 'var(--gold-ink)').attr('stroke-width', 1.4).attr('stroke-dasharray', '3 2').attr('marker-end', 'url(#arr)');
+    const sg = svg.append('g').selectAll('g').data(srcNodes).join('g').attr('transform', d => `translate(${d.fx},${d.fy})`);
+    sg.append('circle').attr('r', 9).attr('fill', 'var(--panel)').attr('stroke', 'var(--ink)').attr('stroke-width', 1.6);
+    sg.append('circle').attr('r', 4.5).attr('fill', 'var(--ink)');
+    labelSel = svg.append('g').selectAll('text').data(srcNodes).join('text')
+      .attr('x', d => d.fx).attr('y', d => d.fy - R - 14).attr('text-anchor', 'middle')
+      .attr('font-family', 'var(--font-display)').attr('font-size', W < 560 ? 11 : 12.5).attr('font-weight', 700).attr('fill', 'var(--ink)')
+      .each(function (d) {
+        const words = d.s.titre.split(' '); const max = Math.floor(cellW / (W < 560 ? 6.4 : 7.2)); const lines = [''];
+        words.forEach(w => { if ((lines[lines.length - 1] + ' ' + w).trim().length > max) lines.push(w); else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim(); });
+        lines.slice(0, 2).forEach((l, i) => d3.select(this).append('tspan').attr('x', d.fx).attr('dy', i ? '1.15em' : 0).text(i === 1 && lines.length > 2 ? l + '…' : l));
+        const n = E.filter(e => e.source === d.id).length;
+        d3.select(this).append('tspan').attr('x', d.fx).attr('dy', '1.25em').attr('font-family', 'var(--font-body)').attr('font-weight', 400).attr('fill', 'var(--muted)').attr('font-size', 11).text(`${n} entrée${n > 1 ? 's' : ''}`);
+      });
+    nodeSel = svg.append('g').selectAll('g').data(entNodes).join('g')
+      .attr('transform', d => `translate(${d.x},${d.y})`).attr('tabindex', 0).attr('role', 'button')
+      .attr('aria-label', d => `${d.e.id} ${d.e.titre} (${d.e.statut})`).style('cursor', 'pointer')
+      .on('click', (ev, d) => select(d.e.id))
+      .on('keydown', (ev, d) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(d.e.id); } });
+    nodeSel.append('circle').attr('class', 'hit').attr('r', 11).attr('fill', 'transparent');
+    nodeSel.append('circle').attr('class', 'dot');
+    nodeSel.append('title').text(d => `${d.e.id} · ${d.e.titre}`);
+    updateGraph();
+  }
+  function updateGraph() {
+    if (!nodeSel) return;
+    const sel = selected ? byId.get(selected) : null;
+    const related = new Set(sel ? [sel.id, ...(sel.remplace || []), ...(sel.remplace_par || []), ...(sel.precise || [])] : []);
+    nodeSel.select('.dot')
+      .attr('r', d => (d.e.id === selected ? 7.5 : isOld(d.e) ? 3.6 : 5))
+      .attr('fill', d => isOld(d.e) ? 'var(--pale)' : isWait(d.e) ? 'var(--panel)' : 'var(--ink)')
+      .attr('stroke', d => d.e.id === selected ? 'var(--gold)' : isWait(d.e) ? 'var(--gold-ink)' : 'none')
+      .attr('stroke-width', d => d.e.id === selected ? 3 : 1.7);
+    nodeSel.attr('opacity', d => matches(d.e) ? (sel && !related.has(d.e.id) ? 0.35 : 1) : 0.12);
+    linkSel.attr('opacity', d => matches(d.target.e) ? 1 : 0.15);
+    supSel.attr('opacity', d => (matches(d.source.e) || matches(d.target.e)) ? (sel && !(related.has(d.source.e.id) && related.has(d.target.e.id)) ? 0.25 : 1) : 0.1);
+  }
+  let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(layout, 200); });
+
+  /* ---------- fil daté ---------- */
+  function renderFeed() {
+    const feed = document.getElementById('feed'); feed.replaceChildren();
+    const list = E.filter(matches).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.id.localeCompare(a.id));
+    let day = '';
+    list.forEach(e => {
+      const d = e.date.slice(0, 10);
+      if (d !== day) { day = d; const dt = new Date(d + 'T12:00:00');
+        feed.append(el('div', { class: 'eyebrow day' }, isNaN(dt) ? d : dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))); }
+      const b = el('button', { type: 'button', class: 'row' + (isOld(e) ? ' old' : '') });
+      b.append(el('span', { class: 't' }, e.id), el('span', { class: 't time' }, fmtTime(e.date)), el('span', { class: 'ti' }, e.titre),
+        el('span', { class: 'k' }, e.type === 'décision' ? e.statut : `${e.type} · ${e.statut}`));
+      b.addEventListener('click', () => { select(e.id); document.querySelector('.main').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      feed.append(b);
+    });
+    if (!list.length) feed.append(el('p', { class: 'empty' }, 'Aucune entrée ne correspond.'));
+  }
+
+  /* ---------- question ---------- */
+  const SAMPLES = ['Qu’est-ce qu’une nuit ratée aujourd’hui ?', 'Comment se calcule la régularité ?', 'Qu’est-ce qui n’est pas encore dans l’app ?', 'Quelles décisions ont été remplacées ?'];
+  const sampleBox = document.getElementById('samples'), input = document.getElementById('ask-input'), btn = document.getElementById('ask-btn'), ans = document.getElementById('answer');
+  SAMPLES.forEach(q => { const b = el('button', { type: 'button' }, q); b.addEventListener('click', () => { input.value = q; ask(q); }); sampleBox.append(b); });
+  function renderAnswer(text) {
+    ans.hidden = false; ans.replaceChildren();
+    const parts = text.split(/(\[?E-\d{3}\]?)/g);
+    parts.forEach(p => { const m = p.match(/^\[?(E-\d{3})\]?$/);
+      if (m && byId.has(m[1])) { const b = el('button', { type: 'button', class: 'cite', title: byId.get(m[1]).titre }, m[1]); b.addEventListener('click', () => select(m[1])); ans.append(b); }
+      else ans.append(document.createTextNode(p)); });
+  }
+  const compact = E.map(e => ({ id: e.id, titre: e.titre, type: e.type, statut: e.statut, date: e.date, auteur: e.auteur, sujet: e.sujet,
+    citation: e.citation, texte: e.texte, remplace: e.remplace, remplace_par: e.remplace_par, precise: e.precise, dans: e.dans, source: (srcById.get(e.source) || {}).titre }));
+  let sampleFn = null, busy = false;
+  async function ask(q) {
+    q = (q || '').trim(); if (!q || busy) return;
+    if (!sampleFn) { renderAnswer('Les questions ne sont pas disponibles ici. Ouvre cette page dans claude.ai, ou pose la question à Claude dans le projet.'); return; }
+    busy = true; btn.disabled = true; renderAnswer('Je lis les entrées…');
+    const prompt = `Tu es le « second brain » de l'app Slip (ex « Sommeil 9 h ») d'Ewen. Réponds en français, en 2 à 6 phrases simples, uniquement à partir des entrées ci-dessous.
+Règles :
+- Donne ce qui est vrai AUJOURD'HUI : appuie-toi sur les entrées au statut « active » ; une entrée « remplacée » ou « annulée » ne sert qu'à expliquer l'historique.
+- Cite chaque affirmation avec l'id entre crochets, par exemple [E-024]. Quand c'est utile, reprends quelques mots de la citation d'Ewen entre guillemets.
+- Signale ce qui est une proposition ou une hypothèse de Claude (statut « en attente »), et où la règle est appliquée (champ « dans » : prd, prototype, app, app-pr2).
+- Si les entrées ne répondent pas, dis-le simplement.
+Pas de titre ni de liste à puces longue.
+
+ENTRÉES (JSON) :
+${JSON.stringify(compact)}
+
+QUESTION : ${q}`;
+    try {
+      const r = await sampleFn(prompt, { onText: ({ text }) => renderAnswer(text), cache: false });
+      renderAnswer(r.text || 'Pas de réponse.');
+    } catch (err) {
+      if (err && err.code === 'not_granted') { sampleBox.hidden = true; document.getElementById('ask-form').hidden = true; renderAnswer('Les questions sont désactivées pour cette page. Pose-la à Claude dans le projet.'); }
+      else if (err && err.code === 'rate_limited') renderAnswer('Trop de questions d’un coup. Réessaie dans un moment.');
+      else renderAnswer('La question n’a pas abouti. Réessaie dans un moment.');
+    } finally { busy = false; btn.disabled = false; }
+  }
+  document.getElementById('ask-form').addEventListener('submit', ev => { ev.preventDefault(); ask(input.value); });
+  if (window.claude && window.claude.use) {
+    window.claude.use('sample').then(s => { sampleFn = s; }).catch(() => {});
+  }
+
+  /* ---------- démarrage ---------- */
+  renderCard(); renderFeed();
+  if (window.d3) layout(); else document.getElementById('g').replaceWith(el('p', { class: 'empty', style: 'padding:16px' }, 'Le graphe n’a pas pu se charger. La liste ci-dessous contient toutes les entrées.'));
+  const h = location.hash.slice(1); select(byId.has(h) ? h : 'E-048', false);
+})();
+</script>

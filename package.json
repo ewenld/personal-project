@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "brain": "node scripts/brain.mjs",
+    "brain:check": "node scripts/brain.mjs --check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

@@ -10,6 +10,8 @@ export function useAccount(sb: SupabaseClient) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** bumped when you join a group from a link, so the list reloads */
+  const [groupsVersion, setGroupsVersion] = useState(0);
   const userId = session?.user.id ?? null;
 
   useEffect(() => {
@@ -40,10 +42,11 @@ export function useAccount(sb: SupabaseClient) {
       clearPendingInvite();
       return;
     }
-    social.acceptInvite(code).then(
-      (name) => {
+    social.joinGroup(code).then(
+      (g) => {
         clearPendingInvite();
-        setNotice(`Tu es maintenant ami avec ${name}. Retrouvez-vous dans le classement.`);
+        setNotice(`Tu as rejoint le groupe « ${g.name} ». Retrouvez-vous dans le classement.`);
+        setGroupsVersion((v) => v + 1);
       },
       (e: Error) => {
         if (!/connexion/i.test(e.message)) clearPendingInvite();
@@ -64,6 +67,7 @@ export function useAccount(sb: SupabaseClient) {
     repo,
     social,
     notice,
+    groupsVersion,
     dismissNotice: () => setNotice(null),
     /** Sends the e-mail with the code and the link. Resolves with an error message or null. */
     async sendCode(email: string): Promise<string | null> {

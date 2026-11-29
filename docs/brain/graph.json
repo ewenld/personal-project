@@ -48,7 +48,7 @@
       "titre": "Portage dans l'app",
       "date": "2026-11-29",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLF8bBvsWtDMKemMeZBN41T",
-      "resume": "Portage du prototype dans le code. PR 1 : https://github.com/ewenld/personal-project/pull/1 (fusionnée le 29/11)."
+      "resume": "Portage du prototype dans le code. PR 1 : https://github.com/ewenld/personal-project/pull/1 (fusionnée le 29/11), puis portage du soir (nuit ratée v2, boost dimanche → lundi, récap 20 h, groupes)."
     },
     {
       "id": "S-enligne",
@@ -890,7 +890,7 @@
       "id": "E-040",
       "titre": "Le x2 porte sur les siestes du lundi et la nuit lundi → mardi",
       "type": "hypothèse",
-      "statut": "en attente",
+      "statut": "remplacée",
       "date": "2026-11-29T17:26+01:00",
       "sujet": "semaine",
       "auteur": "Claude",
@@ -907,7 +907,9 @@
       ],
       "citation": "",
       "texte": "Lecture de Claude de « Lundi à mardi » : la nuit dimanche → lundi n'est pas doublée. Question posée à Ewen, sans réponse.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-057"
+      ]
     },
     {
       "id": "E-041",
@@ -1029,7 +1031,8 @@
       ],
       "precise": [],
       "dans": [
-        "prototype"
+        "prototype",
+        "app"
       ],
       "citation": "Je veux qua la sieste s'ajoute sur la graphe de manière proportionnelle genre id\"alement le plus proche possible de la lettre du jour à chaque fois",
       "texte": "Bleu #1fa8ff (« peu electrique genre solo leveling », puis « Ok avec moins d'effet néon »), hauteur proportionnelle à la durée, empilées juste au-dessus de la lettre du jour.",
@@ -1081,7 +1084,7 @@
       "id": "E-049",
       "titre": "Changements du 29/11 : prototype d'abord",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-29T19:07+01:00",
       "sujet": "produit",
       "auteur": "Ewen",
@@ -1093,7 +1096,9 @@
       "dans": [],
       "citation": "Sue le prototype pour le moment",
       "texte": "Les retouches demandées après 19:07 restent dans le prototype jusqu'à un nouveau portage.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-061"
+      ]
     },
     {
       "id": "E-050",
@@ -1191,6 +1196,178 @@
       "dans": [],
       "citation": "renomme le projet Slip",
       "texte": "À la question « Tu veux aussi renommer l'app elle-même (« Sommeil 9 h ») ? », Ewen a répondu « oui » (19:41, message cmsg_01SKgmY4GsJ7fwwnrZNApegJ9PUnjxnSyFV48dthwePRSs, fil [Renommer l'app en Slip](https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ9PUnjxnSyFV48dthwePRSs)).\n\nL'ancien nom « Sommeil 9 h » reste dans les entrées passées. Le repo GitHub et l'adresse du site ne changent pas. Les clés de stockage `sommeil-9h/*` restent aussi, pour ne pas perdre les nuits saisies (choix de Claude). PR : https://github.com/ewenld/personal-project/pull/4",
+      "remplace_par": []
+    },
+    {
+      "id": "E-055",
+      "titre": "Le récap de la semaine s'affiche le dimanche à 20 h",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T20:14+01:00",
+      "sujet": "semaine",
+      "auteur": "Ewen",
+      "source": "S-chat",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJGELQf91tBsJXVb2sKhV1f6",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ",
+      "remplace": [],
+      "precise": [
+        "E-037"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "mettons plutot l'écran recap le dimanche soir à 20h",
+      "texte": "Le récap de la semaine qui se termine s'ouvre le dimanche à partir de 20 h. Si l'app n'est pas ouverte à ce moment-là, il s'ouvre à l'ouverture suivante (choix du prototype). Toujours une fois par semaine, et seulement si la semaine a des données ([[E-037]]).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-056",
+      "titre": "Pas de phrase d'explication du boost",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T20:18+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-evol",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJTwnNjaw6YHTHneBWJcwTGm",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJDkbuvShpkEppqmLxSwTjyq",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "supprime \"lundi boost : tes siestes et ta nuit de ce soir comptent double.\"",
+      "texte": "Seul le badge « x2 boost » reste à côté des pdv, sans phrase.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-057",
+      "titre": "Le x2 porte sur la nuit dimanche → lundi et les siestes du lundi",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T20:18+01:00",
+      "sujet": "semaine",
+      "auteur": "Ewen",
+      "source": "S-evol",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJHR842qfFUs5EbwPYDJSjWm",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJDkbuvShpkEppqmLxSwTjyq",
+      "remplace": [
+        "E-040"
+      ],
+      "precise": [
+        "E-039"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "je veux que le boost soit actif pour la nuit de dimanche à Lundi",
+      "texte": "Après une semaine parfaite, la nuit saisie le lundi matin (dimanche → lundi) et les siestes du lundi comptent double. La nuit lundi → mardi n'est plus doublée ([[E-040]] remplacée). Le badge « x2 boost » s'affiche dès le dimanche 20 h si la semaine est parfaite jusque-là, puis tout le lundi (choix du prototype).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-058",
+      "titre": "Groupes d'amis façon Figma, nommés par leur créateur, ouverts en pleine page",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T21:26+01:00",
+      "sujet": "en-ligne",
+      "auteur": "Ewen",
+      "source": "S-evol",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ3UviRtUm5gdFbJFvq34SUE",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJDkbuvShpkEppqmLxSwTjyq",
+      "remplace": [],
+      "precise": [
+        "E-051"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "peux tu présenter les groupes plutot de cettye manière : https://www.figma.com/design/8sJfvFASTxN1VZJr6vIrW1/Projet-Rising?node-id=1718-2&t=1nPw8GmV5zOqraOS-11\nAvec la possibiliter pour le créateur du groupe de le nommer\nEt quand je clique dessus cela m'amène sur une nouvelle page, pas un bottom drawer",
+      "texte": "Section « Amis » sur l'écran principal, une carte par groupe. Toucher une carte ouvre une page plein écran : classement de cette semaine et de la semaine dernière, bouton « Inviter dans ce groupe ». On crée un groupe ou on en rejoint un par lien.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-059",
+      "titre": "Le créateur peut supprimer son groupe",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T21:29+01:00",
+      "sujet": "en-ligne",
+      "auteur": "Ewen",
+      "source": "S-evol",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJBoPsB9zwXEaXsj9FAUDBbM",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJDkbuvShpkEppqmLxSwTjyq",
+      "remplace": [],
+      "precise": [
+        "E-058"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "avec l'option de supprimer un groupe pour le créateur",
+      "texte": "Renommer et supprimer sont réservés au créateur du groupe, avec une confirmation avant de supprimer.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-060",
+      "titre": "Sur la carte d'un groupe, 4/4 est mon rang en pdv",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T21:30+01:00",
+      "sujet": "en-ligne",
+      "auteur": "Ewen",
+      "source": "S-evol",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ1smY3mVrp2YHRzdF2XWyqN",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJDkbuvShpkEppqmLxSwTjyq",
+      "remplace": [],
+      "precise": [
+        "E-058"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "4/4 représente le classement de l'utilisateur au sein du groupe en terme de pdv",
+      "texte": "Le chiffre de la carte est mon rang dans le groupe selon les pdv de la semaine, sur le nombre de membres.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-061",
+      "titre": "Porter dans l'app les changements récents du prototype",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T21:31+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-chat",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ26SAdwrtVk5UfWeHX2xALp",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ",
+      "remplace": [
+        "E-049"
+      ],
+      "precise": [],
+      "dans": [],
+      "citation": "Peux tu publier tous les changement apportés dernièrement au prototype et les mettre en ligne sur github",
+      "texte": "Les retouches gardées dans le prototype ([[E-049]]) passent dans l'app : nuit ratée v2, boost dimanche → lundi, récap du dimanche 20 h, réglages allégés, groupes. Fil : [Portage dans l'app](https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLF8bBvsWtDMKemMeZBN41T).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-062",
+      "titre": "Groupes en ligne : fonctions serveur seulement, amitiés converties en groupes",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-11-29T21:58+01:00",
+      "sujet": "tech",
+      "auteur": "Claude",
+      "source": "S-portage",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ26SAdwrtVk5UfWeHX2xALp",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLF8bBvsWtDMKemMeZBN41T",
+      "remplace": [],
+      "precise": [
+        "E-058"
+      ],
+      "dans": [],
+      "citation": "",
+      "texte": "- Les groupes vivent dans Supabase (tables `groups` et `group_members`) et ne se lisent que par des fonctions serveur qui vérifient qu'on est membre.\n- À la première installation du SQL, chaque compte qui a des amis reçoit un groupe « Les amis de <prénom> » avec ses amis, sans doublon.\n- Un ancien lien d'invitation personnel fait rejoindre le groupe le plus ancien de celui qui l'a envoyé (ou en crée un).\n- Le classement de la carte et de la page compte les pdv de la semaine, ex æquo au même rang.",
       "remplace_par": []
     }
   ]

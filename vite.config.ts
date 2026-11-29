@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Sommeil 9 h',
-        short_name: 'Sommeil',
+        name: 'Slip',
+        short_name: 'Slip',
         description: 'Prendre et garder l’habitude de dormir 9 h à heures régulières.',
         lang: 'fr',
         start_url: base,

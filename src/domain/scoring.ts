@@ -13,7 +13,7 @@ export const RULES = {
   similarityThreshold: 0.8,
   similarityBonus: 20,
   perfectBonus: 50,
-  /** below this (window ratio or regularity), the night is off track */
+  /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
   /** multiplier when you get back on track after an off-track night */
   comebackMultiplier: 1.25,
@@ -21,7 +21,7 @@ export const RULES = {
   regularityTolerance: 30,
   /** each extra half hour of gap removes this from that side */
   regularityStep: 0.2,
-  /** multiplier after a perfect week (Monday naps and the Monday→Tuesday night) */
+  /** multiplier after a perfect week (the Sunday→Monday night and the Monday naps) */
   perfectWeekBoost: 2,
   /** pdv per hour of nap */
   perHourNap: 10,
@@ -55,13 +55,21 @@ export function perfectWeek(monday: Day, nights: Nights): boolean {
 }
 
 /**
- * After a perfect week, × 2 on the Monday naps and on the Monday→Tuesday night
- * (the night saved on Tuesday morning).
+ * After a perfect week, × 2 on the Sunday→Monday night (saved on Monday morning)
+ * and on the Monday naps. `kind` is kept for readability: both fall on the Monday.
  */
-export function boostFor(day: Day, kind: 'night' | 'nap', nights: Nights): boolean {
-  const idx = weekdayIdx(day);
-  if (kind === 'nap' ? idx !== 0 : idx !== 1) return false;
-  return perfectWeek(mondayOf(day) - 7, nights);
+export function boostFor(day: Day, _kind: 'night' | 'nap', nights: Nights): boolean {
+  if (weekdayIdx(day) !== 0) return false;
+  return perfectWeek(day - 7, nights);
+}
+
+/**
+ * The « x2 boost » badge: from Sunday 20:00 when the week is perfect so far
+ * (the night that starts will count double), then all Monday.
+ */
+export function boostBadge(today: Day, evening: boolean, nights: Nights): boolean {
+  if (boostFor(today, 'night', nights)) return true;
+  return weekdayIdx(today) === 6 && evening && perfectWeek(mondayOf(today), nights);
 }
 
 /** Points of a night, frozen when the night is saved. `nights` holds the nights already saved. */
@@ -88,7 +96,8 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
     }
   }
   const perfect = !isFirst && sim === 1 && inWin >= win.len;
-  const ratee = ratio < RULES.offTrackThreshold || (sim !== null && sim < RULES.offTrackThreshold);
+  // Off-track night: less than 70 % of the window slept (regularity no longer counts).
+  const ratee = ratio < RULES.offTrackThreshold;
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const simBonus = sim !== null && sim > RULES.similarityThreshold ? RULES.similarityBonus : 0;

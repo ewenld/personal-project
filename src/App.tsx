@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Repository } from './data/repository.ts';
 import type { Account } from './hooks/useAccount.ts';
-import type { LadderRow } from './data/social.ts';
+import type { Group } from './data/social.ts';
 import { useSleepApp } from './hooks/useSleepApp.ts';
 import { RULES } from './domain/scoring.ts';
-import { weekHasData } from './domain/state.ts';
+import { recapTarget, weekHasData } from './domain/state.ts';
 import type { Day } from './domain/types.ts';
 import { fmtDur, fmtLong, fmtMin, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
@@ -14,9 +14,9 @@ import { SettingsSheet } from './components/SettingsSheet.tsx';
 import { WeeksSheet } from './components/WeeksSheet.tsx';
 import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
-import { LadderSheet, rankOf } from './components/LadderSheet.tsx';
+import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'settings' | 'weeks' | 'feedback' | 'detail' | 'ladder';
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'settings' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup';
 
 interface Props {
   repo: Repository;
@@ -37,17 +37,25 @@ export function App({ repo, account }: Props) {
   const idx = weekdayIdx(app.today);
   useLayoutEffect(() => placePop(popRef.current, barX(idx) / CHART_WIDTH));
 
-  // Your rank this week, refreshed when your pdv change or the ladder closes.
+  // Your groups and your rank in each this week, refreshed when your pdv change or a group page closes.
   const social = account?.social ?? null;
   const monday = app.derived?.monday ?? null;
   const myPts = monday !== null ? app.statsOf(monday)?.pts : undefined;
-  const [ladder, setLadder] = useState<LadderRow[] | null>(null);
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [groupsError, setGroupsError] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<string | null>(null);
+  const [groupsReload, setGroupsReload] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const onGroupPage = panel === 'group' || panel === 'newGroup';
   useEffect(() => {
-    if (!social || monday === null || panel === 'ladder') return;
+    if (!social || monday === null || onGroupPage) return;
     let alive = true;
-    const t = setTimeout(() => social.ladder(monday).then((r) => alive && setLadder(r), () => undefined), 400);
+    const t = setTimeout(() => social.groups(monday).then(
+      (g) => { if (alive) { setGroups(g); setGroupsError(null); } },
+      (e: Error) => alive && setGroupsError(e.message),
+    ), 300);
     return () => { alive = false; clearTimeout(t); };
-  }, [social, monday, myPts, panel]);
+  }, [social, monday, myPts, onGroupPage, groupsReload, account?.groupsVersion]);
 
   if (app.loadError) {
     return (
@@ -65,13 +73,14 @@ export function App({ repo, account }: Props) {
   const st = app.statsOf(shown)!;
   const lastNap = state.naps[today]?.at(-1);
 
-  const recapWeek = forceRecap ? derived.monday - 7 : derived.recapWeek;
+  const recapWeek = forceRecap ? recapTarget(today, app.evening) : derived.recapWeek;
   const showRecap = recapWeek !== null && panel === 'none' && weekHasData(state, recapWeek);
 
   const avgTxt = st.avg === null
     ? 'Moyenne : pas encore de nuit'
     : `Moyenne ${fmtDur(st.avg)} par nuit${st.napAvg >= 1 ? ` + ${fmtMin(st.napAvg)} de sieste` : ''}`;
-  const boostText = past ? null : derived.boostText;
+  const showBoost = !past && derived.boost;
+  const group = groups?.find((g) => g.id === groupId) ?? null;
 
   const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); };
 
@@ -81,8 +90,10 @@ export function App({ repo, account }: Props) {
         <div className="sim">
           <span>Simulation · {fmtLong(today)}</span>
           <button className="sim-btn" onClick={() => { app.nextDay(); resetUi(); }}>Jour suivant →</button>
+          <button className="link" onClick={() => { app.toggleEvening(); resetUi(); }}>{app.evening ? 'Revenir au matin' : 'Passer à 20 h'}</button>
           {state.simDays > 0 && <button className="link" onClick={() => { app.resetDay(); resetUi(); }}>Aujourd'hui</button>}
           <button className="link" onClick={() => { app.loadDemo(); resetUi(); }}>Démo</button>
+          <button className="link" onClick={() => { app.wipe(); resetUi(); }}>Zéro</button>
           <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
         </div>
       )}
@@ -110,7 +121,7 @@ export function App({ repo, account }: Props) {
 
         <section className="stat">
           <p className={`main${flash ? ' flash' : ''}`}>{st.pts} pdv {past ? 'cette semaine-là' : 'cette semaine'}</p>
-          {boostText && <p className="boost-line"><BoostPill /><span>{boostText}</span></p>}
+          {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
 
@@ -126,6 +137,12 @@ export function App({ repo, account }: Props) {
             <button className="link" onClick={account.dismissNotice}>OK</button>
           </p>
         )}
+        {notice && (
+          <p className="banner" role="status">
+            <span>{notice}</span>
+            <button className="link" onClick={() => setNotice(null)}>OK</button>
+          </p>
+        )}
 
         {!past && (
           <ActionCard label="Ajouter une sieste" meta={`+${RULES.perHourNap} pdv/h`} disabled={derived.napsLeft <= 0}
@@ -133,7 +150,8 @@ export function App({ repo, account }: Props) {
         )}
 
         {social && !past && (
-          <ActionCard label="Classement avec mes amis" meta={rankText(ladder)} onClick={() => setPanel('ladder')} />
+          <GroupsSection groups={groups} error={groupsError}
+            onOpen={(g) => { setGroupId(g.id); setPanel('group'); }} onNew={() => setPanel('newGroup')} />
         )}
 
         {derived.hasDemo && !past && (
@@ -165,13 +183,22 @@ export function App({ repo, account }: Props) {
         {panel === 'settings' && (
           <SettingsSheet bounds={state.bounds} hasDemo={derived.hasDemo} onClose={close}
             onSaveBounds={app.setBounds} onClearDemo={app.clearDemo}
-            onWipe={app.online ? undefined : () => { app.wipe(); resetUi(); }}
             account={account?.profile?.name ? {
               email: account.email, name: account.profile.name, onRename: account.rename, onSignOut: account.signOut,
             } : undefined} />
         )}
-        {panel === 'ladder' && social && account?.profile && (
-          <LadderSheet social={social} monday={derived.monday} inviteCode={account.profile.inviteCode} onClose={close} />
+        {panel === 'group' && social && group && (
+          <GroupPage key={group.id} social={social} group={group} monday={derived.monday} onBack={close}
+            onChanged={() => setGroupsReload((n) => n + 1)}
+            onDeleted={(name) => { setGroups((gs) => gs?.filter((g) => g.id !== group.id) ?? null); setNotice(`Groupe « ${name} » supprimé.`); close(); }} />
+        )}
+        {panel === 'newGroup' && social && (
+          <GroupNewPage social={social} onBack={close}
+            onDone={(id) => {
+              setGroupId(id);
+              // Load the new group, then open its page.
+              social.groups(derived.monday).then((g) => { setGroups(g); setPanel('group'); }, (e: Error) => setGroupsError(e.message));
+            }} />
         )}
         {panel === 'weeks' && (
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
@@ -185,20 +212,11 @@ export function App({ repo, account }: Props) {
           <WeekRecap key={recapWeek} monday={recapWeek} stats={app.statsOf(recapWeek)!}
             before={weekHasData(state, recapWeek - 7) ? app.statsOf(recapWeek - 7) : null}
             bounds={state.bounds}
-            onEnd={() => { setForceRecap(false); app.markRecapSeen(); }} />
+            onEnd={() => { setForceRecap(false); app.markRecapSeen(recapWeek); }} />
         )}
       </main>
     </>
   );
-}
-
-/** "2e sur 4", "1er sur 3", or the invite hint when alone. */
-function rankText(rows: LadderRow[] | null): string {
-  if (!rows) return '';
-  const i = rows.findIndex((r) => r.isMe);
-  if (rows.length <= 1 || i < 0) return 'Inviter';
-  const rank = rankOf(rows, i);
-  return `${rank === 1 ? '1er' : `${rank}e`} sur ${rows.length}`;
 }
 
 /** Keeps the popover inside the screen, its arrow above today's bar. */

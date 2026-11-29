@@ -1,4 +1,4 @@
-/* Tokens du design system « Sommeil 9 h » : noir, blanc, or. Pas de mode sombre en V1 (choix du DS).
+/* Tokens du design system « Slip » : noir, blanc, or. Pas de mode sombre en V1 (choix du DS).
    Repris du prototype (version du 29/11/2026). */
 :root {
   --bg: #ffffff;
@@ -178,8 +178,32 @@ button:focus-visible, input:focus-visible, .bar:focus-visible { outline: 2px sol
 .ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .ladder li { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--space-2); min-height: var(--touch-min); border-bottom: var(--hairline) solid var(--line); font-size: 16px; }
 .ladder li.me { font-weight: 600; }
-.ladder li:first-child .rank { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-full); background: var(--gold); }
 .ladder .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .share-out { word-break: break-all; }
 .account { display: flex; flex-direction: column; gap: var(--space-2); border-top: var(--hairline) solid var(--line); padding-top: var(--space-4); }
 .account h3 { margin: 0; font-size: 16px; font-weight: 600; }
+
+/* Groupes d'amis (Figma Projet Rising, nœud 1718:2, section « Amis ») */
+.groups { display: flex; flex-direction: column; gap: 12px; }
+.groups h2 { margin: 0; font-size: 18px; line-height: 22px; font-weight: 700; color: #121212; }
+.group-row { display: flex; gap: 14px; overflow-x: auto; padding: 4px 4px 8px; margin: -4px -4px 0; scroll-snap-type: x mandatory; }
+.group-card { flex: none; width: 155px; min-height: 118px; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; padding: 24px 16px; border: var(--hairline) solid #f1f1f1; border-radius: 16px; background: linear-gradient(175.6deg, #fdfbff 4.4%, #fbf8ff 95.3%); box-shadow: 0 1px 6px 2px rgba(0, 0, 0, .05); color: #3c3c3c; font: 700 16px/normal var(--font-sans); text-align: left; cursor: pointer; }
+.group-card .gc-name { overflow-wrap: anywhere; }
+.group-card .gc-rank { display: flex; align-items: flex-end; gap: 2px; font-size: 16px; }
+.group-card .gc-rank b { font-size: 18px; color: #121212; }
+.group-card.join { align-items: center; text-align: center; }
+.group-card:active { transform: translateY(1px); }
+.ladder li.first .rank { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-full); background: var(--gold); }
+.page { position: absolute; inset: 0; background: var(--bg); padding: 16px var(--space-4) var(--space-8); display: flex; flex-direction: column; gap: var(--space-4); overflow-y: auto; z-index: 2; }
+.page h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; overflow-wrap: anywhere; }
+.page h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
+.page p { margin: 0; }
+.page > .btn, .page .stack .btn { flex: none; min-height: 52px; border-radius: 6px; }
+.page-head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-min); }
+.back { width: var(--touch-min); height: var(--touch-min); margin-left: -12px; display: grid; place-items: center; background: none; border: 0; color: var(--ink); cursor: pointer; }
+.back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.danger-link { align-self: center; color: var(--danger); font-size: 14px; margin-top: var(--space-4); }
+.confirm-del { border: var(--hairline) solid var(--danger); border-radius: 6px; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); font-size: 14px; line-height: 20px; margin-top: var(--space-4); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.field input.text-input { font: 400 16px/22px var(--font-sans); border: var(--hairline) solid var(--line-strong); border-radius: 6px; padding: 0 12px; }
+.field input.text-input:focus { border: 2px solid var(--ink); }

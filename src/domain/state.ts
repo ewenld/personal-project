@@ -2,7 +2,7 @@
 import type { AppState, Bounds, Day, Nap, Night } from './types.ts';
 import { boundsError, nightError, toNight } from './nights.ts';
 import { RULES, evaluateNap, evaluateNight, napError } from './scoring.ts';
-import { dateOf, mondayOf, parseHM } from './time.ts';
+import { dateOf, mondayOf, parseHM, weekdayIdx } from './time.ts';
 
 export const DEFAULT_BOUNDS: Bounds = { start: 22 * 60, end: 8 * 60 };
 
@@ -57,11 +57,22 @@ const hasData = (s: AppState, monday: Day): boolean => {
   return false;
 };
 
-/** The Monday of the week to recap, once per new week, if that week has data; otherwise null. */
-export function recapDue(s: AppState, today: Day): Day | null {
-  const cur = mondayOf(today);
-  if (s.recapSeen !== null && s.recapSeen >= cur) return null;
-  return hasData(s, cur - 7) ? cur - 7 : null;
+/** Sunday from 20:00: the recap of the week that ends is shown. */
+export const RECAP_HOUR = 20;
+
+/** The week whose recap is shown now: this week from Sunday 20:00, else last week. */
+export const recapTarget = (today: Day, evening: boolean): Day =>
+  weekdayIdx(today) === 6 && evening ? mondayOf(today) : mondayOf(today) - 7;
+
+/**
+ * The Monday of the week to recap, or null. Once per week, on Sunday from 20:00,
+ * or at the next opening if the app was not opened then; only if that week has data.
+ * `recapSeen` is the Monday after the last week recapped.
+ */
+export function recapDue(s: AppState, today: Day, evening: boolean): Day | null {
+  const target = recapTarget(today, evening);
+  if (s.recapSeen !== null && s.recapSeen > target) return null;
+  return hasData(s, target) ? target : null;
 }
 
 export const weekHasData = hasData;

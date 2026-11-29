@@ -10,8 +10,6 @@ interface Props {
   hasDemo: boolean;
   onSaveBounds: (b: Bounds) => string | null;
   onClearDemo: () => void;
-  /** offline only: nights saved online stay (they count in the ladder) */
-  onWipe?: () => void;
   onClose: () => void;
   account?: {
     email: string;
@@ -21,7 +19,7 @@ interface Props {
   };
 }
 
-export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onWipe, onClose, account }: Props) {
+export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onClose, account }: Props) {
   const [start, setStart] = useState(fmtHM(bounds.start));
   const [end, setEnd] = useState(fmtHM(bounds.end));
   const draft = start && end ? { start: round10(parseHM(start)), end: round10(parseHM(end)) } : null;
@@ -35,7 +33,7 @@ export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onWi
       <div className="fields">
         <div className="field">
           <label htmlFor="sStart">Borne du soir</label>
-          <input type="time" id="sStart" step={600} value={start} onChange={(e) => setStart(e.target.value)} autoFocus />
+          <input type="time" id="sStart" step={600} value={start} onChange={(e) => setStart(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="sEnd">Borne du matin</label>
@@ -47,7 +45,6 @@ export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onWi
       ) : (
         <p className="note">Fenêtre de {fmtDur(len)}. Une nuit ratée = moins de {fmtDur(round10(len * RULES.offTrackThreshold))} dans les bornes (70 %).</p>
       )}
-      <p className="callout">Les nuits déjà saisies gardent leurs points : changer les bornes ne recalcule pas le passé.</p>
       <div className="btns">
         <button type="button" className="btn secondary" onClick={onClose}>Annuler</button>
         <button type="button" className="btn primary" disabled={!!error}
@@ -56,7 +53,6 @@ export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onWi
         </button>
       </div>
       {hasDemo && <button type="button" className="link left" onClick={() => { onClearDemo(); onClose(); }}>Effacer les données d'exemple</button>}
-      {onWipe && <button type="button" className="link left" onClick={() => { onWipe(); onClose(); }}>Tout effacer et repartir de zéro</button>}
       {account && <AccountBlock {...account} />}
     </Sheet>
   );

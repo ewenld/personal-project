@@ -1,7 +1,7 @@
 // Run with `npm test` (Vitest, globals enabled).
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
-import { boostFor, evaluateNap, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
+import { boostBadge, boostFor, evaluateNap, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
 import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapDue, setBounds } from './state.ts';
 import { dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
@@ -112,9 +112,21 @@ describe('night points', () => {
     expect([r.buff, r.pts]).toEqual([true, 113]);
   });
 
-  it('treats a night not saved as off track with 0 % regularity', () => {
+  it('calls a night off track below 70 % of the window, whatever the regularity', () => {
+    // 6h50 of a 10h window: off track even with the same times as yesterday
+    const short = res(withNights([['01:10', '08:00'], ['01:10', '08:00']]), MON + 1);
+    expect([short.sim, short.ratee]).toEqual([1, true]);
+    // whole window but 2 h later than yesterday: regularity 40 %, not off track any more
+    const late = res(withNights([['20:00', '06:00'], ['22:00', '08:00']]), MON + 1);
+    expect([late.sim, late.ratee]).toEqual([0.4, false]);
+    // so the next night gets no × 1.25
+    const next = res(withNights([['20:00', '06:00'], ['22:00', '08:00'], ['22:00', '08:00']]), MON + 2);
+    expect(next.buff).toBe(false);
+  });
+
+  it('treats a night not saved as off track: 0 % regularity, then × 1.25', () => {
     const r = res(withNights([['22:00', '08:00'], null, ['22:00', '08:00']]), MON + 2);
-    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 0, true, true, 125]);
+    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 0, false, true, 125]);
   });
 });
 
@@ -125,15 +137,30 @@ describe('perfect week boost', () => {
     expect(perfectWeek(MON, withNights([...PERFECT_WEEK.slice(0, 6), ['22:30', '08:00']]).nights)).toBe(false);
   });
 
-  it('doubles the Monday→Tuesday night only', () => {
-    const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00'], ['22:00', '08:00']]);
-    expect([res(s, MON + 7).boost, res(s, MON + 8).boost, res(s, MON + 9).boost]).toEqual([false, true, false]);
-    expect(res(s, MON + 8).pts).toBe(340);
+  it('doubles the Sunday→Monday night only (saved on Monday morning)', () => {
+    const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']]);
+    expect([res(s, MON + 6).boost, res(s, MON + 7).boost, res(s, MON + 8).boost]).toEqual([false, true, false]);
+    expect(res(s, MON + 7).pts).toBe(340);
   });
 
   it('stacks with the × 1.25 comeback', () => {
-    const s = withNights([...PERFECT_WEEK, ['01:00', '07:00'], ['22:00', '08:00']]);
-    expect(res(s, MON + 8).pts).toBe(250);
+    // The rule multiplies both; after a perfect week the Sunday night is never off track,
+    // so check the formula on a boost Monday whose Sunday night counts as off track.
+    const week = withNights(PERFECT_WEEK);
+    const sunday = week.nights[MON + 6];
+    const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true } } } };
+    const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
+    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 425]);
+  });
+
+  it('shows the « x2 boost » badge from Sunday 20:00 of a perfect week, then all Monday', () => {
+    const s = withNights(PERFECT_WEEK);
+    expect(boostBadge(MON + 6, false, s.nights)).toBe(false);
+    expect(boostBadge(MON + 6, true, s.nights)).toBe(true);
+    expect(boostBadge(MON + 7, false, s.nights)).toBe(true);
+    expect(boostBadge(MON + 8, true, s.nights)).toBe(false);
+    const notPerfect = withNights(PERFECT_WEEK.slice(0, 6).concat([['23:00', '08:00']]));
+    expect(boostBadge(MON + 6, true, notPerfect.nights)).toBe(false);
   });
 
   it('doubles Monday naps', () => {
@@ -179,12 +206,19 @@ describe('week stats', () => {
 });
 
 describe('recap and history', () => {
-  it('shows the recap once per new week, when last week has data', () => {
+  it('shows the recap once per week, on Sunday from 20:00 or at the next opening', () => {
     const s = withNights([['22:00', '08:00']]);
-    expect(recapDue(s, MON + 3)).toBe(null);
-    expect(recapDue(s, MON + 8)).toBe(MON);
-    expect(recapDue({ ...s, recapSeen: MON + 7 }, MON + 8)).toBe(null);
-    expect(recapDue(s, MON + 15)).toBe(null);
+    expect(recapDue(s, MON + 3, true)).toBe(null);
+    expect(recapDue(s, MON + 6, false)).toBe(null);
+    expect(recapDue(s, MON + 6, true)).toBe(MON);
+    // not opened on Sunday evening: shown on Monday or later
+    expect(recapDue(s, MON + 8, false)).toBe(MON);
+    // seen on Sunday evening (recapSeen = next Monday): not shown again
+    expect(recapDue({ ...s, recapSeen: MON + 7 }, MON + 6, true)).toBe(null);
+    expect(recapDue({ ...s, recapSeen: MON + 7 }, MON + 8, false)).toBe(null);
+    // the week after has no data
+    expect(recapDue({ ...s, recapSeen: MON + 7 }, MON + 13, true)).toBe(null);
+    expect(recapDue(s, MON + 15, false)).toBe(null);
   });
 
   it('lists weeks back to the first one with data', () => {
@@ -196,7 +230,7 @@ describe('recap and history', () => {
     const today = MON + 15; // Tuesday 1 December
     const s = demoState(today);
     expect(perfectWeek(MON + 7, s.nights)).toBe(true);
-    expect(recapDue(s, today)).toBe(MON + 7);
+    expect(recapDue(s, today, false)).toBe(MON + 7);
     expect(Object.keys(s.nights).map(Number).filter((d) => d >= MON + 14)).toEqual([MON + 14]);
   });
 

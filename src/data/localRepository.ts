@@ -10,6 +10,7 @@ const OLD_KEY = 'sommeil-9h/v1';
 export function createLocalRepository(): Repository {
   let memory: AppState | null = null;
   return {
+    online: false,
     async load() {
       try {
         const raw = localStorage.getItem(KEY);

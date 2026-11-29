@@ -29,7 +29,7 @@ Three rules keep a later move to Expo (React Native) cheap:
 src/
   domain/      types, time helpers, nights (window), scoring (pdv rules, boost, week stats),
                state (pure state changes, recap, history, demo data) + tests
-  data/        Repository interface, local (browser) implementation
+  data/        Repository interface, local (browser) and Supabase implementations, friends and ladder
   hooks/       useSleepApp: state + actions, the only place screens talk to
   components/  SleepChart, TimeSheet (night + nap entry), NightDetailSheet (confirmation and detail),
                WeekRecap, WeeksSheet (history), SettingsSheet, ActionCard, Sheet
@@ -55,9 +55,23 @@ each extra half hour removes 20 points (floor 0), then the two sides are average
 A night not saved counts as 0 h in the weekly average and as an off-track night with 0 % regularity.
 Points are frozen when a night is saved: changing the bounds does not recompute the past.
 
-## Roadmap to the ladder
+## Online: accounts, friends and weekly ladder (Supabase)
 
-1. **Accounts and sync**: Supabase (auth + Postgres). Add `src/data/supabaseRepository.ts` implementing `Repository`.
-2. **Server-side scoring**: run `src/domain/scoring.ts` in a Supabase Edge Function so pdv can't be edited in the browser.
-3. **Ladder**: a weekly table of pdv per user, readable by friends in the same group (row-level security).
-4. **Bedtime reminder**: Web Push sent by a scheduled server job; or move to Expo for native local notifications.
+The app talks to a Supabase project (URL and publishable key in `src/config.ts`, both public;
+override with `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`, or set `VITE_SUPABASE_URL=` to run offline with data in the browser).
+
+- **Database**: `supabase/schema.sql`, pasted once in Supabase > SQL Editor (safe to run again).
+  Tables `profiles`, `nights`, `naps`, `friendships`, all behind row-level security: each person reads only their own rows.
+- **Anti-cheat**: the app never writes points. It sends the times to `save_night` / `save_nap`, and Postgres computes the pdv
+  with the same rules as `src/domain/scoring.ts`. Only today's night can be saved (± 1 day for time zones), once.
+  `src/domain/serverScoring.test.ts` runs the SQL in PGlite and checks it gives exactly the same results as the TypeScript on random months of nights.
+- **Sign-in**: e-mail with a one-time code (works inside the installed app on iPhone) or a link.
+- **Friends**: each profile has an invite code; the link `…/?invite=CODE` makes both people friends once the friend is signed in (`accept_invite`).
+- **Ladder**: `weekly_ladder(monday)` returns the pdv of the week for you and your friends (names and totals only).
+
+Code: `src/data/supabaseRepository.ts` (implements `Repository`, sends only what changed),
+`src/data/social.ts` (ladder, invites), `src/hooks/useAccount.ts`, `src/components/SignIn.tsx`, `src/components/LadderSheet.tsx`, `src/Root.tsx`.
+
+## Next
+
+- **Bedtime reminder**: Web Push sent by a scheduled server job; or move to Expo for native local notifications.

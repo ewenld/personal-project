@@ -1,0 +1,374 @@
+-- Sommeil 9 h : base de données Supabase (comptes, nuits, siestes, amis, classement).
+-- À coller en entier dans Supabase > SQL Editor > New query, puis « Run ».
+-- Le fichier peut être relancé sans risque : il ne supprime aucune donnée.
+--
+-- Principe anti-triche : l'app n'écrit jamais les points elle-même. Elle envoie
+-- seulement les heures (« 23:00 », « 07:30 ») à save_night / save_nap, et c'est la base
+-- qui calcule les pdv avec les mêmes règles que src/domain/scoring.ts
+-- (le test src/domain/serverScoring.test.ts vérifie que les deux donnent le même résultat).
+--
+-- Un jour (« day ») est une date comptée en jours depuis le 01/01/1970, comme dans l'app.
+-- Une nuit appartient au jour du réveil. Heures en minutes : voir src/domain/types.ts.
+
+create schema if not exists app_private;
+
+-- ─────────────────────────── Tables ───────────────────────────
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  name text check (char_length(btrim(name)) between 1 and 30),
+  invite_code text not null unique default substr(md5(gen_random_uuid()::text), 1, 10),
+  bounds_start int not null default 1320 check (bounds_start between 0 and 1439),
+  bounds_end int not null default 480 check (bounds_end between 0 and 1439),
+  recap_seen int,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.nights (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day int not null,
+  bed int not null,
+  wake int not null,
+  bounds_start int not null,
+  bounds_end int not null,
+  res jsonb not null,
+  pts int not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+create table if not exists public.naps (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day int not null,
+  start_min int not null,
+  end_min int not null,
+  res jsonb not null,
+  pts int not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists naps_user_day on public.naps (user_id, day);
+
+-- Deux lignes par amitié (a → b et b → a) pour des lectures simples.
+create table if not exists public.friendships (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  friend_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, friend_id),
+  check (user_id <> friend_id)
+);
+
+-- ─────────────────────────── Sécurité (RLS) ───────────────────────────
+-- Chacun lit seulement ses propres lignes. Personne n'écrit directement dans
+-- nights, naps ou friendships : tout passe par les fonctions plus bas.
+
+alter table public.profiles enable row level security;
+alter table public.nights enable row level security;
+alter table public.naps enable row level security;
+alter table public.friendships enable row level security;
+
+drop policy if exists "profil : lecture du sien" on public.profiles;
+create policy "profil : lecture du sien" on public.profiles
+  for select to authenticated using (id = (select auth.uid()));
+drop policy if exists "profil : modification du sien" on public.profiles;
+create policy "profil : modification du sien" on public.profiles
+  for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
+
+drop policy if exists "nuits : lecture des siennes" on public.nights;
+create policy "nuits : lecture des siennes" on public.nights
+  for select to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "siestes : lecture des siennes" on public.naps;
+create policy "siestes : lecture des siennes" on public.naps
+  for select to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "amis : lecture des siens" on public.friendships;
+create policy "amis : lecture des siens" on public.friendships
+  for select to authenticated using (user_id = (select auth.uid()));
+
+revoke all on public.profiles, public.nights, public.naps, public.friendships from anon, authenticated;
+grant select on public.profiles, public.nights, public.naps, public.friendships to authenticated;
+-- Sur le profil, on ne peut changer que son pseudo, ses bornes et le récap vu
+-- (pas son code d'invitation).
+grant update (name, bounds_start, bounds_end, recap_seen) on public.profiles to authenticated;
+
+-- ─────────────────────────── Règles de points ───────────────────────────
+-- Copie fidèle de src/domain/nights.ts et src/domain/scoring.ts.
+-- Calculs en float8 et arrondi floor(x + 0,5), comme Math.round en JavaScript.
+
+create or replace function app_private.js_round(x float8) returns float8
+language sql immutable as $$ select floor(x + 0.5) $$;
+
+create or replace function app_private.weekday_idx(d int) returns int
+language sql immutable as $$ select (((d + 3) % 7) + 7) % 7 $$;
+
+create or replace function app_private.monday_of(d int) returns int
+language sql immutable as $$ select d - app_private.weekday_idx(d) $$;
+
+-- Fenêtre sur la ligne de temps de la nuit. 22:00 → 08:00 = (1320, 1920, 600).
+create or replace function app_private.window_of(b_start int, b_end int, out ws int, out we int, out len int)
+language plpgsql immutable as $$
+begin
+  ws := case when b_start >= 720 then b_start else 1440 + b_start end;
+  we := 1440 + b_end;
+  if we <= ws then we := we + 1440; end if;
+  len := we - ws;
+end $$;
+
+-- "22:05" → 1325, ou null si le texte n'est pas une heure.
+create or replace function app_private.parse_hm(s text) returns int
+language plpgsql immutable as $$
+declare h int; m int;
+begin
+  if s !~ '^\d{1,2}:\d{2}$' then return null; end if;
+  h := split_part(s, ':', 1)::int;
+  m := split_part(s, ':', 2)::int;
+  if h > 23 or m > 59 then return null; end if;
+  return h * 60 + m;
+end $$;
+
+create or replace function app_private.round10(m int) returns int
+language sql immutable as $$ select (app_private.js_round(m / 10.0::float8) * 10)::int $$;
+
+create or replace function app_private.side_score(gap int) returns float8
+language sql immutable as $$
+  select greatest(0::float8, 1 - greatest(0, ceil(gap / 30.0::float8) - 1) * 0.2::float8)
+$$;
+
+create or replace function app_private.regularity(a_bed int, a_wake int, b_bed int, b_wake int) returns float8
+language sql immutable as $$
+  select app_private.js_round(
+    ((app_private.side_score(abs(a_bed - b_bed)) + app_private.side_score(abs(a_wake - b_wake))) / 2) * 100
+  ) / 100
+$$;
+
+create or replace function app_private.full_night(p_user uuid, p_day int) returns boolean
+language sql stable as $$
+  select coalesce((select (res->>'inWin')::float8 >= (res->>'winLen')::float8
+                   from public.nights where user_id = p_user and day = p_day), false)
+$$;
+
+-- Semaine parfaite : les 7 nuits saisies, chacune avec 100 % de la fenêtre dormie.
+create or replace function app_private.perfect_week(p_user uuid, p_monday int) returns boolean
+language sql stable as $$
+  select bool_and(app_private.full_night(p_user, d)) from generate_series(p_monday, p_monday + 6) d
+$$;
+
+-- Après une semaine parfaite : × 2 sur les siestes du lundi et la nuit lundi → mardi.
+create or replace function app_private.boost_for(p_user uuid, p_day int, p_kind text) returns boolean
+language sql stable as $$
+  select case
+    when p_kind = 'nap' and app_private.weekday_idx(p_day) <> 0 then false
+    when p_kind = 'night' and app_private.weekday_idx(p_day) <> 1 then false
+    else app_private.perfect_week(p_user, app_private.monday_of(p_day) - 7)
+  end
+$$;
+
+-- Enregistre la nuit qui se termine le jour p_day et calcule ses points.
+-- Aucune vérification de date ici (voir save_night) pour pouvoir la tester.
+create or replace function app_private.add_night(p_user uuid, p_day int, p_bed text, p_wake text)
+returns public.nights
+language plpgsql as $$
+declare
+  prof public.profiles;
+  b int; w int; bed int; wake int;
+  win record;
+  dur int; in_win int; outside int; ratio float8;
+  is_first boolean; prev public.nights;
+  sim float8 := null; prev_ratee boolean := false; prev_missing boolean := false;
+  perfect boolean; ratee boolean;
+  pts_in float8; pts_out float8; sim_bonus int; perfect_bonus int; base float8;
+  buff boolean; boost boolean; pts int;
+  r_out public.nights;
+begin
+  -- Une seule écriture à la fois par personne.
+  select * into prof from public.profiles where id = p_user for update;
+  if not found then raise exception 'Profil introuvable.'; end if;
+  if exists (select 1 from public.nights where user_id = p_user and day = p_day) then
+    raise exception 'La nuit du jour est déjà saisie.';
+  end if;
+
+  b := app_private.parse_hm(p_bed);
+  w := app_private.parse_hm(p_wake);
+  if b is null or w is null then raise exception 'Heure invalide.'; end if;
+  b := app_private.round10(b);
+  w := app_private.round10(w);
+  bed := case when b >= 720 then b else 1440 + b end;
+  wake := 1440 + w;
+  if wake - bed > 960 then raise exception 'Plus de 16h de sommeil : vérifie tes heures.'; end if;
+  if wake - bed < 10 then raise exception 'Le lever doit venir après le coucher.'; end if;
+
+  select * into win from app_private.window_of(prof.bounds_start, prof.bounds_end);
+  dur := wake - bed;
+  in_win := greatest(0, least(wake, win.we) - greatest(bed, win.ws));
+  outside := dur - in_win;
+  ratio := in_win::float8 / win.len;
+  is_first := not exists (select 1 from public.nights where user_id = p_user and day < p_day);
+  select * into prev from public.nights where user_id = p_user and day = p_day - 1;
+  if not is_first then
+    if prev.day is not null then
+      sim := app_private.regularity(bed, wake, prev.bed, prev.wake);
+      prev_ratee := (prev.res->>'ratee')::boolean;
+    else
+      -- Une nuit non saisie compte comme ratée, avec 0 % de régularité.
+      sim := 0; prev_ratee := true; prev_missing := true;
+    end if;
+  end if;
+  perfect := not is_first and sim = 1 and in_win >= win.len;
+  ratee := ratio < 0.7 or (sim is not null and sim < 0.7);
+  pts_in := (in_win::float8 / 60) * 10;
+  pts_out := (outside::float8 / 60) * 5;
+  sim_bonus := case when sim is not null and sim > 0.8 then 20 else 0 end;
+  perfect_bonus := case when perfect then 50 else 0 end;
+  base := pts_in + pts_out + sim_bonus + perfect_bonus;
+  buff := prev_ratee and ratio >= 0.7;
+  boost := app_private.boost_for(p_user, p_day, 'night');
+  pts := app_private.js_round(base * (case when buff then 1.25 else 1 end) * (case when boost then 2 else 1 end))::int;
+
+  insert into public.nights (user_id, day, bed, wake, bounds_start, bounds_end, res, pts)
+  values (p_user, p_day, bed, wake, prof.bounds_start, prof.bounds_end, jsonb_build_object(
+    'dur', dur, 'inWin', in_win, 'outside', outside, 'ratio', ratio, 'winLen', win.len,
+    'sim', sim, 'isFirst', is_first, 'prevMissing', prev_missing, 'perfect', perfect, 'ratee', ratee,
+    'ptsIn', pts_in, 'ptsOut', pts_out, 'simBonus', sim_bonus, 'perfectBonus', perfect_bonus,
+    'base', base, 'buff', buff, 'boost', boost, 'pts', pts
+  ), pts)
+  returning * into r_out;
+  return r_out;
+end $$;
+
+-- Enregistre une sieste du jour p_day (2 par jour au plus) : +10 pdv/h, × 2 un lundi boost.
+create or replace function app_private.add_nap(p_user uuid, p_day int, p_start text, p_end text)
+returns public.naps
+language plpgsql as $$
+declare
+  a int; e int; dur int; boost boolean; base float8; pts int;
+  r_out public.naps;
+begin
+  perform 1 from public.profiles where id = p_user for update;
+  if not found then raise exception 'Profil introuvable.'; end if;
+  a := app_private.parse_hm(p_start);
+  e := app_private.parse_hm(p_end);
+  if a is null or e is null then raise exception 'Heure invalide.'; end if;
+  if (select count(*) from public.naps where user_id = p_user and day = p_day) >= 2 then
+    raise exception 'Deux siestes par jour au plus.';
+  end if;
+  if e <= a then raise exception 'La fin doit venir après le début.'; end if;
+  dur := e - a;
+  boost := app_private.boost_for(p_user, p_day, 'nap');
+  base := (dur::float8 / 60) * 10;
+  pts := app_private.js_round(base * (case when boost then 2 else 1 end))::int;
+  insert into public.naps (user_id, day, start_min, end_min, res, pts)
+  values (p_user, p_day, a, e, jsonb_build_object('dur', dur, 'base', base, 'boost', boost, 'pts', pts), pts)
+  returning * into r_out;
+  return r_out;
+end $$;
+
+-- « Aujourd'hui » vu du serveur : on accepte la veille et le lendemain de la date UTC
+-- pour couvrir tous les fuseaux horaires. Pas de saisie d'une nuit plus ancienne.
+create or replace function app_private.check_today(p_day int) returns void
+language plpgsql stable as $$
+declare utc_day int := floor(extract(epoch from now()) / 86400)::int;
+begin
+  if p_day < utc_day - 1 or p_day > utc_day + 1 then
+    raise exception 'On ne peut saisir que la nuit du jour.';
+  end if;
+end $$;
+
+-- ─────────────────────────── Fonctions appelées par l'app ───────────────────────────
+
+create or replace function public.save_night(p_day int, p_bed text, p_wake text)
+returns public.nights
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  perform app_private.check_today(p_day);
+  return app_private.add_night(auth.uid(), p_day, p_bed, p_wake);
+end $$;
+
+create or replace function public.save_nap(p_day int, p_start text, p_end text)
+returns public.naps
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  perform app_private.check_today(p_day);
+  return app_private.add_nap(auth.uid(), p_day, p_start, p_end);
+end $$;
+
+-- Devient ami avec le propriétaire du code d'invitation. Renvoie son pseudo.
+create or replace function public.accept_invite(p_code text)
+returns text
+language plpgsql security definer set search_path = '' as $$
+declare other public.profiles;
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  select * into other from public.profiles where invite_code = btrim(p_code);
+  if not found then raise exception 'Lien d''invitation inconnu.'; end if;
+  if other.id = auth.uid() then raise exception 'C''est ton propre lien d''invitation.'; end if;
+  insert into public.friendships (user_id, friend_id) values (auth.uid(), other.id), (other.id, auth.uid())
+  on conflict do nothing;
+  return coalesce(other.name, 'ton ami');
+end $$;
+
+create or replace function public.remove_friend(p_friend uuid)
+returns void
+language sql security definer set search_path = '' as $$
+  delete from public.friendships
+  where (user_id = auth.uid() and friend_id = p_friend) or (user_id = p_friend and friend_id = auth.uid());
+$$;
+
+-- Classement de la semaine qui commence le lundi p_monday : toi et tes amis.
+-- Seuls le pseudo et le total de pdv des amis sont visibles, pas leurs nuits.
+create or replace function public.weekly_ladder(p_monday int)
+returns table (user_id uuid, name text, pts int, is_me boolean)
+language sql stable security definer set search_path = '' as $$
+  with people as (
+    select auth.uid() as id
+    union
+    select f.friend_id from public.friendships f where f.user_id = auth.uid()
+  )
+  select p.id, coalesce(pr.name, 'Sans pseudo'),
+    (coalesce((select sum(n.pts) from public.nights n where n.user_id = p.id and n.day between p_monday and p_monday + 6), 0)
+     + coalesce((select sum(z.pts) from public.naps z where z.user_id = p.id and z.day between p_monday and p_monday + 6), 0))::int,
+    p.id = auth.uid()
+  from people p join public.profiles pr on pr.id = p.id
+  where auth.uid() is not null
+  order by 3 desc, 2;
+$$;
+
+-- Un profil est créé pour chaque nouveau compte.
+create or replace function app_private.handle_new_user()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id) values (new.id) on conflict do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function app_private.handle_new_user();
+
+-- Comptes créés avant ce script : leur donner un profil aussi.
+insert into public.profiles (id) select id from auth.users on conflict do nothing;
+
+-- Bornes : 16 h de fenêtre au plus (même règle que l'app).
+create or replace function app_private.check_bounds() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (app_private.window_of(new.bounds_start, new.bounds_end)).len > 960 then
+    raise exception 'La fenêtre fait 16h au plus.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_check_bounds on public.profiles;
+create trigger profiles_check_bounds before insert or update on public.profiles
+  for each row execute function app_private.check_bounds();
+
+-- ─────────────────────────── Droits ───────────────────────────
+
+revoke all on schema app_private from public, anon, authenticated;
+revoke all on all functions in schema app_private from public, anon, authenticated;
+revoke all on function public.save_night(int, text, text), public.save_nap(int, text, text),
+  public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int) from public, anon;
+grant execute on function public.save_night(int, text, text), public.save_nap(int, text, text),
+  public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int) to authenticated;

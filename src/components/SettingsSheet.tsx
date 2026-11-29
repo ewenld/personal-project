@@ -10,11 +10,18 @@ interface Props {
   hasDemo: boolean;
   onSaveBounds: (b: Bounds) => string | null;
   onClearDemo: () => void;
-  onWipe: () => void;
+  /** offline only: nights saved online stay (they count in the ladder) */
+  onWipe?: () => void;
   onClose: () => void;
+  account?: {
+    email: string;
+    name: string;
+    onRename: (name: string) => Promise<string | null>;
+    onSignOut: () => void;
+  };
 }
 
-export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onWipe, onClose }: Props) {
+export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onWipe, onClose, account }: Props) {
   const [start, setStart] = useState(fmtHM(bounds.start));
   const [end, setEnd] = useState(fmtHM(bounds.end));
   const draft = start && end ? { start: round10(parseHM(start)), end: round10(parseHM(end)) } : null;
@@ -49,7 +56,30 @@ export function SettingsSheet({ bounds, hasDemo, onSaveBounds, onClearDemo, onWi
         </button>
       </div>
       {hasDemo && <button type="button" className="link left" onClick={() => { onClearDemo(); onClose(); }}>Effacer les données d'exemple</button>}
-      <button type="button" className="link left" onClick={() => { onWipe(); onClose(); }}>Tout effacer et repartir de zéro</button>
+      {onWipe && <button type="button" className="link left" onClick={() => { onWipe(); onClose(); }}>Tout effacer et repartir de zéro</button>}
+      {account && <AccountBlock {...account} />}
     </Sheet>
+  );
+}
+
+function AccountBlock({ email, name, onRename, onSignOut }: NonNullable<Props['account']>) {
+  const [draft, setDraft] = useState(name);
+  const [msg, setMsg] = useState<string | null>(null);
+  const ok = draft.trim().length >= 1 && draft.trim().length <= 30 && draft.trim() !== name;
+  return (
+    <section className="account">
+      <h3>Compte</h3>
+      <p className="note">Connecté avec {email}</p>
+      <div className="field">
+        <label htmlFor="sName">Pseudo dans le classement</label>
+        <div className="inline">
+          <input id="sName" className="text-input" maxLength={30} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <button type="button" className="btn secondary" disabled={!ok}
+            onClick={async () => setMsg((await onRename(draft)) ?? 'Pseudo enregistré.')}>OK</button>
+        </div>
+      </div>
+      {msg && <p className="note">{msg}</p>}
+      <button type="button" className="link left" onClick={onSignOut}>Se déconnecter</button>
+    </section>
   );
 }

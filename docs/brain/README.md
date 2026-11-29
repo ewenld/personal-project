@@ -5,7 +5,8 @@ Tout ce qui a été décidé sur l'app, au même endroit : chaque décision est 
 - **[État actuel](etat-actuel.md)** : les règles en vigueur, chacune avec l'entrée qui la justifie. Commencer ici.
 - **[Sources](sources.md)** : les discussions d'où viennent les entrées.
 - **`entrees/`** : une entrée par fichier (`E-001.md`, `E-002.md`…).
-- **`graph.json`** : le graphe généré (sources → entrées, liens « remplace » et « précise »), lu par la vue graphe.
+- **`graph.json`** : le graphe généré (sources → entrées, liens « remplace » et « précise »).
+- **[Vue graphe](https://claude.ai/artifact/Pio7zdmEj49zdikdwPfrt4)** : la page à ouvrir pour explorer et poser une question. Elle est générée dans `vue/graphe.html` à partir de `vue/graphe.template.html` ; après `npm run brain`, Claude la republie à la même adresse.
 
 Le dossier s'ouvre tel quel dans Obsidian : les liens `[[E-024]]` mènent aux entrées.
 
@@ -47,7 +48,7 @@ Contexte en une ou deux phrases, et ce qui n'est pas encore appliqué.
 2. Si elle remplace une entrée : l'ajouter dans `remplace:` et passer l'ancienne en `statut: remplacée`.
 3. Mettre à jour la ligne concernée de [État actuel](etat-actuel.md) (et « Écarts connus » si ce n'est pas encore dans l'app ou le PRD).
 4. Si la discussion est nouvelle, l'ajouter dans [sources.md](sources.md).
-5. `npm run brain` vérifie tout et régénère `graph.json` (les tests le vérifient aussi).
+5. `npm run brain` vérifie tout et régénère `graph.json` et `vue/graphe.html` (les tests vérifient aussi les entrées). Republier ensuite la vue graphe à la même adresse.
 
 ## Poser une question
 

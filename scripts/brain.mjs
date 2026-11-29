@@ -125,6 +125,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   if (!process.argv.includes('--check')) {
     writeFileSync(join(BRAIN_DIR, 'graph.json'), JSON.stringify(buildGraph(brain), null, 2) + '\n');
+    // Vue graphe publiée en Artifact : https://claude.ai/artifact/Pio7zdmEj49zdikdwPfrt4 (republier vue/graphe.html).
+    const tpl = readFileSync(join(BRAIN_DIR, 'vue', 'graphe.template.html'), 'utf8');
+    const data = JSON.stringify(buildGraph(brain)).replace(/</g, '\\u003c');
+    writeFileSync(join(BRAIN_DIR, 'vue', 'graphe.html'), tpl.replace('__DATA__', () => data));
   }
   console.log(`Second brain : ${brain.entrees.length} entrées, ${brain.sources.length} sources, OK`);
 }

@@ -4,6 +4,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026). Chaque ligne renvoie à
 
 ## Produit
 
+- Nom de l'app : Slip (ex « Sommeil 9 h ») ([[E-054]]).
 - Objectif : dormir 9 h par nuit, à horaires réguliers ([[E-001]]). V1 Sommeil, puis V2 Sport et V3 Alimentation, avec un classement entre amis ([[E-002]]).
 - Les changements demandés après le 29/11 à 19:07 restent dans le prototype pour l'instant ([[E-049]]).
 

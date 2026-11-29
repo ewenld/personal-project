@@ -1,4 +1,4 @@
-# Second brain de « Sommeil 9 h »
+# Second brain de « Slip » (ex « Sommeil 9 h »)
 
 Tout ce qui a été décidé sur l'app, au même endroit : chaque décision est **typée, datée, citée mot pour mot et reliée à sa source**. Quand une décision en remplace une autre, le lien « remplace » est enregistré, pour qu'on sache toujours ce qui est vrai **aujourd'hui** et d'où ça vient.
 

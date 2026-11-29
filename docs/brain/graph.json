@@ -1181,6 +1181,24 @@
       "citation": "j'aimerai construire un second brain pour toute la connnaissance de l'ap",
       "texte": "Modèle : décisions typées, datées, citées et reliées (« remplace »), vue graphe. Ce dossier docs/brain.",
       "remplace_par": []
+    },
+    {
+      "id": "E-054",
+      "titre": "L'app s'appelle Slip",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-29T19:41+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-chat",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJSrGuDCds2ZEVHF3Wuyu7e2",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ9PUnjxnSyFV48dthwePRSs",
+      "remplace": [],
+      "precise": [],
+      "dans": [],
+      "citation": "renomme le projet Slip",
+      "texte": "À la question « Tu veux aussi renommer l'app elle-même (« Sommeil 9 h ») ? », Ewen a répondu « oui » (19:41, message cmsg_01SKgmY4GsJ7fwwnrZNApegJ9PUnjxnSyFV48dthwePRSs, fil [Renommer l'app en Slip](https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ9PUnjxnSyFV48dthwePRSs)).\n\nL'ancien nom « Sommeil 9 h » reste dans les entrées passées. Le repo GitHub et l'adresse du site ne changent pas. Les clés de stockage `sommeil-9h/*` restent aussi, pour ne pas perdre les nuits saisies (choix de Claude). PR : https://github.com/ewenld/personal-project/pull/4",
+      "remplace_par": []
     }
   ]
 }

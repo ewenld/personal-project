@@ -76,3 +76,9 @@ export function weekRange(monday: Day): string {
     ? `${a.getDate()}–${b.getDate()} ${fmtMonthFr.format(b)}`
     : `${fmtShortFr.format(a)} – ${fmtShortFr.format(b)}`;
 }
+
+/** Line under the chart: average sleep per night of a week, naps added when there are some. */
+export function avgText(st: { avg: number | null; napAvg: number }): string {
+  if (st.avg === null) return 'Moyenne : pas encore de nuit';
+  return `Moyenne ${fmtDur(st.avg)} par nuit${st.napAvg >= 1 ? ` + ${fmtMin(st.napAvg)} de sieste` : ''}`;
+}

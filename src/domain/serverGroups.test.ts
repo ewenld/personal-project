@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { toFriendWeek, type FriendWeekRow } from '../data/social.ts';
+import { weekStats } from './scoring.ts';
 
 const sql = (path: string) => readFileSync(new URL(`../../supabase/${path}`, import.meta.url), 'utf8');
 
@@ -146,6 +147,10 @@ describe('friend groups (SQL)', () => {
     expect(week.nights[MON].res.pts).toBe(100);
     expect(week.naps[MON + 1]).toHaveLength(1);
     expect(week.naps[MON + 1][0]).toMatchObject({ start: 840, end: 870 });
+    // Stats under the friend's chart, seen on Sunday morning before their night: average over Monday to Saturday.
+    const st = weekStats(MON, MON + 6, week.nights, week.naps);
+    expect(st.pts).toBe(week.nights[MON].res.pts + week.nights[MON + 1].res.pts + week.naps[MON + 1][0].res.pts);
+    expect(st.avg).toBe((600 + 480) / 6);
 
     // An empty week, and not in a group with Eve.
     expect(toFriendWeek((await db.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [bob, MON - 7])).rows[0].w))

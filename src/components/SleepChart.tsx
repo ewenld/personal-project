@@ -8,7 +8,7 @@ interface Props {
   nights: Record<string, Night>;
   naps: Record<string, Nap[]>;
   bounds: Bounds;
-  /** a saved night was touched; without it the bars are not touchable (a friend's chart) */
+  /** a saved night was touched; without it the bars are not touchable */
   onPick?: (day: Day) => void;
 }
 

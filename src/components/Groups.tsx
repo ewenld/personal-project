@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../domain/types.ts';
-import { weekRange } from '../domain/time.ts';
+import { avgText, weekRange } from '../domain/time.ts';
 import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
 import { useFriendWeek } from '../hooks/useFriendWeek.ts';
 import { SleepChart } from './SleepChart.tsx';
+import { NightDetailSheet } from './NightDetailSheet.tsx';
 
 /** Section « Amis » of the home screen: one card per group (name and your rank), then join or create. */
 export function GroupsSection({ groups, error, onOpen, onNew }: {
@@ -188,18 +189,32 @@ export function FriendPage({ social, friend, monday, today, onBack }: {
   today: Day;
   onBack: () => void;
 }) {
-  const { week, error } = useFriendWeek(social, friend.userId, monday);
+  const { week, stats, error } = useFriendWeek(social, friend.userId, monday, today);
+  /** the night whose detail is open, read only */
+  const [detailDay, setDetailDay] = useState<Day | null>(null);
   const name = week?.name ?? friend.name;
+  const detail = detailDay !== null ? week?.nights[detailDay] : undefined;
   return (
-    <Page label={`Profil de ${name}`} onBack={onBack} head={<span className="note">Profil</span>}>
+    // Escape closes the night detail first, then the profile.
+    <Page label={`Profil de ${name}`} onBack={detail ? () => setDetailDay(null) : onBack} head={<span className="note">Profil</span>}>
       <h1>{name}</h1>
       <section className="friend-week" aria-labelledby="fwTitle">
         <h2 id="fwTitle">Cette semaine</h2>
         <p className="note">Semaine du {weekRange(monday)}</p>
         {error && <p className="err">{error}</p>}
         {!week && !error && <p className="note">Chargement…</p>}
-        {week && <SleepChart monday={monday} today={today} nights={week.nights} naps={week.naps} bounds={week.bounds} />}
+        {week && <SleepChart monday={monday} today={today} nights={week.nights} naps={week.naps} bounds={week.bounds} onPick={setDetailDay} />}
+        {stats && (
+          <div className="stat">
+            <p className="main">{stats.pts} pdv cette semaine</p>
+            <p className="sub">{avgText(stats)}</p>
+          </div>
+        )}
       </section>
+      {week && detail && detailDay !== null && (
+        <NightDetailSheet day={detailDay} night={detail} naps={week.naps[detailDay] ?? []} bounds={week.bounds}
+          justSaved={false} friendName={name} onClose={() => setDetailDay(null)} />
+      )}
     </Page>
   );
 }

@@ -1399,7 +1399,7 @@
     },
     {
       "id": "E-064",
-      "titre": "Profil d'un ami : visible des membres d'un même groupe, bornes de l'ami, barres non touchables",
+      "titre": "Profil d'un ami : visible des membres d'un même groupe, avec les bornes de l'ami",
       "type": "proposition",
       "statut": "active",
       "date": "2026-11-30T08:45+01:00",
@@ -1415,7 +1415,28 @@
       ],
       "dans": [],
       "citation": "",
-      "texte": "- Les nuits et siestes d'une personne ne se lisent que par la fonction serveur `friend_week`, et seulement si on partage au moins un groupe avec elle. Les tables restent fermées (chacun ne lit que ses lignes). Quitter ou supprimer le groupe coupe l'accès.\n- Le graphique de l'ami suit ses propres bornes (ses réglages actuels), pas les miennes.\n- Le profil s'ouvre depuis le classement (cette semaine ou semaine dernière), mais montre toujours la semaine en cours. Ma propre ligne n'ouvre rien.\n- Toucher une barre du graphique d'un ami n'ouvre pas le détail de la nuit.",
+      "texte": "- Les nuits et siestes d'une personne ne se lisent que par la fonction serveur `friend_week`, et seulement si on partage au moins un groupe avec elle. Les tables restent fermées (chacun ne lit que ses lignes). Quitter ou supprimer le groupe coupe l'accès.\n- Le graphique de l'ami suit ses propres bornes (ses réglages actuels), pas les miennes.\n- Le profil s'ouvre depuis le classement (cette semaine ou semaine dernière), mais montre toujours la semaine en cours. Ma propre ligne n'ouvre rien.\n- ~~Toucher une barre du graphique d'un ami n'ouvre pas le détail de la nuit.~~ Remplacé par [[E-065]] : le détail s'ouvre en lecture seule.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-065",
+      "titre": "Profil d'un ami : pdv et moyenne par nuit, barres touchables en lecture seule",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-30T08:49+01:00",
+      "sujet": "en-ligne",
+      "auteur": "Ewen",
+      "source": "S-profil",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJJ61WqmH4vFQ3NZmANDQX7y",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSJcFcHpsTe751xqe6ckPyA",
+      "remplace": [],
+      "precise": [
+        "E-063",
+        "E-064"
+      ],
+      "dans": [],
+      "citation": "Non très bien, peux tu ajouter la moyenne par nuit et le nombre de pv comme sur mon profil & la possibilité de cliquer sur ses barres (sans modifier juste en lecture seule)",
+      "texte": "Sous le graphique de l'ami : « X pdv cette semaine » et « Moyenne … par nuit », calculés comme sur l'écran principal. Toucher une de ses barres ouvre le même détail de nuit (« Léa a dormi … »), sans conseil pour demain et sans rien à modifier. Remplace le point « barres non touchables » de [[E-064]] ; Ewen n'a pas changé les autres choix.",
       "remplace_par": []
     }
   ]

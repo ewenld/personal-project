@@ -12,6 +12,8 @@ interface Props {
   bounds: Bounds;
   /** true right after saving; false when opened from a bar of the chart (then the day's naps show too) */
   justSaved: boolean;
+  /** a friend's night, read only: their name in the title, no advice for tomorrow */
+  friendName?: string;
   onClose: () => void;
 }
 
@@ -20,15 +22,18 @@ interface Props {
  * dashed « Bonus pour demain » box, OK. Gold for a perfect night.
  * The same content is the detail sheet opened from a bar of the chart.
  */
-export function NightDetailSheet({ day, night, naps, bounds, justSaved, onClose }: Props) {
+export function NightDetailSheet({ day, night, naps, bounds, justSaved, friendName, onClose }: Props) {
   const r = night.res;
   const napMin = naps.reduce((t, p) => t + p.res.dur, 0);
   const showNaps = !justSaved && naps.length > 0;
   const regTxt = r.isFirst ? '1re nuit' : r.prevMissing ? '0 % (hier non saisi)' : pct(r.sim ?? 0);
   const slept = `${fmtDur(r.dur)}${showNaps ? ` + ${fmtMin(napMin)} de sieste` : ''}`;
 
+  const who = friendName ? `${friendName} a dormi` : 'Vous avez dormi';
   let tip = '';
-  if (r.ratee) {
+  if (friendName) {
+    /* no advice on a friend's night */
+  } else if (r.ratee) {
     tip = `Bonus pour demain : dors au moins ${pct(RULES.offTrackThreshold)} de la fenêtre entre ${fmtBorne(bounds.start)} et ${fmtBorne(bounds.end)} et gagne 25 % de pdv en plus.`;
   } else if (!r.isFirst && !r.perfect && r.inWin >= r.winLen) {
     tip = `Garde ces horaires demain, à 30 min près, pour une nuit parfaite : +${RULES.perfectBonus} pdv.`;
@@ -37,13 +42,13 @@ export function NightDetailSheet({ day, night, naps, bounds, justSaved, onClose 
   }
 
   return (
-    <Sheet label={`Vous avez dormi ${slept}`} onClose={onClose} className={`confirm${r.perfect ? ' gold-sheet' : ''}`}>
+    <Sheet label={`${who} ${slept}`} onClose={onClose} className={`confirm${r.perfect ? ' gold-sheet' : ''}`}>
       {r.perfect ? (
         <p className="kicker">{justSaved ? 'Nuit parfaite' : `${fmtLong(day)} · nuit parfaite`}</p>
       ) : (
         !justSaved && <p className="note">{fmtLong(day)}</p>
       )}
-      <h2>Vous avez dormi {slept}</h2>
+      <h2>{who} {slept}</h2>
       <dl className="fb-stats">
         <div><dt>Régularité avec hier</dt><dd>{regTxt}</dd></div>
         <div><dt>Dans les bornes</dt><dd>{fmtDur(r.inWin)} sur {fmtDur(r.winLen)}</dd></div>

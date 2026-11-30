@@ -1,13 +1,50 @@
-// Add-to-home-screen prompt: platform detection, Android's native prompt, "already asked" flag.
-import { useCallback, useEffect, useState } from 'react';
+// Add-to-home-screen prompt, shown by the open-source library add-to-homescreen (philfung, MIT):
+// it knows the iOS versions (Safari 26/27, iPad), Chrome on iPhone, in-app browsers (Instagram,
+// Facebook…) and Android, with arrows pointing at the right button. We decide when; it decides how.
+import { useCallback, useState } from 'react';
 import { installPlatform, shouldAskInstall } from '../domain/install.ts';
 
-const SEEN_KEY = 'sommeil-9h/install-asked';
+// v2: everyone sees the new prompt once, even after the first screen (PR 7).
+const SEEN_KEY = 'sommeil-9h/install-asked-v2';
 
-/** Chrome/Edge on Android: the event that lets us open the native "Install app" dialog. */
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+interface AddToHomeScreenInstance {
+  show: (locale?: string) => unknown;
+  closeModal: () => void;
+}
+declare global {
+  interface Window {
+    AddToHomeScreen?: (options: {
+      appName: string;
+      appIconUrl: string;
+      assetUrl: string;
+      maxModalDisplayCount?: number;
+      displayOptions?: { showMobile: boolean; showDesktop: boolean };
+      allowClose?: boolean;
+      showArrow?: boolean;
+    }) => AddToHomeScreenInstance;
+  }
+}
+
+let instance: Promise<AddToHomeScreenInstance> | null = null;
+
+/** Loads the library (French build, ~17 kB) only when needed, once. */
+function loadLibrary(): Promise<AddToHomeScreenInstance> {
+  instance ??= Promise.all([
+    import('pwa-add-to-homescreen/dist/add-to-homescreen_fr.min.js'),
+    import('pwa-add-to-homescreen/dist/add-to-homescreen.min.css'),
+  ]).then(() => {
+    const base = import.meta.env.BASE_URL;
+    return window.AddToHomeScreen!({
+      appName: 'Slip',
+      appIconUrl: `${base}apple-touch-icon.png`,
+      assetUrl: `${base}add-to-homescreen/img/`,
+      maxModalDisplayCount: -1, // we count ourselves (SEEN_KEY)
+      displayOptions: { showMobile: true, showDesktop: false },
+      allowClose: true,
+      showArrow: true,
+    });
+  });
+  return instance;
 }
 
 function readSeen(): boolean {
@@ -30,42 +67,25 @@ function detect() {
 export function useInstallPrompt() {
   const [platform] = useState(detect);
   const [seen, setSeen] = useState(readSeen);
-  const [nativePrompt, setNativePrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault(); // keep it for our own button
-      setNativePrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
-  }, []);
-
-  const markSeen = useCallback(() => {
+  /** Shows the guide (arrow towards Partager, etc.) and remembers it was shown. */
+  const open = useCallback(() => {
     try {
       localStorage.setItem(SEEN_KEY, '1');
     } catch {
       /* private mode: we'll just ask again next time */
     }
     setSeen(true);
+    loadLibrary().then((a2hs) => a2hs.show('fr'), () => {});
   }, []);
-
-  /** Android: opens the browser's install dialog. Resolves true if the person accepted. */
-  const install = useCallback(async () => {
-    if (!nativePrompt) return false;
-    await nativePrompt.prompt();
-    const { outcome } = await nativePrompt.userChoice;
-    setNativePrompt(null);
-    return outcome === 'accepted';
-  }, [nativePrompt]);
 
   return {
     platform,
-    /** show the install step now */
+    /** on a phone, in the browser, not shown yet */
     ask: shouldAskInstall(platform, seen),
-    canInstallNatively: nativePrompt !== null,
-    install,
-    markSeen,
+    /** on a phone, in the browser (not opened from the home-screen icon) */
+    inBrowserOnPhone: platform !== 'installed' && platform !== 'desktop',
+    open,
   };
 }
 

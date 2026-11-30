@@ -1553,7 +1553,7 @@
       "id": "E-071",
       "titre": "Étapes d'ajout à l'écran d'accueil pour Safari et Chrome",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-30T21:42+01:00",
       "sujet": "écrans",
       "auteur": "Ewen",
@@ -1567,6 +1567,31 @@
       "dans": [],
       "citation": "« Est-ce que tu peux detecter sur quel navigteur l'app est ouverte ? SI oui est-ce qu'on peut créer un écran pour accompagner l'user à ajouter un signer à l'écran d'accueil sur les 2 navigateur principaux (google et safari) »",
       "texte": "- Chrome sur iPhone : Partager (à droite de la barre d'adresse) › Ajouter à l'écran d'accueil › Ajouter.\n- Plus de message « seul Safari » : dans une app (Instagram…) ou un autre navigateur, on propose d'ouvrir la page dans Safari ou Chrome.",
+      "remplace_par": [
+        "E-072"
+      ]
+    },
+    {
+      "id": "E-072",
+      "titre": "L'aide d'ajout à l'écran d'accueil vient de la librairie add-to-homescreen",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-30T22:31+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-ecran-accueil",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJDgVGYJMByeDKHDjcGAqQDQ",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ1P2x4fJBZ9z6HvkUDSx8Lk",
+      "remplace": [
+        "E-071"
+      ],
+      "precise": [
+        "E-066",
+        "E-067"
+      ],
+      "dans": [],
+      "citation": "« J'aimerai ajouter ce add-to-homescreen à ma pwa »",
+      "texte": "Mise en œuvre (choix de Claude) :\n- Librairie open source pwa-add-to-homescreen 4.6.0 (philfung, licence MIT), version française. Elle choisit les étapes selon le contexte : Safari iOS 26 et 27, iPad, Chrome sur iPhone, Instagram et Facebook, Android, avec une flèche vers le bon bouton. Rien ne s'affiche si l'app est déjà ouverte depuis l'icône, ni sur ordinateur.\n- Elle remplace notre écran plein « Ajoute Slip à ton écran d'accueil » (PR 7 et 9). Elle s'ouvre une fois par-dessus l'écran de connexion. Avec un lien d'invitation, elle s'ouvre après la connexion (et après le pseudo et la fenêtre de sommeil pour un nouveau compte).\n- Sous le formulaire de connexion, une phrase rappelle de se connecter depuis l'icône, avec le lien « Comment ajouter Slip à l'écran d'accueil » qui rouvre l'aide.",
       "remplace_par": []
     }
   ]

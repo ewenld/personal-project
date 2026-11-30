@@ -4,10 +4,12 @@ import { pendingInvite } from '../data/social.ts';
 interface Props {
   sendCode: (email: string) => Promise<string | null>;
   verifyCode: (email: string, code: string) => Promise<string | null>;
+  /** on a phone, in the browser: reopens the add-to-home-screen guide */
+  onShowInstall?: () => void;
 }
 
 /** Sign-in without a password: an e-mail with a code (and a link) is sent. */
-export function SignIn({ sendCode, verifyCode }: Props) {
+export function SignIn({ sendCode, verifyCode, onShowInstall }: Props) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -40,6 +42,13 @@ export function SignIn({ sendCode, verifyCode }: Props) {
           {error && <p className="err">{error}</p>}
           <button className="btn primary" disabled={busy || !email.includes('@')}>{busy ? 'Envoi…' : 'Recevoir mon code'}</button>
           <p className="note">Pas de mot de passe : on t’envoie un code à usage unique.</p>
+          {onShowInstall && (
+            <p className="note">
+              Tu as ajouté Slip à ton écran d’accueil ? Ouvre-le depuis l’icône et connecte-toi là-bas : sur iPhone,
+              l’app et le navigateur ne partagent pas la connexion.{' '}
+              <button type="button" className="link" onClick={onShowInstall}>Comment ajouter Slip à l’écran d’accueil</button>
+            </p>
+          )}
         </form>
       ) : (
         <form className="stack" onSubmit={(e) => run(e, () => verifyCode(email, code))}>

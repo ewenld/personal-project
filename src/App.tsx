@@ -188,7 +188,7 @@ export function App({ repo, account }: Props) {
             } : undefined} />
         )}
         {panel === 'group' && social && group && (
-          <GroupPage key={group.id} social={social} group={group} monday={derived.monday} onBack={close}
+          <GroupPage key={group.id} social={social} group={group} monday={derived.monday} today={today} onBack={close}
             onChanged={() => setGroupsReload((n) => n + 1)}
             onDeleted={(name) => { setGroups((gs) => gs?.filter((g) => g.id !== group.id) ?? null); setNotice(`Groupe « ${name} » supprimé.`); close(); }} />
         )}

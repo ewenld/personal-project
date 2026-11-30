@@ -3,6 +3,7 @@
 // rename and delete, invite links, and the migration of friendships made before groups.
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { toFriendWeek, type FriendWeekRow } from '../data/social.ts';
 
 const sql = (path: string) => readFileSync(new URL(`../../supabase/${path}`, import.meta.url), 'utf8');
 
@@ -118,6 +119,48 @@ describe('friend groups (SQL)', () => {
     expect((await db.query('select name, is_creator, members from public.my_groups($1)', [MON])).rows)
       .toEqual([{ name: 'Les amis de Noé', is_creator: true, members: 2 }]);
     expect(await fails('select * from public.join_group($1)', [code])).toBe('C\'est ton propre lien d\'invitation.');
+  });
+
+  it('shows a member\'s week to the people of their groups only', async () => {
+    const ana = await newUser('Ana');
+    const bob = await newUser('Bob');
+    const eve = await newUser('Eve');
+    await night(bob, MON, '22:00', '08:00');
+    await night(bob, MON + 1, '23:00', '07:00');
+    await night(bob, MON + 7, '22:00', '08:00'); // next week, not shown
+    await db.query('select app_private.add_nap($1, $2, $3, $4)', [bob, MON + 1, '14:00', '14:30']);
+
+    await as(ana);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Duo') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    await as(bob);
+    await db.query('select * from public.join_group($1)', [code]);
+
+    await as(ana);
+    const w = (await db.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [bob, MON])).rows[0].w;
+    const week = toFriendWeek(w);
+    expect(week.name).toBe('Bob');
+    expect(week.bounds).toEqual({ start: 1320, end: 480 });
+    expect(Object.keys(week.nights).map(Number)).toEqual([MON, MON + 1]);
+    expect(week.nights[MON]).toMatchObject({ bed: 1320, wake: 1920, bounds: { start: 1320, end: 480 } });
+    expect(week.nights[MON].res.pts).toBe(100);
+    expect(week.naps[MON + 1]).toHaveLength(1);
+    expect(week.naps[MON + 1][0]).toMatchObject({ start: 840, end: 870 });
+
+    // An empty week, and not in a group with Eve.
+    expect(toFriendWeek((await db.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [bob, MON - 7])).rows[0].w))
+      .toMatchObject({ name: 'Bob', nights: {}, naps: {} });
+    expect(await fails('select public.friend_week($1, $2)', [eve, MON])).toBe('Tu ne fais pas partie d\'un groupe avec cette personne.');
+    await as(eve);
+    expect(await fails('select public.friend_week($1, $2)', [bob, MON])).toBe('Tu ne fais pas partie d\'un groupe avec cette personne.');
+    // Tables stay closed: Eve reads no night of Bob directly.
+    await db.query('set role authenticated');
+    expect((await db.query('select * from public.nights where user_id = $1', [bob])).rows).toEqual([]);
+    await db.query('reset role');
+    // Once the group is deleted, Ana no longer sees Bob's nights.
+    await as(ana);
+    await db.query('select public.delete_group($1)', [g]);
+    expect(await fails('select public.friend_week($1, $2)', [bob, MON])).toBe('Tu ne fais pas partie d\'un groupe avec cette personne.');
   });
 
   it('needs a signed-in user', async () => {

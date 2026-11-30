@@ -1,5 +1,5 @@
 {
-  "genere": "2026-11-29",
+  "genere": "2026-11-30",
   "sources": [
     {
       "id": "S-origine",
@@ -63,6 +63,13 @@
       "date": "2026-11-29",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ1JZ9mcp9Ny6dFWjaEi5CVi",
       "resume": "Ce fil : création de docs/brain."
+    },
+    {
+      "id": "S-profil",
+      "titre": "Voir le profil d'un ami",
+      "date": "2026-11-30",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSJcFcHpsTe751xqe6ckPyA",
+      "resume": "Profil d'un membre de groupe : pseudo et graphique de la semaine en cours."
     }
   ],
   "entrees": [
@@ -1368,6 +1375,47 @@
       "dans": [],
       "citation": "",
       "texte": "- Les groupes vivent dans Supabase (tables `groups` et `group_members`) et ne se lisent que par des fonctions serveur qui vérifient qu'on est membre.\n- À la première installation du SQL, chaque compte qui a des amis reçoit un groupe « Les amis de <prénom> » avec ses amis, sans doublon.\n- Un ancien lien d'invitation personnel fait rejoindre le groupe le plus ancien de celui qui l'a envoyé (ou en crée un).\n- Le classement de la carte et de la page compte les pdv de la semaine, ex æquo au même rang.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-063",
+      "titre": "Toucher un ami ouvre son profil, pseudo et graphique « Cette semaine »",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-30T08:37+01:00",
+      "sujet": "en-ligne",
+      "auteur": "Ewen",
+      "source": "S-profil",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJSJcFcHpsTe751xqe6ckPyA",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSJcFcHpsTe751xqe6ckPyA",
+      "remplace": [],
+      "precise": [
+        "E-058"
+      ],
+      "dans": [],
+      "citation": "J'aimerai pouvoir cliquer sur le profil d'un de mes amis et quand je clique sur ton profil je vois\n\n* Son pseudo\n* Une catégorie \"Cette semaine\" avec en dessous son graph de sommeil de la semaine actuelle",
+      "texte": "Dans le classement d'un groupe, toucher un ami ouvre une page plein écran : son pseudo, puis « Cette semaine » et le même graphique lundi → dimanche que l'écran principal.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-064",
+      "titre": "Profil d'un ami : visible des membres d'un même groupe, bornes de l'ami, barres non touchables",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-11-30T08:45+01:00",
+      "sujet": "tech",
+      "auteur": "Claude",
+      "source": "S-profil",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJSJcFcHpsTe751xqe6ckPyA",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSJcFcHpsTe751xqe6ckPyA",
+      "remplace": [],
+      "precise": [
+        "E-063",
+        "E-062"
+      ],
+      "dans": [],
+      "citation": "",
+      "texte": "- Les nuits et siestes d'une personne ne se lisent que par la fonction serveur `friend_week`, et seulement si on partage au moins un groupe avec elle. Les tables restent fermées (chacun ne lit que ses lignes). Quitter ou supprimer le groupe coupe l'accès.\n- Le graphique de l'ami suit ses propres bornes (ses réglages actuels), pas les miennes.\n- Le profil s'ouvre depuis le classement (cette semaine ou semaine dernière), mais montre toujours la semaine en cours. Ma propre ligne n'ouvre rien.\n- Toucher une barre du graphique d'un ami n'ouvre pas le détail de la nuit.",
       "remplace_par": []
     }
   ]

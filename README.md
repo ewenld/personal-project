@@ -71,6 +71,8 @@ override with `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`, or set `VIT
   Only the creator can rename or delete it. An old personal invite link joins the inviter's oldest group.
   Tables are reached only through these functions, which check membership.
 - **Ladder**: `my_groups(monday)` gives each group with your rank in pdv; `group_ladder(group, monday)` gives names and totals.
+- **Friend profile**: tapping a friend in a ladder opens their pseudo and this week's chart. `friend_week(friend, monday)` returns their name, bounds, nights and naps of that week,
+  only if you share a group with them (the tables stay readable by their owner only).
   `src/domain/serverGroups.test.ts` checks them in PGlite.
 
 Code: `src/data/supabaseRepository.ts` (implements `Repository`, sends only what changed),

@@ -435,7 +435,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Classement d'un groupe pour la semaine qui commence le lundi p_monday.
--- Seuls le pseudo et le total de pdv sont visibles, pas les nuits.
+-- Le pseudo et le total de pdv ; les nuits d'un membre se lisent avec friend_week.
 create or replace function public.group_ladder(p_group uuid, p_monday int)
 returns table (user_id uuid, name text, pts int, is_me boolean)
 language plpgsql stable security definer set search_path = '' as $$
@@ -447,6 +447,41 @@ begin
     from public.group_members m join public.profiles p on p.id = m.user_id
     where m.group_id = p_group
     order by 3 desc, 2;
+end $$;
+
+-- Vrai si les deux personnes sont dans au moins un même groupe.
+create or replace function app_private.share_group(a uuid, b uuid) returns boolean
+language sql stable as $$
+  select exists (
+    select 1 from public.group_members x join public.group_members y on y.group_id = x.group_id
+    where x.user_id = a and y.user_id = b)
+$$;
+
+-- Profil d'un ami : son pseudo, ses bornes, ses nuits et ses siestes de la semaine qui commence
+-- le lundi p_monday (pour son graphique « Cette semaine »). Seulement pour quelqu'un qui partage
+-- un groupe avec toi : les tables restent fermées (chacun ne lit que ses lignes), tout passe par ici.
+create or replace function public.friend_week(p_friend uuid, p_monday int)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p public.profiles;
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if p_friend <> auth.uid() and not app_private.share_group(auth.uid(), p_friend) then
+    raise exception 'Tu ne fais pas partie d''un groupe avec cette personne.';
+  end if;
+  select * into p from public.profiles where id = p_friend;
+  if not found then raise exception 'Profil introuvable.'; end if;
+  return jsonb_build_object(
+    'name', coalesce(p.name, 'Sans pseudo'),
+    'bounds_start', p.bounds_start,
+    'bounds_end', p.bounds_end,
+    'nights', coalesce((
+      select jsonb_agg(jsonb_build_object('day', n.day, 'bed', n.bed, 'wake', n.wake,
+        'bounds_start', n.bounds_start, 'bounds_end', n.bounds_end, 'res', n.res) order by n.day)
+      from public.nights n where n.user_id = p_friend and n.day between p_monday and p_monday + 6), '[]'::jsonb),
+    'naps', coalesce((
+      select jsonb_agg(jsonb_build_object('day', z.day, 'start_min', z.start_min, 'end_min', z.end_min, 'res', z.res) order by z.id)
+      from public.naps z where z.user_id = p_friend and z.day between p_monday and p_monday + 6), '[]'::jsonb));
 end $$;
 
 create or replace function public.create_group(p_name text)
@@ -540,9 +575,9 @@ revoke all on schema app_private from public, anon, authenticated;
 revoke all on all functions in schema app_private from public, anon, authenticated;
 revoke all on function public.save_night(int, text, text), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
-  public.my_groups(int), public.group_ladder(uuid, int), public.create_group(text), public.join_group(text),
+  public.my_groups(int), public.group_ladder(uuid, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid) from public, anon;
 grant execute on function public.save_night(int, text, text), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
-  public.my_groups(int), public.group_ladder(uuid, int), public.create_group(text), public.join_group(text),
+  public.my_groups(int), public.group_ladder(uuid, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid) to authenticated;

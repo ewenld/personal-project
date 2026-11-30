@@ -2,7 +2,7 @@
 // server to compute the ladder and prevent cheating.
 import type { Bounds, Day, Nap, NapResult, Night, NightResult, NightTimes } from './types.ts';
 import { inWindow, windowOf } from './nights.ts';
-import { weekdayIdx, mondayOf } from './time.ts';
+import { fmtDur, fmtHM, weekdayIdx, mondayOf } from './time.ts';
 
 export const RULES = {
   /** pdv per hour slept inside the window */
@@ -15,6 +15,8 @@ export const RULES = {
   perfectBonus: 50,
   /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
+  /** after an off-track night, at least this window ratio the next night earns the comeback multiplier */
+  comebackThreshold: 0.8,
   /** multiplier when you get back on track after an off-track night */
   comebackMultiplier: 1.25,
   /** bedtime and wake-up within this many minutes of yesterday: 100 % on that side */
@@ -103,7 +105,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const simBonus = sim !== null && sim > RULES.similarityThreshold ? RULES.similarityBonus : 0;
   const perfectBonus = perfect ? RULES.perfectBonus : 0;
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
-  const buff = prevRatee && ratio >= RULES.offTrackThreshold;
+  const buff = prevRatee && ratio >= RULES.comebackThreshold;
   const boost = boostFor(day, 'night', nights);
   const pts = Math.round(base * (buff ? RULES.comebackMultiplier : 1) * (boost ? RULES.perfectWeekBoost : 1));
   return {
@@ -170,3 +172,18 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
     isPerfect: perfectWeek(monday, nights),
   };
 }
+
+/** Advice under a saved night (same text on the full screen and in the detail sheet). */
+export function nightTip(r: NightResult, bounds: Bounds): string {
+  if (r.ratee) {
+    const need = Math.ceil((windowOf(bounds).len * RULES.comebackThreshold) / 10) * 10;
+    return `Dors au moins ${fmtDur(need)} dans les bornes demain et gagne 25 % de pdv en plus.`;
+  }
+  if (!r.isFirst && !r.perfect && r.inWin >= r.winLen) return `Garde ces horaires demain, pour une nuit parfaite : +${RULES.perfectBonus} pdv.`;
+  if (r.isFirst) return 'Première nuit : la régularité se calcule à partir de demain.';
+  return '';
+}
+
+/** 30 -> "00h30", 375 -> "6h15": the times on the saved-night pill */
+export const fmtPillBed = (m: number): string => fmtHM(m).replace(':', 'h');
+export const fmtPillWake = (m: number): string => fmtHM(m).replace(':', 'h').replace(/^0(?=\d)/, '');

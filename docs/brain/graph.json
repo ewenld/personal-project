@@ -1,5 +1,5 @@
 {
-  "genere": "2026-11-29",
+  "genere": "2026-11-30",
   "sources": [
     {
       "id": "S-origine",
@@ -63,6 +63,13 @@
       "date": "2026-11-29",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ1JZ9mcp9Ny6dFWjaEi5CVi",
       "resume": "Ce fil : création de docs/brain."
+    },
+    {
+      "id": "S-ecran-nuit",
+      "titre": "Écran nuit enregistrée",
+      "date": "2026-11-30",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ3XcK9aNCpJvuzcqjgwMX1C",
+      "resume": "Écran plein après la saisie d'une nuit (Figma 1745:32 / 1749:592), nuit parfaite orange, retour dans les rails à 80 %. Porté dans l'app par la PR 8."
     }
   ],
   "entrees": [
@@ -1368,6 +1375,46 @@
       "dans": [],
       "citation": "",
       "texte": "- Les groupes vivent dans Supabase (tables `groups` et `group_members`) et ne se lisent que par des fonctions serveur qui vérifient qu'on est membre.\n- À la première installation du SQL, chaque compte qui a des amis reçoit un groupe « Les amis de <prénom> » avec ses amis, sans doublon.\n- Un ancien lien d'invitation personnel fait rejoindre le groupe le plus ancien de celui qui l'a envoyé (ou en crée un).\n- Le classement de la carte et de la page compte les pdv de la semaine, ex æquo au même rang.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-069",
+      "titre": "Retour dans les rails : au moins 80 % de la fenêtre le lendemain",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-30T21:04+01:00",
+      "sujet": "points",
+      "auteur": "Ewen",
+      "source": "S-ecran-nuit",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJG8FJXdkrxvJNeJPxFzX9tA",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ3XcK9aNCpJvuzcqjgwMX1C",
+      "remplace": [],
+      "precise": [
+        "E-006"
+      ],
+      "dans": [],
+      "citation": "« il faut au moins 80% dans la fenetre le lendemain »",
+      "texte": "- Le × 1,25 après une nuit ratée demande au moins 80 % de la fenêtre (avant : 70 %). La nuit ratée reste « moins de 70 % ».\n- Conseil affiché après une nuit ratée : « Dors au moins Xh dans les bornes demain et gagne 25 % de pdv en plus. » (X = 80 % de la fenêtre, arrondi à 10 min au-dessus).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-070",
+      "titre": "Écran plein « pdv récoltés » après la saisie d'une nuit",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-11-30T21:14+01:00",
+      "sujet": "écrans",
+      "auteur": "Claude",
+      "source": "S-ecran-nuit",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJG8FJXdkrxvJNeJPxFzX9tA",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ3XcK9aNCpJvuzcqjgwMX1C",
+      "remplace": [],
+      "precise": [
+        "E-044"
+      ],
+      "dans": [],
+      "citation": "",
+      "texte": "_Fait d'après les maquettes Figma 1745:32 et 1749:592 et les retours d'Ewen dans [Refaire les écrans d'entrée de nuit](https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ3XcK9aNCpJvuzcqjgwMX1C) ; certains détails sont des choix de Claude pas encore validés._\n\n- Après « Enregistrer » : plein écran, gros chiffre (Lilita One), « pdv récoltés », pastille des horaires (« 00h30 à 6h15 »), points en 3 colonnes, bouton « Continuer ». Fond en éclat blanc sur voile violet.\n- Boost : chiffre orange et pastille « Boost x2 ».\n- Nuit parfaite : fond orange uni, chiffre doré, pastille noire, bouton blanc au texte orange gras, « Nuit parfaite » au-dessus.\n- Toucher une barre du graphique ouvre toujours le tiroir de détail.",
       "remplace_par": []
     }
   ]

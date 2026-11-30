@@ -1,6 +1,6 @@
 import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
-import { RULES } from '../domain/scoring.ts';
-import { fmtBorne, fmtDur, fmtHM, fmtLong, fmtMin, fmtPts, pct } from '../domain/time.ts';
+import { RULES, nightTip } from '../domain/scoring.ts';
+import { fmtDur, fmtHM, fmtLong, fmtMin, fmtPts, pct } from '../domain/time.ts';
 import { BoostPill } from './ActionCard.tsx';
 import { Sheet } from './Sheet.tsx';
 
@@ -27,14 +27,7 @@ export function NightDetailSheet({ day, night, naps, bounds, justSaved, onClose 
   const regTxt = r.isFirst ? '1re nuit' : r.prevMissing ? '0 % (hier non saisi)' : pct(r.sim ?? 0);
   const slept = `${fmtDur(r.dur)}${showNaps ? ` + ${fmtMin(napMin)} de sieste` : ''}`;
 
-  let tip = '';
-  if (r.ratee) {
-    tip = `Bonus pour demain : dors au moins ${pct(RULES.offTrackThreshold)} de la fenêtre entre ${fmtBorne(bounds.start)} et ${fmtBorne(bounds.end)} et gagne 25 % de pdv en plus.`;
-  } else if (!r.isFirst && !r.perfect && r.inWin >= r.winLen) {
-    tip = `Garde ces horaires demain, à 30 min près, pour une nuit parfaite : +${RULES.perfectBonus} pdv.`;
-  } else if (r.isFirst) {
-    tip = 'Première nuit : la régularité se calcule à partir de demain.';
-  }
+  const tip = nightTip(r, bounds);
 
   return (
     <Sheet label={`Vous avez dormi ${slept}`} onClose={onClose} className={`confirm${r.perfect ? ' gold-sheet' : ''}`}>

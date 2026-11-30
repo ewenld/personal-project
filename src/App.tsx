@@ -10,7 +10,9 @@ import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
 import { NapDoneSheet, NightDetailSheet } from './components/NightDetailSheet.tsx';
+import { NightDoneScreen } from './components/NightDoneScreen.tsx';
 import { SettingsSheet } from './components/SettingsSheet.tsx';
+import { WindowStep } from './components/WindowStep.tsx';
 import { WeeksSheet } from './components/WeeksSheet.tsx';
 import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
@@ -22,9 +24,11 @@ interface Props {
   repo: Repository;
   /** online only: sign-in, friends and ladder */
   account?: Account;
+  /** first sign-in, right after the name: ask for the sleep window first */
+  onboarding?: { onDone: () => void };
 }
 
-export function App({ repo, account }: Props) {
+export function App({ repo, account, onboarding }: Props) {
   const app = useSleepApp(repo);
   const [panel, setPanel] = useState<Panel>('none');
   const [popHidden, setPopHidden] = useState(false);
@@ -67,6 +71,7 @@ export function App({ repo, account }: Props) {
   }
   if (!app.state || !app.derived) return <main className="app" />;
   const { state, derived, today } = app;
+  if (onboarding) return <WindowStep bounds={state.bounds} onSave={app.setBounds} onDone={onboarding.onDone} />;
   const close = () => { setPanel('none'); setFlash(false); };
   const shown = viewWeek ?? derived.monday;
   const past = shown !== derived.monday;
@@ -202,9 +207,12 @@ export function App({ repo, account }: Props) {
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />
         )}
-        {(panel === 'feedback' || panel === 'detail') && detailDay !== null && state.nights[detailDay] && (
+        {panel === 'feedback' && detailDay !== null && state.nights[detailDay] && (
+          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} onClose={close} />
+        )}
+        {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDetailSheet day={detailDay} night={state.nights[detailDay]} naps={state.naps[detailDay] ?? []}
-            bounds={state.bounds} justSaved={panel === 'feedback'} onClose={close} />
+            bounds={state.bounds} justSaved={false} onClose={close} />
         )}
         {showRecap && recapWeek !== null && (
           <WeekRecap key={recapWeek} monday={recapWeek} stats={app.statsOf(recapWeek)!}

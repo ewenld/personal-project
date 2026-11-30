@@ -1,7 +1,7 @@
 // Run with `npm test` (Vitest, globals enabled).
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
-import { boostBadge, boostFor, evaluateNap, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
+import { boostBadge, boostFor, evaluateNap, fmtPillBed, fmtPillWake, nightTip, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
 import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapDue, setBounds } from './state.ts';
 import { avgText, dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
@@ -110,6 +110,14 @@ describe('night points', () => {
   it('multiplies the total by 1.25 when getting back on track', () => {
     const r = res(withNights([['01:30', '06:00'], ['22:00', '07:00']]), MON + 1);
     expect([r.buff, r.pts]).toEqual([true, 113]);
+  });
+
+  it('needs at least 80 % of the window to get back on track', () => {
+    // 7h30 of a 10h window after an off-track night: not off track, but no × 1.25
+    const r = res(withNights([['01:30', '06:00'], ['00:30', '08:00']]), MON + 1);
+    expect([r.ratee, r.buff]).toEqual([false, false]);
+    // 8h: × 1.25
+    expect(res(withNights([['01:30', '06:00'], ['00:00', '08:00']]), MON + 1).buff).toBe(true);
   });
 
   it('calls a night off track below 70 % of the window, whatever the regularity', () => {
@@ -239,6 +247,21 @@ describe('recap and history', () => {
     const bed = new Date(2026, 10, 16, 22, 0).getTime();
     const s = migrateV1({ bounds, nights: [{ bed, wake }], simDays: 0 }, MON + 1);
     expect([s.nights[MON + 1].bed, s.nights[MON + 1].wake, s.nights[MON + 1].res.pts]).toEqual([1320, 1920, 100]);
+  });
+});
+
+describe('nightTip and the saved-night pill', () => {
+  const B = { start: 22 * 60, end: 8 * 60 };
+  it('asks for 80 % of the window after an off-track night', () => {
+    const r = res(withNights([['01:30', '06:00']]), MON);
+    expect(nightTip(r, B)).toBe('Dors au moins 8h dans les bornes demain et gagne 25 % de pdv en plus.');
+  });
+  it('points to the perfect night when the whole window was slept', () => {
+    const r = res(withNights([['22:00', '08:00'], ['21:00', '08:00']]), MON + 1);
+    expect(nightTip(r, B)).toBe('Garde ces horaires demain, pour une nuit parfaite : +50 pdv.');
+  });
+  it('writes the times like the mock-up', () => {
+    expect([fmtPillBed(30), fmtPillWake(375), fmtPillBed(1380)]).toEqual(['00h30', '6h15', '23h00']);
   });
 });
 

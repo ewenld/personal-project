@@ -222,7 +222,7 @@ begin
   sim_bonus := case when sim is not null and sim > 0.8 then 20 else 0 end;
   perfect_bonus := case when perfect then 50 else 0 end;
   base := pts_in + pts_out + sim_bonus + perfect_bonus;
-  buff := prev_ratee and ratio >= 0.7;
+  buff := prev_ratee and ratio >= 0.8;
   boost := app_private.boost_for(p_user, p_day, 'night');
   pts := app_private.js_round(base * (case when buff then 1.25 else 1 end) * (case when boost then 2 else 1 end))::int;
 

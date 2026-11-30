@@ -17,7 +17,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 | Heure de sieste (2 par jour au plus) | +10 pdv | [[E-041]] |
 | Régularité avec la veille > 80 % | +20 pdv | [[E-005]] |
 | Nuit parfaite : régularité 100 % et toute la fenêtre dormie, dépasser est permis | +50 pdv | [[E-021]] |
-| Retour dans les rails : nuit ≥ 70 % de la fenêtre après une nuit ratée | × 1,25 sur le total, bonus compris | [[E-006]], [[E-013]] |
+| Retour dans les rails : nuit ≥ 80 % de la fenêtre après une nuit ratée | × 1,25 sur le total, bonus compris | [[E-006]], [[E-013]], [[E-069]] |
 | Semaine parfaite : 7 nuits à 100 % de la fenêtre, sans condition de régularité | × 2 sur la nuit dimanche → lundi et les siestes du lundi, cumulable avec × 1,25 | [[E-039]], [[E-057]] |
 
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
@@ -52,7 +52,9 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 - Pas de légende sous le graphique ([[E-027]]). Toucher une barre ouvre le même écran que la confirmation de saisie ([[E-036]]).
 - Saisie : tiroir « Ajouter mon temps de sommeil », « Maintenant » seulement sur « Levé à » ([[E-043]]). Bouton « Ajouter une sieste » = composant ActionCard du Figma ([[E-042]]).
+- Après la saisie d'une nuit : écran plein « pdv récoltés » (orange si nuit parfaite) ([[E-070]]).
 - Confirmation : le mot affiché est « régularité », sans pourcentage pour « dans les bornes » ([[E-044]]).
+- Première ouverture sur téléphone : écran « Ajoute Slip à ton écran d'accueil », avant la connexion ([[E-066]]) ; détails proposés par Claude ([[E-067]]). Juste après le pseudo : une étape pour choisir sa fenêtre de sommeil ([[E-068]]).
 - Réglages : pas d'explication des points, heure ouverte au clic, sans « Tout effacer » ([[E-047]]).
 
 ## Design

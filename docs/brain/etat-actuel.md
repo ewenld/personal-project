@@ -53,6 +53,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Pas de légende sous le graphique ([[E-027]]). Toucher une barre ouvre le même écran que la confirmation de saisie ([[E-036]]).
 - Saisie : tiroir « Ajouter mon temps de sommeil », « Maintenant » seulement sur « Levé à » ([[E-043]]). Bouton « Ajouter une sieste » = composant ActionCard du Figma ([[E-042]]).
 - Confirmation : le mot affiché est « régularité », sans pourcentage pour « dans les bornes » ([[E-044]]).
+- Première ouverture sur téléphone : écran « Ajoute Slip à ton écran d'accueil », avant la connexion ([[E-066]]) ; détails proposés par Claude ([[E-067]]). Juste après le pseudo : une étape pour choisir sa fenêtre de sommeil ([[E-068]]).
 - Réglages : pas d'explication des points, heure ouverte au clic, sans « Tout effacer » ([[E-047]]).
 
 ## Design

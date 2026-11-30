@@ -14,8 +14,10 @@ describe('installPlatform', () => {
   it('iPhone dans Safari', () => {
     expect(installPlatform({ userAgent: UA.iphoneSafari, standalone: false })).toBe('ios-safari');
   });
+  it('iPhone dans Chrome', () => {
+    expect(installPlatform({ userAgent: UA.iphoneChrome, standalone: false })).toBe('ios-chrome');
+  });
   it('iPhone dans un autre navigateur ou une app', () => {
-    expect(installPlatform({ userAgent: UA.iphoneChrome, standalone: false })).toBe('ios-other');
     expect(installPlatform({ userAgent: UA.iphoneInstagram, standalone: false })).toBe('ios-other');
   });
   it('iPad qui se présente comme un Mac', () => {
@@ -37,6 +39,7 @@ describe('installPlatform', () => {
 describe('shouldAskInstall', () => {
   it('demande sur téléphone, une seule fois', () => {
     expect(shouldAskInstall('ios-safari', false)).toBe(true);
+    expect(shouldAskInstall('ios-chrome', false)).toBe(true);
     expect(shouldAskInstall('ios-other', false)).toBe(true);
     expect(shouldAskInstall('android', false)).toBe(true);
     expect(shouldAskInstall('ios-safari', true)).toBe(false);

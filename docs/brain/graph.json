@@ -1479,6 +1479,26 @@
       "citation": "",
       "texte": "_Fait d'après les maquettes Figma 1745:32 et 1749:592 et les retours d'Ewen dans [Refaire les écrans d'entrée de nuit](https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ3XcK9aNCpJvuzcqjgwMX1C) ; certains détails sont des choix de Claude pas encore validés._\n\n- Après « Enregistrer » : plein écran, gros chiffre (Lilita One), « pdv récoltés », pastille des horaires (« 00h30 à 6h15 »), points en 3 colonnes, bouton « Continuer ». Fond en éclat blanc sur voile violet.\n- Boost : chiffre orange et pastille « Boost x2 ».\n- Nuit parfaite : fond orange uni, chiffre doré, pastille noire, bouton blanc au texte orange gras, « Nuit parfaite » au-dessus.\n- Toucher une barre du graphique ouvre toujours le tiroir de détail.",
       "remplace_par": []
+    },
+    {
+      "id": "E-071",
+      "titre": "Étapes d'ajout à l'écran d'accueil pour Safari et Chrome",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-11-30T21:42+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-ecran-accueil",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ5BzhEWxK4vsnfPfwN64oTP",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ1P2x4fJBZ9z6HvkUDSx8Lk",
+      "remplace": [],
+      "precise": [
+        "E-067"
+      ],
+      "dans": [],
+      "citation": "« Est-ce que tu peux detecter sur quel navigteur l'app est ouverte ? SI oui est-ce qu'on peut créer un écran pour accompagner l'user à ajouter un signer à l'écran d'accueil sur les 2 navigateur principaux (google et safari) »",
+      "texte": "- Chrome sur iPhone : Partager (à droite de la barre d'adresse) › Ajouter à l'écran d'accueil › Ajouter.\n- Plus de message « seul Safari » : dans une app (Instagram…) ou un autre navigateur, on propose d'ouvrir la page dans Safari ou Chrome.",
+      "remplace_par": []
     }
   ]
 }

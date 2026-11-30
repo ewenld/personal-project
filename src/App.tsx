@@ -6,7 +6,7 @@ import { useSleepApp } from './hooks/useSleepApp.ts';
 import { RULES } from './domain/scoring.ts';
 import { recapTarget, weekHasData } from './domain/state.ts';
 import type { Day } from './domain/types.ts';
-import { fmtDur, fmtLong, fmtMin, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
+import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
 import { NapDoneSheet, NightDetailSheet } from './components/NightDetailSheet.tsx';
@@ -81,9 +81,7 @@ export function App({ repo, account, onboarding }: Props) {
   const recapWeek = forceRecap ? recapTarget(today, app.evening) : derived.recapWeek;
   const showRecap = recapWeek !== null && panel === 'none' && weekHasData(state, recapWeek);
 
-  const avgTxt = st.avg === null
-    ? 'Moyenne : pas encore de nuit'
-    : `Moyenne ${fmtDur(st.avg)} par nuit${st.napAvg >= 1 ? ` + ${fmtMin(st.napAvg)} de sieste` : ''}`;
+  const avgTxt = avgText(st);
   const showBoost = !past && derived.boost;
   const group = groups?.find((g) => g.id === groupId) ?? null;
 
@@ -193,7 +191,7 @@ export function App({ repo, account, onboarding }: Props) {
             } : undefined} />
         )}
         {panel === 'group' && social && group && (
-          <GroupPage key={group.id} social={social} group={group} monday={derived.monday} onBack={close}
+          <GroupPage key={group.id} social={social} group={group} monday={derived.monday} today={today} onBack={close}
             onChanged={() => setGroupsReload((n) => n + 1)}
             onDeleted={(name) => { setGroups((gs) => gs?.filter((g) => g.id !== group.id) ?? null); setNotice(`Groupe « ${name} » supprimé.`); close(); }} />
         )}

@@ -4,11 +4,11 @@ import { dayNum, fmtHM, mondayOf } from '../domain/time.ts';
 import type { Repository } from './repository.ts';
 import { messageOf } from './supabase.ts';
 
-interface NightRow { day: number; bed: number; wake: number; bounds_start: number; bounds_end: number; res: NightResult }
-interface NapRow { day: number; start_min: number; end_min: number; res: NapResult }
+export interface NightRow { day: number; bed: number; wake: number; bounds_start: number; bounds_end: number; res: NightResult }
+export interface NapRow { day: number; start_min: number; end_min: number; res: NapResult }
 
-const toNight = (r: NightRow): Night => ({ bed: r.bed, wake: r.wake, bounds: { start: r.bounds_start, end: r.bounds_end }, res: r.res });
-const toNap = (r: NapRow): Nap => ({ start: r.start_min, end: r.end_min, res: r.res });
+export const toNight = (r: NightRow): Night => ({ bed: r.bed, wake: r.wake, bounds: { start: r.bounds_start, end: r.bounds_end }, res: r.res });
+export const toNap = (r: NapRow): Nap => ({ start: r.start_min, end: r.end_min, res: r.res });
 
 /**
  * Data online (Supabase), for the ladder with friends.

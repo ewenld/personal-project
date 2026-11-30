@@ -66,7 +66,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 - PWA Vite + React + TypeScript, calculs purs dans src/domain, stockage derrière Repository ([[E-010]]). Prototype porté dans l'app par la PR 1 ([[E-050]]).
 - Jouer en ligne avec ses amis : en ligne depuis la PR 2 ([[E-051]]).
-- Groupes d'amis : section « Amis », une carte par groupe avec mon rang en pdv (« 4/4 »), page plein écran avec le classement et l'invitation ; renommer et supprimer réservés au créateur ([[E-058]], [[E-059]], [[E-060]]). Choix techniques de Claude : fonctions serveur seulement, amitiés converties en groupes ([[E-062]]). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]).
+- Groupes d'amis : section « Amis », une carte par groupe avec mon rang en pdv (« 4/4 »), page plein écran avec le classement et l'invitation ; renommer et supprimer réservés au créateur ([[E-058]], [[E-059]], [[E-060]]). Choix techniques de Claude : fonctions serveur seulement, amitiés converties en groupes ([[E-062]]). Toucher un ami dans le classement ouvre son profil : pseudo, puis « Cette semaine » avec son graphique ([[E-063]]), ses pdv de la semaine, sa moyenne par nuit et le détail de ses nuits en lecture seule ([[E-065]]) ; visible seulement des membres d'un même groupe, avec ses bornes ([[E-064]], choix de Claude gardés par Ewen). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]).
 
 ## Écarts connus
 
@@ -79,6 +79,7 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 | Récap le dimanche à 20 h ([[E-055]]) | oui | non | oui | non |
 | Réglages allégés, sans « Tout effacer » ([[E-047]]) | oui | non | oui | – |
 | Groupes d'amis ([[E-058]] à [[E-060]]) | oui | non | oui | non |
+| Profil d'un ami ([[E-063]], [[E-065]]) | non | non (PR profil-ami) | – | non |
 | Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |
 
 ## Questions ouvertes

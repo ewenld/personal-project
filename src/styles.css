@@ -183,6 +183,10 @@ button:focus-visible, input:focus-visible, .bar:focus-visible { outline: 2px sol
 .ladder li { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--space-2); min-height: var(--touch-min); border-bottom: var(--hairline) solid var(--line); font-size: 16px; }
 .ladder li.me { font-weight: 600; }
 .ladder .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ladder .who-link { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); align-self: stretch; min-height: var(--touch-min); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ladder .who-link::after { content: '›'; color: var(--ink-muted); font-size: 20px; line-height: 1; }
+.friend-week { display: flex; flex-direction: column; gap: var(--space-2); }
+.friend-week .stat { margin-top: var(--space-2); }
 .share-out { word-break: break-all; }
 .account { display: flex; flex-direction: column; gap: var(--space-2); border-top: var(--hairline) solid var(--line); padding-top: var(--space-4); }
 .account h3 { margin: 0; font-size: 16px; font-weight: 600; }

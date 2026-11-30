@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Day } from '../domain/types.ts';
+import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
 import { messageOf } from './supabase.ts';
+import { toNap, toNight, type NapRow, type NightRow } from './supabaseRepository.ts';
 
 export interface Profile {
   name: string | null;
@@ -24,6 +25,32 @@ export interface LadderRow {
   name: string;
   pts: number;
   isMe: boolean;
+}
+
+/** A friend's profile: pseudo and the nights and naps of one week, for their chart. */
+export interface FriendWeek {
+  name: string;
+  /** the friend's current bounds: their chart is drawn between them */
+  bounds: Bounds;
+  nights: Record<string, Night>;
+  naps: Record<string, Nap[]>;
+}
+
+export interface FriendWeekRow {
+  name: string;
+  bounds_start: number;
+  bounds_end: number;
+  nights: NightRow[];
+  naps: NapRow[];
+}
+
+/** Turns the answer of friend_week (supabase/schema.sql) into what SleepChart draws. */
+export function toFriendWeek(r: FriendWeekRow): FriendWeek {
+  const nights: FriendWeek['nights'] = {};
+  for (const n of r.nights) nights[n.day] = toNight(n);
+  const naps: FriendWeek['naps'] = {};
+  for (const z of r.naps) (naps[z.day] ??= []).push(toNap(z));
+  return { name: r.name, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps };
 }
 
 /** Profile, friend groups and their ladders, online only. */
@@ -55,6 +82,12 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       return (data as { user_id: string; name: string; pts: number; is_me: boolean }[]).map((r) => ({
         userId: r.user_id, name: r.name, pts: r.pts, isMe: r.is_me,
       }));
+    },
+    /** Pseudo and week starting on `monday` of someone who shares a group with you. */
+    async friendWeek(friendId: string, monday: Day): Promise<FriendWeek> {
+      const { data, error } = await sb.rpc('friend_week', { p_friend: friendId, p_monday: monday });
+      if (error) return fail(error);
+      return toFriendWeek(data as FriendWeekRow);
     },
     /** Creates a group you are the creator of; resolves with its id. */
     async createGroup(name: string): Promise<string> {

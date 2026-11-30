@@ -3,7 +3,7 @@ import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
 import { boostBadge, boostFor, evaluateNap, fmtPillBed, fmtPillWake, nightTip, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
 import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapDue, setBounds } from './state.ts';
-import { dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
+import { avgText, dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
 const bounds = { start: 22 * 60, end: 8 * 60 };
 /** Monday 16 November 2026 */
@@ -262,5 +262,13 @@ describe('nightTip and the saved-night pill', () => {
   });
   it('writes the times like the mock-up', () => {
     expect([fmtPillBed(30), fmtPillWake(375), fmtPillBed(1380)]).toEqual(['00h30', '6h15', '23h00']);
+  });
+});
+
+describe('avgText (line under the chart, yours and a friend\'s)', () => {
+  it('says when there is no night yet, and adds naps from 1 min', () => {
+    expect(avgText({ avg: null, napAvg: 0 })).toBe('Moyenne : pas encore de nuit');
+    expect(avgText({ avg: 480, napAvg: 0.4 })).toBe(`Moyenne ${fmtDur(480)} par nuit`);
+    expect(avgText({ avg: 480, napAvg: 20 })).toBe(`Moyenne ${fmtDur(480)} par nuit + 20 min de sieste`);
   });
 });

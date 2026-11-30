@@ -8,8 +8,8 @@ interface Props {
   nights: Record<string, Night>;
   naps: Record<string, Nap[]>;
   bounds: Bounds;
-  /** a saved night was touched */
-  onPick: (day: Day) => void;
+  /** a saved night was touched; without it the bars are not touchable */
+  onPick?: (day: Day) => void;
 }
 
 // Geometry, in a viewBox 320 wide.
@@ -75,14 +75,23 @@ export function SleepChart({ monday, today, nights, naps, bounds, onPick }: Prop
         if (n) {
           const s = clampT(n.bed - win.ws);
           const e = clampT(n.wake - win.ws);
-          const open = () => onPick(d);
-          shape = (
+          const bar = (
+            <rect x={x} y={G.top + s * px} width={G.bw} height={Math.max(3, (e - s) * px)}
+              fill={n.res.perfect ? 'var(--gold)' : 'var(--night-logged)'} />
+          );
+          const open = () => onPick?.(d);
+          shape = !onPick ? (
+            <g aria-label={`${label} : ${fmtHM(n.bed)} → ${fmtHM(n.wake)}`}>
+              <title>{label} : {fmtHM(n.bed)} → {fmtHM(n.wake)}</title>
+              {bar}
+              {napRects}
+            </g>
+          ) : (
             <g className="bar" role="button" tabIndex={0} aria-label={`${label} : ${fmtHM(n.bed)} → ${fmtHM(n.wake)}, voir le détail`}
               onClick={open} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } }}>
               {/* Whole column is touchable, to tap a short night easily. */}
               <rect x={cx - STEP / 2} y={G.top - G.over} width={STEP} height={G.h + 2 * G.over} fill="transparent" />
-              <rect x={x} y={G.top + s * px} width={G.bw} height={Math.max(3, (e - s) * px)}
-                fill={n.res.perfect ? 'var(--gold)' : 'var(--night-logged)'} />
+              {bar}
               {napRects}
             </g>
           );

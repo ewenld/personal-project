@@ -81,9 +81,20 @@ export function InstallStep({ prompt, signedIn = false, onDone }: Props) {
         </>
       )}
 
+      {platform === 'ios-chrome' && (
+        <>
+          <ol className="install-steps">
+            <li>Touche <ShareIcon /> <strong>Partager</strong>, à droite de la barre d’adresse.</li>
+            <li>Choisis <strong>Ajouter à l’écran d’accueil</strong> (fais défiler si besoin).</li>
+            <li>Touche <strong>Ajouter</strong>.</li>
+          </ol>
+          <button className="btn primary" onClick={finishIos}>C’est fait</button>
+        </>
+      )}
+
       {platform === 'ios-other' && (
         <>
-          <p className="callout">Sur iPhone, seul <strong>Safari</strong> peut ajouter Slip à l’écran d’accueil. Ouvre cette page dans Safari, puis Partager › Sur l’écran d’accueil.</p>
+          <p className="callout">Ouvre cette page dans <strong>Safari</strong> ou <strong>Chrome</strong> pour ajouter Slip à ton écran d’accueil.</p>
           <button className="btn primary" onClick={copyLink}>{copied ? 'Lien copié' : 'Copier le lien'}</button>
         </>
       )}

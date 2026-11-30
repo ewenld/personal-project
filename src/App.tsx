@@ -10,6 +10,7 @@ import { fmtDur, fmtLong, fmtMin, fmtShort, weekRange, weekdayIdx } from './doma
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
 import { NapDoneSheet, NightDetailSheet } from './components/NightDetailSheet.tsx';
+import { NightDoneScreen } from './components/NightDoneScreen.tsx';
 import { SettingsSheet } from './components/SettingsSheet.tsx';
 import { WindowStep } from './components/WindowStep.tsx';
 import { WeeksSheet } from './components/WeeksSheet.tsx';
@@ -208,9 +209,12 @@ export function App({ repo, account, onboarding }: Props) {
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />
         )}
-        {(panel === 'feedback' || panel === 'detail') && detailDay !== null && state.nights[detailDay] && (
+        {panel === 'feedback' && detailDay !== null && state.nights[detailDay] && (
+          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} onClose={close} />
+        )}
+        {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDetailSheet day={detailDay} night={state.nights[detailDay]} naps={state.naps[detailDay] ?? []}
-            bounds={state.bounds} justSaved={panel === 'feedback'} onClose={close} />
+            bounds={state.bounds} justSaved={false} onClose={close} />
         )}
         {showRecap && recapWeek !== null && (
           <WeekRecap key={recapWeek} monday={recapWeek} stats={app.statsOf(recapWeek)!}

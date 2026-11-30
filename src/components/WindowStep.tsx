@@ -15,10 +15,10 @@ export function WindowStep({ bounds, onSave, onDone }: Props) {
       <div className="stack">
         <h1>Ta fenêtre de sommeil</h1>
         <p>À quelle heure veux-tu te coucher et te lever, tous les soirs de la semaine ? C’est la fenêtre que Slip t’aidera à tenir.</p>
-        <BoundsFields d={d} labels={['Je me couche à', 'Je me lève à']} />
+        <BoundsFields d={d} labels={['Je me couche à', 'Je me lève à']} list24 showSummary={false} />
         <button className="btn primary" disabled={!!d.error}
           onClick={() => { if (d.draft && !onSave(d.draft)) onDone(); }}>
-          C’est ma fenêtre
+          Valider ma fenêtre de sommeil
         </button>
         <p className="note">Tu pourras la changer dans les réglages.</p>
       </div>

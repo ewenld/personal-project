@@ -1429,8 +1429,8 @@
       "remplace": [],
       "precise": [],
       "dans": [],
-      "citation": "« Et j'aimerai ajouter unn onboarding d'une étape après le pseudo pour lui dire de configurer sa fenetre de sommeil idéale qu'il aimerait maintenir toute la semaine »",
-      "texte": "Mise en œuvre (choix de Claude) : écran « Ta fenêtre de sommeil », champs « Je me couche à » / « Je me lève à » préremplis avec 22:00 → 08:00, bouton « C'est ma fenêtre », mention « Tu pourras la changer dans les réglages ». Seulement en ligne, à la création du compte.",
+      "citation": "« Et j'aimerai ajouter unn onboarding d'une étape après le pseudo pour lui dire de configurer sa fenetre de sommeil idéale qu'il aimerait maintenir toute la semaine »\n« enleve la phrase à propos de la fenetrede 10h / nuit raté\nUtilise une fenetre de temps de 24h donc pas de A ou de P à coté des heures\nEnleve l'icone horloge\nLe texte du bouton = valider ma fenêtre de sommeil »",
+      "texte": "Mise en œuvre : écran « Ta fenêtre de sommeil », champs « Je me couche à » / « Je me lève à » préremplis avec 22:00 → 08:00, mention « Tu pourras la changer dans les réglages ». Seulement en ligne, à la création du compte (choix de Claude).\n\nRetours d'Ewen le 30/11 à 21:28 (cmsg_01SKgmY4GsJ7fwwnrZNApegJY4FL5q79YhcAVqkBTdggnp) :\n\n\nDonc : pas de phrase « Fenêtre de 10h. Une nuit ratée… », heures en 24 h dans une liste (toutes les 10 min), sans icône d'horloge, bouton « Valider ma fenêtre de sommeil ».",
       "remplace_par": []
     }
   ]

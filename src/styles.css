@@ -87,6 +87,8 @@ button:focus-visible, input:focus-visible, .bar:focus-visible { outline: 2px sol
 .field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .field label { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 .field input { width: 100%; min-height: var(--touch-min); padding: 0 var(--space-2); font: 400 28px/34px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg); border: var(--hairline) solid var(--line); border-radius: var(--radius-sm); }
+.time-select { width: 100%; min-height: var(--touch-min); padding: 0 var(--space-2); font: 400 28px/34px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg); border: var(--hairline) solid var(--line); border-radius: var(--radius-sm); appearance: none; -webkit-appearance: none; text-align: center; text-align-last: center; }
+.time-select:focus { outline: none; border: 2px solid var(--ink); }
 .field input:focus { outline: none; border: 2px solid var(--ink); }
 .btns { display: flex; gap: var(--space-2); }
 .btn { flex: 1; min-height: var(--touch-min); padding: 0 var(--space-4); border-radius: var(--radius-sm); border: var(--hairline) solid var(--ink); font-size: 16px; cursor: pointer; }

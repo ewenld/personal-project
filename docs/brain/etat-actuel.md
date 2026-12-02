@@ -50,9 +50,9 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 ## Écrans
 
-- Pas de légende sous le graphique ([[E-027]]). Toucher une barre ouvre le même écran que la confirmation de saisie ([[E-036]]).
+- Pas de légende sous le graphique ([[E-027]]). Toucher une barre (la sienne ou celle d'un ami) ouvre le même écran plein que juste après la saisie, avec la date en haut ([[E-036]], [[E-073]]).
 - Saisie : tiroir « Ajouter mon temps de sommeil », « Maintenant » seulement sur « Levé à » ([[E-043]]). Bouton « Ajouter une sieste » = composant ActionCard du Figma ([[E-042]]).
-- Après la saisie d'une nuit : écran plein « pdv récoltés » (orange si nuit parfaite) ([[E-070]]).
+- Écran d'une nuit (Figma 1771:2 / 1774:113) : gros chiffre « pdv récoltés », jauge de la fenêtre et phrase « Tu as dormi 9h30 entre 23h30 et 9h (+90) » (pdv dans et hors bornes), « Bonus » centré (régularité, rails, boost), Continuer ; orange avec carte sombre si nuit parfaite ou boost, violet sans carte sinon ([[E-074]] remplace [[E-070]], [[E-075]]). Siestes du jour sur une ligne à part (proposition [[E-076]]).
 - Confirmation : le mot affiché est « régularité », sans pourcentage pour « dans les bornes » ([[E-044]]).
 - Première ouverture sur téléphone : écran « Ajoute Slip à ton écran d'accueil », avant la connexion ([[E-066]]) ; détails proposés par Claude ([[E-067]]). L'aide vient de la librairie add-to-homescreen, par-dessus l'écran de connexion ([[E-072]], remplace [[E-071]]). Juste après le pseudo : une étape pour choisir sa fenêtre de sommeil ([[E-068]]).
 - Réglages : pas d'explication des points, heure ouverte au clic, sans « Tout effacer » ([[E-047]]).
@@ -79,7 +79,8 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 | Récap le dimanche à 20 h ([[E-055]]) | oui | non | oui | non |
 | Réglages allégés, sans « Tout effacer » ([[E-047]]) | oui | non | oui | – |
 | Groupes d'amis ([[E-058]] à [[E-060]]) | oui | non | oui | non |
-| Profil d'un ami ([[E-063]], [[E-065]]) | non | non (PR profil-ami) | – | non |
+| Profil d'un ami ([[E-063]], [[E-065]]) | non | oui | – | non |
+| Écran d'une nuit Figma 02/12 ([[E-073]] à [[E-076]]) | oui | oui (PR écran-nuit) | – | non |
 | Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |
 
 ## Questions ouvertes

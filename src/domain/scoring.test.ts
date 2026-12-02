@@ -1,7 +1,7 @@
 // Run with `npm test` (Vitest, globals enabled).
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
-import { boostBadge, boostFor, evaluateNap, fmtPillBed, fmtPillWake, nightTip, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
+import { boostBadge, boostFor, evaluateNap, fmtClock, nightTip, sleepPts, windowSpan, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
 import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapDue, setBounds } from './state.ts';
 import { avgText, dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
@@ -260,8 +260,18 @@ describe('nightTip and the saved-night pill', () => {
     const r = res(withNights([['22:00', '08:00'], ['21:00', '08:00']]), MON + 1);
     expect(nightTip(r, B)).toBe('Garde ces horaires demain, pour une nuit parfaite : +50 pdv.');
   });
-  it('writes the times like the mock-up', () => {
-    expect([fmtPillBed(30), fmtPillWake(375), fmtPillBed(1380)]).toEqual(['00h30', '6h15', '23h00']);
+  it('writes the times like Ewen asked (« entre 00h30 et 6h »)', () => {
+    expect([fmtClock(30), fmtClock(360), fmtClock(1410), fmtClock(1440 + 540)]).toEqual(['00h30', '6h', '23h30', '9h']);
+  });
+  it('puts inside and outside the bounds in the sentence, and the perfect bonus', () => {
+    const r = res(withNights([['23:30', '09:00']]), MON);
+    expect(sleepPts(r)).toBe(90);
+    const p = res(withNights([['22:00', '08:00'], ['22:00', '08:00']]), MON + 1);
+    expect(sleepPts(p)).toBe(150);
+  });
+  it('places the gauge on the part of the window slept', () => {
+    expect(windowSpan({ bed: 1440 + 30, wake: 1440 + 420 }, B)).toEqual({ from: 0.25, to: 0.9 });
+    expect(windowSpan({ bed: 1260, wake: 1440 + 540 }, B)).toEqual({ from: 0, to: 1 });
   });
 });
 

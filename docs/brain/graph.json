@@ -1,5 +1,5 @@
 {
-  "genere": "2026-11-30",
+  "genere": "2026-12-02",
   "sources": [
     {
       "id": "S-origine",
@@ -84,6 +84,13 @@
       "date": "2026-11-30",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSJcFcHpsTe751xqe6ckPyA",
       "resume": "Profil d'un membre de groupe : pseudo et graphique de la semaine en cours."
+    },
+    {
+      "id": "S-nuit-passee",
+      "titre": "Unifier le détail d'une nuit passée",
+      "date": "2026-12-02",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ4cbfEBk9oepm6W3nkK31Ux",
+      "resume": "Même écran pour une nuit passée, nouvelles maquettes Figma de l'écran d'une nuit."
     }
   ],
   "entrees": [
@@ -1533,7 +1540,7 @@
       "id": "E-070",
       "titre": "Écran plein « pdv récoltés » après la saisie d'une nuit",
       "type": "proposition",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-30T21:14+01:00",
       "sujet": "écrans",
       "auteur": "Claude",
@@ -1547,7 +1554,9 @@
       "dans": [],
       "citation": "",
       "texte": "_Fait d'après les maquettes Figma 1745:32 et 1749:592 et les retours d'Ewen dans [Refaire les écrans d'entrée de nuit](https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ3XcK9aNCpJvuzcqjgwMX1C) ; certains détails sont des choix de Claude pas encore validés._\n\n- Après « Enregistrer » : plein écran, gros chiffre (Lilita One), « pdv récoltés », pastille des horaires (« 00h30 à 6h15 »), points en 3 colonnes, bouton « Continuer ». Fond en éclat blanc sur voile violet.\n- Boost : chiffre orange et pastille « Boost x2 ».\n- Nuit parfaite : fond orange uni, chiffre doré, pastille noire, bouton blanc au texte orange gras, « Nuit parfaite » au-dessus.\n- Toucher une barre du graphique ouvre toujours le tiroir de détail.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-074"
+      ]
     },
     {
       "id": "E-071",
@@ -1592,6 +1601,101 @@
       "dans": [],
       "citation": "« J'aimerai ajouter ce add-to-homescreen à ma pwa »",
       "texte": "Mise en œuvre (choix de Claude) :\n- Librairie open source pwa-add-to-homescreen 4.6.0 (philfung, licence MIT), version française. Elle choisit les étapes selon le contexte : Safari iOS 26 et 27, iPad, Chrome sur iPhone, Instagram et Facebook, Android, avec une flèche vers le bon bouton. Rien ne s'affiche si l'app est déjà ouverte depuis l'icône, ni sur ordinateur.\n- Elle remplace notre écran plein « Ajoute Slip à ton écran d'accueil » (PR 7 et 9). Elle s'ouvre une fois par-dessus l'écran de connexion. Avec un lien d'invitation, elle s'ouvre après la connexion (et après le pseudo et la fenêtre de sommeil pour un nouveau compte).\n- Sous le formulaire de connexion, une phrase rappelle de se connecter depuis l'icône, avec le lien « Comment ajouter Slip à l'écran d'accueil » qui rouvre l'aide.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-073",
+      "titre": "Toucher une nuit passée ouvre le même écran plein que juste après la saisie",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-02T18:50+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-nuit-passee",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ4cbfEBk9oepm6W3nkK31Ux",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ4cbfEBk9oepm6W3nkK31Ux",
+      "remplace": [],
+      "precise": [
+        "E-036",
+        "E-065"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Est-ce que l'écran de recap (quand je clique sur un jour passé) tu peux faire en sorte que ça soit le même que l'écran de succès quand je viens de rentrer ma nuit stp",
+      "texte": "Le tiroir de détail disparaît : toucher une barre (la sienne ou celle d'un ami) ouvre l'écran « pdv récoltés », avec la date en haut et, pour un ami, « Nuit de Léa ». Choix de Claude : le conseil pour demain ne s'affiche que pour la nuit du jour, jamais pour un ami.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-074",
+      "titre": "Écran d'une nuit d'après les maquettes Figma 1771:2 et 1774:113",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-02T22:38+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-nuit-passee",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ7mBhXbYxdogPuqdxHnpuHF",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ4cbfEBk9oepm6W3nkK31Ux",
+      "remplace": [
+        "E-070"
+      ],
+      "precise": [
+        "E-073"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Voici les deux nouveaux design d'écran quand j'ai rempli mes nuit de sommeil ou quand je reviens pour voir mes nuits\n\nJ'avais pas mis de fond pour la nuit pas parfaite auprès de la barre de sommeil",
+      "texte": "- Gros chiffre (Titan One), « pdv récoltés », puis la fenêtre : bornes, jauge de la part dormie, phrase avec les pdv du sommeil ([[E-075]]). Dessous, « Bonus » centré, puis « Continuer ».\n- Nuit parfaite ou boost (1771:2) : fond orange #eeae52, chiffre en dégradé jaune, carte sombre #252020 autour de la fenêtre, bouton blanc au texte orange.\n- Nuit pas parfaite : voile violet, sans carte autour de la jauge ; piste violette proche du fond, jauge violet foncé (Ewen, 22:47).\n- La pastille des horaires et les points en colonnes de [[E-070]] disparaissent.\n- Choix de Claude : la police Museo Sans n'étant pas disponible sur le web, les textes sont en Nunito Sans ; « pdv récoltés » (la maquette écrit « récoltées ») ; x1,25 (la maquette montre *1,2). La maquette 1774:113 n'a pas pu être lue (quota Figma) : la nuit normale suit les précisions d'Ewen.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-075",
+      "titre": "Phrase de la nuit « Tu as dormi 9h30 entre 23h30 et 9h (+90) », vrais bonus en dessous",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-02T22:52+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-nuit-passee",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQpFC1tqw6Q8oqotqnRBVGF",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ4cbfEBk9oepm6W3nkK31Ux",
+      "remplace": [],
+      "precise": [
+        "E-074"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Ok je veux que le texte pour les fenetres normales soit \"Tu as dormi 5h30 entre 00h30 et 6h (+93)\"\n\nok",
+      "texte": "- Nuit pas parfaite : « Tu as dormi {durée totale} entre {coucher} et {lever} (+X) ». Nuit parfaite : « C'est une nuit parfaite : tu as dormi toute ta fenêtre, de 22h à 8h (+X) ».\n- X = pdv du sommeil de la nuit : dans les bornes + hors bornes (+50 si nuit parfaite).\n- « Bonus » ne liste que les vrais bonus : régularité avec hier, retour dans les rails, boost. Les heures hors bornes n'y figurent plus (ce n'est pas un bonus, c'est du sommeil payé moitié prix).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-076",
+      "titre": "Siestes du jour sur une ligne à part sous les bonus",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-02T22:53+01:00",
+      "sujet": "écrans",
+      "auteur": "Claude",
+      "source": "S-nuit-passee",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ5GKdiyo8umrW45UHVUYKc9",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ4cbfEBk9oepm6W3nkK31Ux",
+      "remplace": [],
+      "precise": [
+        "E-075"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "",
+      "texte": "Le gros chiffre ne compte que la nuit. Pour ne pas laisser croire que les siestes en font partie, l'écran d'une nuit passée les affiche à part : « Siestes du jour : 50 min +8 ». Proposé par Claude, pas encore validé par Ewen.",
       "remplace_par": []
     }
   ]

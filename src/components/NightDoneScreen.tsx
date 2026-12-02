@@ -1,48 +1,83 @@
-import type { Bounds, Night } from '../domain/types.ts';
-import { fmtPillBed, fmtPillWake, nightTip } from '../domain/scoring.ts';
-import { fmtDur } from '../domain/time.ts';
+import { useEffect } from 'react';
+import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
+import { fmtClock, nightTip, sleepPts, windowSpan } from '../domain/scoring.ts';
+import { fmtBorne, fmtDur, fmtLong, fmtMin } from '../domain/time.ts';
 
 interface Props {
   night: Night;
   /** current bounds, for the advice about tomorrow */
   bounds: Bounds;
+  /** a past night opened from a bar of the chart: its date on top and the day's naps */
+  day?: Day;
+  naps?: Nap[];
+  /** advice for tomorrow; off for an older night or a friend's night */
+  showTip?: boolean;
+  /** a friend's night, read only: their name on top */
+  friendName?: string;
   onClose: () => void;
 }
 
 /**
- * Full screen right after saving a night (Figma Projet Rising 1749:592, prototype of 30/11):
- * big pdv number, times pill, points in columns, Continuer. Boost: orange number and « Boost x2 ».
- * Perfect night: plain orange background, golden number. The bar detail stays a sheet.
+ * Full screen night result (Figma Projet Rising 1771:2 and 1774:113, 02/12): big pdv number, « pdv récoltés »,
+ * the window (bounds, gauge of the part slept, sentence with the pdv of the night's sleep), centred bonuses, Continuer.
+ * Orange with a dark card for a perfect night or a boost; violet glow without a card otherwise.
+ * Shown right after saving a night, and the same screen opens from a bar of the chart (yours or a friend's).
  */
-export function NightDoneScreen({ night, bounds, onClose }: Props) {
+export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true, friendName, onClose }: Props) {
   const r = night.res;
-  const tip = nightTip(r, bounds);
-  const cls = `night-done${r.perfect ? ' is-gold' : ''}${r.boost ? ' is-boost' : ''}`;
+  const b = night.bounds;
+  const warm = r.perfect || r.boost;
+  const tip = showTip && !friendName ? nightTip(r, bounds) : '';
+  const { from, to } = windowSpan(night, b);
+  const napMin = naps.reduce((t, p) => t + p.res.dur, 0);
+  const napPts = naps.reduce((t, p) => t + p.res.pts, 0);
+
+  // Escape closes it, like the sheets.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const kicker = [friendName ? `Nuit de ${friendName}` : '', day !== undefined ? fmtLong(day) : ''].filter(Boolean).join(' · ');
+  const slept = `${fmtDur(r.inWin)} dormies sur ${fmtDur(r.winLen)} de fenêtre`;
+
   return (
-    <div className={cls} role="dialog" aria-modal="true" aria-labelledby="ndNum">
+    <div className={`night-done${warm ? ' is-gold' : ''}`} role="dialog" aria-modal="true" aria-labelledby="ndNum">
       <div className="nd-hero">
-        {r.perfect && <p className="nd-kicker">Nuit parfaite</p>}
-        <p className="nd-num-row">
-          <span className="nd-num" id="ndNum">{r.pts}</span>
-          {r.boost && <span className="nd-boost">Boost x2</span>}
-        </p>
+        {kicker && <p className="nd-kicker">{kicker}</p>}
+        <p className="nd-num" id="ndNum">{r.pts}</p>
         <p className="nd-label">pdv récoltés</p>
-        <p className="nd-pill">{fmtPillBed(night.bed)} à {fmtPillWake(night.wake)}</p>
       </div>
-      <ul className="nd-lines" aria-label="Détail des points">
-        <Col label={`${fmtDur(r.inWin)} dans les bornes`} value={`+${Math.round(r.ptsIn)}`} />
-        {r.outside > 0 && <Col label={`${fmtDur(r.outside)} hors bornes`} value={`+${Math.round(r.ptsOut)}`} />}
-        {!r.isFirst && <Col label="Régularité avec hier" value={`+${r.simBonus}`} />}
-        {r.perfectBonus > 0 && <Col label="Nuit parfaite" value={`+${r.perfectBonus}`} />}
-        {r.buff && <Col label="Retour dans les rails" value="x1,25" />}
-        {r.boost && <Col label="Boost semaine parfaite" value="x2" />}
-      </ul>
+      <div className="nd-win">
+        <p className="nd-bornes" aria-hidden="true"><span>{fmtBorne(b.start)}</span><span>{fmtBorne(b.end)}</span></p>
+        <div className="nd-track" role="img" aria-label={slept}>
+          <span style={{ left: `${(from * 100).toFixed(1)}%`, right: `${((1 - to) * 100).toFixed(1)}%` }} />
+        </div>
+        <p className="nd-sentence">
+          {r.perfect ? (
+            <>C'est une <b className="nd-hl">nuit parfaite</b> : {friendName ? 'toute la fenêtre dormie' : 'tu as dormi toute ta fenêtre'}, de {fmtBorne(b.start)} à {fmtBorne(b.end)}</>
+          ) : (
+            <>{friendName ? `${friendName} a dormi` : 'Tu as dormi'} {fmtDur(r.dur)} entre {fmtClock(night.bed)} et {fmtClock(night.wake)}</>
+          )}{' '}
+          <b className="nd-plus">(+{sleepPts(r)})</b>
+        </p>
+      </div>
+      {(!r.isFirst || r.buff || r.boost) && (
+        <div className="nd-bonus">
+          <p className="nd-bonus-title">Bonus</p>
+          {!r.isFirst && <p>Régularité avec hier <b>+{r.simBonus}</b></p>}
+          {r.buff && <p>Retour dans les rails <b>x1,25</b></p>}
+          {r.boost && <p>Boost semaine parfaite <b>x2</b></p>}
+        </div>
+      )}
+      {naps.length > 0 && (
+        <p className="nd-naps">
+          Siestes du jour : {fmtMin(napMin)} <b>+{napPts}</b>
+        </p>
+      )}
       {tip && <p className="nd-tip">{tip}</p>}
       <button type="button" className="nd-cta" onClick={onClose} autoFocus>Continuer</button>
     </div>
   );
 }
-
-const Col = ({ label, value }: { label: string; value: string }) => (
-  <li><span>{label}</span><b>{value}</b></li>
-);

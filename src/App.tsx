@@ -9,7 +9,7 @@ import type { Day } from './domain/types.ts';
 import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
-import { NapDoneSheet, NightDetailSheet } from './components/NightDetailSheet.tsx';
+import { NapDoneSheet } from './components/NapDoneSheet.tsx';
 import { NightDoneScreen } from './components/NightDoneScreen.tsx';
 import { SettingsSheet } from './components/SettingsSheet.tsx';
 import { WindowStep } from './components/WindowStep.tsx';
@@ -211,8 +211,8 @@ export function App({ repo, account, onboarding }: Props) {
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} onClose={close} />
         )}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
-          <NightDetailSheet day={detailDay} night={state.nights[detailDay]} naps={state.naps[detailDay] ?? []}
-            bounds={state.bounds} justSaved={false} onClose={close} />
+          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} day={detailDay}
+            naps={state.naps[detailDay] ?? []} showTip={detailDay === app.today} onClose={close} />
         )}
         {showRecap && recapWeek !== null && (
           <WeekRecap key={recapWeek} monday={recapWeek} stats={app.statsOf(recapWeek)!}

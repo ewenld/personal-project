@@ -2,7 +2,7 @@
 // server to compute the ladder and prevent cheating.
 import type { Bounds, Day, Nap, NapResult, Night, NightResult, NightTimes } from './types.ts';
 import { inWindow, windowOf } from './nights.ts';
-import { fmtDur, fmtHM, weekdayIdx, mondayOf } from './time.ts';
+import { fmtDur, pad, weekdayIdx, mondayOf } from './time.ts';
 
 export const RULES = {
   /** pdv per hour slept inside the window */
@@ -184,6 +184,22 @@ export function nightTip(r: NightResult, bounds: Bounds): string {
   return '';
 }
 
-/** 30 -> "00h30", 375 -> "6h15": the times on the saved-night pill */
-export const fmtPillBed = (m: number): string => fmtHM(m).replace(':', 'h');
-export const fmtPillWake = (m: number): string => fmtHM(m).replace(':', 'h').replace(/^0(?=\d)/, '');
+/** 30 -> "00h30", 360 -> "6h", 1410 -> "23h30": bed and wake times in the night sentence (Ewen, 02/12) */
+export const fmtClock = (m: number): string => {
+  const x = ((Math.round(m) % 1440) + 1440) % 1440;
+  const h = Math.floor(x / 60);
+  const r = x % 60;
+  return `${h === 0 ? '00' : h}h${r ? pad(r) : ''}`;
+};
+
+/** pdv of the night's sleep shown in the sentence: inside + outside the bounds, plus the perfect night bonus. */
+export const sleepPts = (r: NightResult): number => Math.round(r.ptsIn + r.ptsOut) + r.perfectBonus;
+
+/** Part of the window slept, as fractions of the window (0 = evening bound, 1 = morning bound), for the gauge. */
+export function windowSpan(n: NightTimes, b: Bounds): { from: number; to: number } {
+  const win = windowOf(b);
+  const clamp = (x: number) => Math.max(0, Math.min(1, x));
+  const from = clamp((Math.max(n.bed, win.ws) - win.ws) / win.len);
+  const to = Math.max(from, clamp((Math.min(n.wake, win.we) - win.ws) / win.len));
+  return { from, to };
+}

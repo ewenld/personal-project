@@ -4,7 +4,7 @@ import { avgText, weekRange } from '../domain/time.ts';
 import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
 import { useFriendWeek } from '../hooks/useFriendWeek.ts';
 import { SleepChart } from './SleepChart.tsx';
-import { NightDetailSheet } from './NightDetailSheet.tsx';
+import { NightDoneScreen } from './NightDoneScreen.tsx';
 
 /** Section « Amis » of the home screen: one card per group (name and your rank), then join or create. */
 export function GroupsSection({ groups, error, onOpen, onNew }: {
@@ -212,8 +212,8 @@ export function FriendPage({ social, friend, monday, today, onBack }: {
         )}
       </section>
       {week && detail && detailDay !== null && (
-        <NightDetailSheet day={detailDay} night={detail} naps={week.naps[detailDay] ?? []} bounds={week.bounds}
-          justSaved={false} friendName={name} onClose={() => setDetailDay(null)} />
+        <NightDoneScreen night={detail} bounds={week.bounds} day={detailDay} naps={week.naps[detailDay] ?? []}
+          friendName={name} onClose={() => setDetailDay(null)} />
       )}
     </Page>
   );

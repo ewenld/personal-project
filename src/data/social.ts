@@ -163,16 +163,27 @@ export const inviteLink = (code: string): string =>
   `${window.location.origin}${import.meta.env.BASE_URL}?invite=${encodeURIComponent(code)}`;
 
 /**
- * Reads ?invite=CODE once, keeps it until the person is signed in (the sign-in may take a while),
- * and removes it from the address bar.
+ * Reads ?invite=CODE, keeps it until the person is signed in (the sign-in may take a while).
+ * `inUrl` false: the code leaves the address bar. `inUrl` true (iPhone, still in a browser or in
+ * Messenger): the code stays in the address, and comes back if it was lost, because the home-screen
+ * app starts from that address and does not share this browser's storage. The web app manifest is
+ * then removed: with one, iOS would start the home-screen app from its fixed start_url instead.
  */
-export function takeInviteFromUrl(): void {
+export function takeInviteFromUrl(inUrl = false): void {
   try {
     const url = new URL(window.location.href);
     const code = url.searchParams.get('invite');
-    if (!code) return;
-    localStorage.setItem(INVITE_KEY, code);
-    url.searchParams.delete('invite');
+    if (code) localStorage.setItem(INVITE_KEY, code);
+    const pending = code ?? localStorage.getItem(INVITE_KEY);
+    if (inUrl) {
+      if (!pending) return;
+      document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove());
+      if (code) return;
+      url.searchParams.set('invite', pending);
+    } else {
+      if (!code) return;
+      url.searchParams.delete('invite');
+    }
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
   } catch {
     /* storage blocked: the invite is lost, the friend can open the link again */
@@ -190,6 +201,11 @@ export function pendingInvite(): string | null {
 export function clearPendingInvite(): void {
   try {
     localStorage.removeItem(INVITE_KEY);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('invite')) {
+      url.searchParams.delete('invite');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
   } catch {
     /* ignore */
   }

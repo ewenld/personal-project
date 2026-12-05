@@ -39,3 +39,36 @@ export function shouldAskInstall(platform: InstallPlatform, seen: boolean): bool
   if (seen) return false;
   return platform === 'ios-safari' || platform === 'ios-chrome' || platform === 'ios-other' || platform === 'android';
 }
+
+/**
+ * iPhone/iPad, still in a browser (Safari, Chrome, or an app like Messenger): the home-screen app will
+ * not share this browser's storage, so an invite must travel in the address that is added to the home
+ * screen. Elsewhere (Android, computer, already installed) the invite stays in storage only.
+ */
+export function inviteTravelsInUrl(platform: InstallPlatform): boolean {
+  return platform === 'ios-safari' || platform === 'ios-chrome' || platform === 'ios-other';
+}
+
+/**
+ * The page is open inside an app (Messenger, Facebook, Instagram…), where Slip cannot be added to the
+ * home screen and the session would stay in that app. Messenger: FBAN/MessengerForiOS on iPhone,
+ * FB_IAB / Orca on Android.
+ */
+export function inAppBrowser(ua: string): boolean {
+  return /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Orca-Android|Instagram|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview/i.test(ua);
+}
+
+/**
+ * Address that leaves the in-app browser for the phone's real browser (Ewen, 05/12: « rediriger direct
+ * hors de messenger »). Android: an intent that opens Chrome, falling back to the same page. iPhone:
+ * x-safari-https://, which recent iOS versions open in Safari (some apps block it: the screen then
+ * explains how to do it by hand).
+ */
+export function escapeUrl(platform: InstallPlatform, href: string): string | null {
+  const url = new URL(href);
+  if (platform === 'android') {
+    return `intent://${url.host}${url.pathname}${url.search}${url.hash}#Intent;scheme=${url.protocol.replace(':', '')};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
+  }
+  if (platform === 'ios-other' || platform === 'ios-safari' || platform === 'ios-chrome') return `x-safari-${href}`;
+  return null;
+}

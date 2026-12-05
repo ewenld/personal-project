@@ -1950,6 +1950,74 @@
       "citation": "",
       "texte": "L'app réduit la photo à 256 × 256 px en JPEG et la dépose dans le bucket public « avatars » (fichier <id du compte>.jpg, 500 Ko au plus). Le profil garde seulement photo_v, un numéro de version (null = pas de photo), qui sert à construire l'adresse et à vider les caches. Chacun ne peut déposer, remplacer ou supprimer que sa propre photo. L'adresse est publique mais impossible à deviner sans l'identifiant du compte.",
       "remplace_par": []
+    },
+    {
+      "id": "E-087",
+      "titre": "L'ajout à l'écran d'accueil vient en premier, même avec un lien d'invitation",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T22:06+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJNY3Jimf2EwSim9BGixCNN4",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [],
+      "precise": [
+        "E-066",
+        "E-067",
+        "E-072"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "Dans l'onboarding, comme j'envoie le lien sur messenger, je veux que les gens commencent par l'installer sur leur écran d'accueil.\nDonc commence par ça plutôt que par l'email",
+      "texte": "Sur téléphone, l'aide d'ajout à l'écran d'accueil s'ouvre avant l'e-mail pour tout le monde, y compris les amis venus par un lien d'invitation (avant, ils se connectaient d'abord : [[E-067]], [[E-072]]). Dans Messenger ou Instagram, la librairie demande d'abord d'ouvrir la page dans Safari.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-088",
+      "titre": "Sur iPhone, l'invitation voyage dans l'adresse ajoutée à l'écran d'accueil",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-05T22:15+01:00",
+      "sujet": "tech",
+      "auteur": "Claude",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJNY3Jimf2EwSim9BGixCNN4",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [],
+      "precise": [
+        "E-087"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "",
+      "texte": "L'app de l'écran d'accueil d'un iPhone ne partage pas le stockage de Safari : un code d'invitation gardé seulement dans le navigateur serait perdu. Sur iPhone, tant qu'on est dans un navigateur (ou dans Messenger), ?invite=CODE reste donc dans l'adresse, et le manifeste de l'app est retiré de la page pour qu'iOS démarre l'app depuis cette adresse et non depuis sa page d'accueil fixe. L'app installée lit le code, puis l'efface de l'adresse une fois le groupe rejoint. Sur Android, l'app installée partage le stockage de Chrome : rien à faire.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-089",
+      "titre": "Sortir tout de suite de Messenger vers Safari ou Chrome",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T22:08+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJUpiQn49KmkyY4yyHrbmUZz",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [],
+      "precise": [
+        "E-087"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "comment ça le navigateur messenger permet pas l'ajout ? Cest pas grave en vrai go rediriger direct hors de messenger",
+      "texte": "Ouvert dans Messenger, Instagram ou Facebook, Slip saute aussitôt vers le vrai navigateur : Chrome sur Android (lien intent://), Safari sur iPhone (x-safari-https://, que certaines apps bloquent). Si le saut ne se fait pas, un écran « Ouvre Slip dans Safari » (ou Chrome) reste : bouton pour réessayer, étapes ⋯ › Ouvrir dans le navigateur, « Copier le lien », et « Continuer ici quand même ». Le lien d'invitation reste dans l'adresse pour ne pas se perdre en route (choix de Claude, comme [[E-088]]).",
+      "remplace_par": []
     }
   ]
 }

@@ -2042,6 +2042,29 @@
       "citation": "Modifie aussi le texte \"semaine du 30 au 6 decembre en museo sans stp\n\nEt met en museo 700 le 598pdv cette semaine",
       "texte": "Le titre de la semaine en haut de l'écran quitte les capitales Archivo : Museo Sans 600, 13 px, casse normale (lecture de Claude, comme le compteur de pdv de [[E-084]]). Le compteur « X pdv cette semaine » passe en gras 700.",
       "remplace_par": []
+    },
+    {
+      "id": "E-091",
+      "titre": "Écran « Ajoute Slip à ton écran d'accueil » avant l'e-mail, à chaque fois",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T22:29+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJVTjbamUe82gjHhi2jqce8p",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [],
+      "precise": [
+        "E-087",
+        "E-089"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "La première étape sur messenger avec mon lien d'invitation à un groupe c'est de rentrer le mail alors que j'aimerai que ça soit plutôt un lien pour ajouter en signet / sortir de messenger",
+      "texte": "Constat : l'aide d'ajout ne s'ouvrait qu'une fois par navigateur, et la vue web de Messenger peut ressembler à Safari (rien à détecter). Choix de Claude : sur téléphone, dans un navigateur et sans être connecté, un vrai écran « Ajoute Slip à ton écran d'accueil » passe toujours avant l'e-mail : bouton qui ouvre l'aide, encart « Tu as ouvert le lien dans Messenger ? ⋯ › Ouvrir dans le navigateur », « Copier le lien », « Plus tard, continuer dans le navigateur ». Dans Messenger reconnu, l'écran « Ouvre Slip dans Safari » de [[E-089]] vient avant.",
+      "remplace_par": []
     }
   ]
 }

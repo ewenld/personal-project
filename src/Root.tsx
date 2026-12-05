@@ -4,8 +4,8 @@ import { createLocalRepository } from './data/localRepository.ts';
 import { supabase } from './data/supabase.ts';
 import { useAccount } from './hooks/useAccount.ts';
 import { NameStep, SignIn } from './components/SignIn.tsx';
+import { OpenInBrowser } from './components/OpenInBrowser.tsx';
 import { useInstallPrompt } from './hooks/useInstallPrompt.ts';
-import { pendingInvite } from './data/social.ts';
 import { useEffect, useState } from 'react';
 
 const localRepo = createLocalRepository();
@@ -21,20 +21,24 @@ function Online({ sb }: { sb: SupabaseClient }) {
   // Set when the person picks their name: the sleep-window step comes next.
   const [newcomer, setNewcomer] = useState(false);
 
-  // First visit on a phone: the add-to-home-screen guide opens over the sign-in screen, so the
-  // sign-in happens in the app (on iPhone, Safari and the home-screen app don't share the session).
-  // Someone who came with an invite link signs in here first, so the invite isn't lost, and gets
-  // the guide right after (after the name and the sleep window for a new account).
+  // First visit on a phone, invite link or not (Ewen, 05/12: friends get the link on Messenger): the
+  // add-to-home-screen guide opens first, over the sign-in screen, so the sign-in happens in the app
+  // (on iPhone, Safari and the home-screen app don't share the session). The library also tells people in
+  // Messenger or Instagram to open the page in Safari first. On iPhone the invite stays in the address that
+  // is added to the home screen (takeInviteFromUrl). Already signed in in a phone browser: once, at the next opening.
   const session = account.session;
   const named = !!account.profile?.name;
-  const invited = pendingInvite() !== null;
-  const installMoment = session === null ? !invited : !!session && named && !newcomer && !invited;
+  const installMoment = session === null || (!!session && named && !newcomer);
+  // Inside Messenger: off to Safari or Chrome first, nothing else (the guide opens there).
+  const [stayInApp, setStayInApp] = useState(false);
+  const leaveApp = install.inApp && !stayInApp && session !== undefined && !session;
   const { ask, open } = install;
   useEffect(() => {
-    if (ask && installMoment) open();
-  }, [ask, installMoment, open]);
+    if (ask && installMoment && !leaveApp) open();
+  }, [ask, installMoment, leaveApp, open]);
 
   if (account.session === undefined) return <main className="app" />;
+  if (leaveApp) return <OpenInBrowser platform={install.platform} onStay={() => setStayInApp(true)} />;
   if (!account.session) {
     return <SignIn sendCode={account.sendCode} verifyCode={account.verifyCode}
       onShowInstall={install.inBrowserOnPhone ? install.open : undefined} />;

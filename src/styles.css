@@ -498,3 +498,7 @@ button:focus-visible, input:focus-visible { outline-color: var(--blurple-hi); }
 .friend-head .av .dot { width: 16px; height: 16px; }
 .prof-hero h1 { overflow-wrap: anywhere; }
 .night-done .nd-num { display: block; }
+/* Ewen, 05/12 22:15 : « Semaine du … » en Museo Sans (casse normale, comme le compteur de pdv) ; « X pdv cette semaine » en Museo Sans 700. */
+.week-label { font: 600 13px/18px var(--font-ds); font-stretch: 100%; letter-spacing: normal; text-transform: none; color: var(--ink-muted); }
+.week-label.past { color: var(--ink); font-weight: 700; }
+.stat .main { font-weight: 700; }

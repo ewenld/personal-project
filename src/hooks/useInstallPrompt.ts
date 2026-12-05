@@ -2,7 +2,7 @@
 // it knows the iOS versions (Safari 26/27, iPad), Chrome on iPhone, in-app browsers (Instagram,
 // Facebook…) and Android, with arrows pointing at the right button. We decide when; it decides how.
 import { useCallback, useState } from 'react';
-import { installPlatform, shouldAskInstall } from '../domain/install.ts';
+import { inAppBrowser, installPlatform, shouldAskInstall } from '../domain/install.ts';
 
 // v2: everyone sees the new prompt once, even after the first screen (PR 7).
 const SEEN_KEY = 'sommeil-9h/install-asked-v2';
@@ -55,7 +55,7 @@ function readSeen(): boolean {
   }
 }
 
-function detect() {
+export function detectPlatform() {
   const nav = navigator as Navigator & { standalone?: boolean };
   return installPlatform({
     userAgent: nav.userAgent,
@@ -65,7 +65,7 @@ function detect() {
 }
 
 export function useInstallPrompt() {
-  const [platform] = useState(detect);
+  const [platform] = useState(detectPlatform);
   const [seen, setSeen] = useState(readSeen);
 
   /** Shows the guide (arrow towards Partager, etc.) and remembers it was shown. */
@@ -81,6 +81,8 @@ export function useInstallPrompt() {
 
   return {
     platform,
+    /** inside Messenger, Instagram… : leave for the real browser first */
+    inApp: platform !== 'installed' && inAppBrowser(navigator.userAgent),
     /** on a phone, in the browser, not shown yet */
     ask: shouldAskInstall(platform, seen),
     /** on a phone, in the browser (not opened from the home-screen icon) */

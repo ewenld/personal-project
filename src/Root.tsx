@@ -49,7 +49,10 @@ function Online({ sb }: { sb: SupabaseClient }) {
     );
   }
   if (!account.profile || !account.repo) return <main className="app" />;
-  if (!account.profile.name) return <NameStep onSave={async (n) => { const err = await account.rename(n); if (!err) setNewcomer(true); return err; }} onSignOut={account.signOut} />;
+  if (!account.profile.name) {
+    return <NameStep onSave={async (n) => { const err = await account.rename(n); if (!err) setNewcomer(true); return err; }} onSignOut={account.signOut}
+      photo={account.profile.photo} onPickPhoto={account.setPhoto} onRemovePhoto={account.removePhoto} />;
+  }
   return <App key={account.session.user.id} repo={account.repo} account={account}
     onboarding={newcomer ? { onDone: () => setNewcomer(false) } : undefined} />;
 }

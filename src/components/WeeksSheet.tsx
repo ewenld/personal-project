@@ -9,13 +9,16 @@ interface Props {
   shown: Day;
   onPick: (monday: Day) => void;
   onClose: () => void;
+  title?: string;
+  /** over a full-screen page */
+  above?: boolean;
 }
 
 /** History: the weeks by dates, without points. */
-export function WeeksSheet({ weeks, current, shown, onPick, onClose }: Props) {
+export function WeeksSheet({ weeks, current, shown, onPick, onClose, title = 'Tes semaines', above }: Props) {
   return (
-    <Sheet label="Tes semaines" onClose={onClose}>
-      <h2>Tes semaines</h2>
+    <Sheet label={title} onClose={onClose} above={above}>
+      <h2>{title}</h2>
       {weeks.length === 1 && <p className="note">Pas encore de semaine passée. Ta première apparaîtra ici lundi prochain.</p>}
       <ul className="weeks">
         {weeks.map((w) => (

@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-02",
+  "genere": "2026-12-05",
   "sources": [
     {
       "id": "S-origine",
@@ -91,6 +91,27 @@
       "date": "2026-12-02",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ4cbfEBk9oepm6W3nkK31Ux",
       "resume": "Même écran pour une nuit passée, nouvelles maquettes Figma de l'écran d'une nuit."
+    },
+    {
+      "id": "S-ds-figma",
+      "titre": "Design system Figma",
+      "date": "2026-12-05",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ9zv87nv89qXgCcSWmC2FjU",
+      "resume": "Fichier « Design System Sleep App », en-tête du graphique (Figma 14:604 puis 14:750), colonne du jour cliquable, bouton Continuer violet."
+    },
+    {
+      "id": "S-discord",
+      "titre": "Style Discord",
+      "date": "2026-12-05",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "resume": "Thème « nuit entre amis », page Profil (Activité, Paramètres), photo de profil, semaine du classement d'un groupe."
+    },
+    {
+      "id": "S-portage-discord",
+      "titre": "Portage du style Discord et du profil",
+      "date": "2026-12-05",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "resume": "Portage dans l'app des changements du 05/12 et stockage des photos dans Supabase."
     }
   ],
   "entrees": [
@@ -733,7 +754,7 @@
       "id": "E-031",
       "titre": "Design system noir, blanc et or, tiré de Figma",
       "type": "proposition",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-21T13:16+01:00",
       "sujet": "design",
       "auteur": "Claude",
@@ -748,7 +769,9 @@
       ],
       "citation": "",
       "texte": "Inter 28/16/12, #000/#fff, or #efc84a réservé aux nuits parfaites, aucun arrondi. 7 composants. Hypothèses non validées : gris foncé pour une nuit enregistrée non parfaite, or au lieu de l'« orangé » du résumé.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-079"
+      ]
     },
     {
       "id": "E-032",
@@ -1696,6 +1719,236 @@
       ],
       "citation": "",
       "texte": "Le gros chiffre ne compte que la nuit. Pour ne pas laisser croire que les siestes en font partie, l'écran d'une nuit passée les affiche à part : « Siestes du jour : 50 min +8 ». Proposé par Claude, pas encore validé par Ewen.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-077",
+      "titre": "Graphique de la semaine en version claire du Figma 14:750, sans fond",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T14:04+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-ds-figma",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ8GiX77BMhRC6PAwqJbXZSn",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ9zv87nv89qXgCcSWmC2FjU",
+      "remplace": [],
+      "precise": [
+        "E-031"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "utilis eplutot ce modèle : https://www.figma.com/design/7kOSLa8dUvMWQBEkj3Smrb/Prototypes?node-id=14-750\n\nenleve le fond stp",
+      "texte": "Barres violettes arrondies (#A176EB), nuits parfaites en dégradé doré, lignes des bornes derrière les barres, chaque sieste en petit trait arrondi sous la colonne, de la couleur de la nuit (prototype v48 à v53). Le thème « nuit entre amis » ([[E-079]]) éclaircit ensuite les lignes et les lettres sur le fond sombre.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-078",
+      "titre": "Toucher la colonne du jour ouvre aussi la saisie de la nuit",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T12:28+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-ds-figma",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJLrC6ytnV3GZL3Mb3aButZ1",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ9zv87nv89qXgCcSWmC2FjU",
+      "remplace": [],
+      "precise": [
+        "E-043"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Je veux aussi que pour ajouter une nuit je puisse cliquer sur le bloc de sommeil ET sur \"ajouter mon temps de sommeil\"",
+      "texte": "Tant que la nuit du jour n'est pas saisie, sa colonne encadrée ouvre la saisie, comme la bulle « Ajouter mon temps de sommeil ».",
+      "remplace_par": []
+    },
+    {
+      "id": "E-079",
+      "titre": "Style « nuit entre amis » inspiré de Discord",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T20:44+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "remplace": [
+        "E-031"
+      ],
+      "precise": [],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "can you try to implement an UI on the prototype that ressemble discord ?\n\ntop",
+      "texte": "Ciel de nuit violet et bleu étoilé, cartes et tiroirs sombres arrondis, boutons pilule (violet #5F5CF0 pour l'action principale, blanc pour la secondaire), titres très gras en capitales (Archivo), avatars ronds, pile d'avatars sur les cartes de groupe. Les nuits parfaites restent dorées, les violets du design system restent. Pas de logo ni de personnages de Discord. Remplace le noir, blanc et or de [[E-031]].",
+      "remplace_par": []
+    },
+    {
+      "id": "E-080",
+      "titre": "Pastille verte quand la nuit du jour est saisie",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-05T20:49+01:00",
+      "sujet": "design",
+      "auteur": "Claude",
+      "source": "S-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJPUhLzHFNd6iCfxvMSVcE5C",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "remplace": [],
+      "precise": [
+        "E-079"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "",
+      "texte": "Sur les avatars du classement et du profil : verte quand la nuit du jour est saisie, grise sinon. Dans l'app, le serveur le dit pour chaque membre (group_ladder, jour de la personne qui regarde).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-081",
+      "titre": "Page Profil derrière l'avatar, onglets Activité et Paramètres",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T20:57+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJEasHuzfVdx4xb3LUpnuC6Z",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "remplace": [],
+      "precise": [
+        "E-047"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Plutot que d'ouvrir paramètre je veux que ça soit un icône de mon profil et que ça ouvre mon profil\nEt ensuite sur la page de mon profil y'a des onglet \"Activité\" (le principal sur lequel on arrive\" 'Paramètres' (dans lequel je peux modifier mes fenetres de sommeil)\n\nDans activité je veux pouvoir voir la qualité de ma semaine de someil par rapport à la précédente en terme de pdv et d'heures de sommeil",
+      "texte": "L'avatar en haut à droite remplace la roue des réglages. Activité (par défaut) : « Points de vie » ou « Heures de sommeil », cette semaine face à la semaine dernière, courbe cumulée du lundi au dimanche, écart en une phrase, puis nuits parfaites et moyenne de la semaine. Paramètres : fenêtre de sommeil et compte (l'ancien tiroir Réglages).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-082",
+      "titre": "Semaine dernière comptée jusqu'au même jour, heures avec les siestes",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-05T20:59+01:00",
+      "sujet": "écrans",
+      "auteur": "Claude",
+      "source": "S-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ1SB2NfhK2JVFANYwfS28hP",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "remplace": [],
+      "precise": [
+        "E-081"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "",
+      "texte": "L'écart compare cette semaine à la semaine dernière au même jour de la semaine ; la fin de la courbe de la semaine dernière est en pointillés. Les heures de sommeil comptent nuits et siestes, les pdv comptent nuits, siestes et bonus. Sans données la semaine dernière : « Pas encore de semaine passée ».",
+      "remplace_par": []
+    },
+    {
+      "id": "E-083",
+      "titre": "Photo de profil facultative, menu au toucher de la photo",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T21:15+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJBin9S3xU7GwYEhwXMxvnPG",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "remplace": [],
+      "precise": [
+        "E-081"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Add the possibility to chose a photo to put as your profil picture, during the onboarding or by clicking on your profil\n\nenlève le \"retirer la photo\" ça sert à rien.\nMais au clic sur la photo propose \"supprimer ou ajouter une photo\"",
+      "texte": "Première connexion : l'étape s'appelle « Ton profil », photo facultative et pseudo. Toucher la photo (profil ou première connexion) ouvre « Ajouter une photo » ou « Changer la photo », « Supprimer la photo » s'il y en a une, et Annuler. La photo remplace la lettre partout : bouton du profil, classements, cartes de groupe, profil d'un ami.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-084",
+      "titre": "« X pdv cette semaine » reste en Museo Sans",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T21:16+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJPHsyLCZsicAPo7G2L3xh6w",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "remplace": [],
+      "precise": [
+        "E-079"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Je veux que la police du 242 pdv cette semaine reste en museo sans comme avant",
+      "texte": "Exception aux titres en capitales de [[E-079]] : casse normale, même taille qu'avant.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-085",
+      "titre": "Classement d'un groupe : choisir la semaine avec l'icône historique",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T21:22+01:00",
+      "sujet": "en-ligne",
+      "auteur": "Ewen",
+      "source": "S-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ45jBwL4HCwbz5Wo4pXCGAs",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJKHeMhaXGyRUxnVxTCo7P1A",
+      "remplace": [],
+      "precise": [
+        "E-058"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Dans le groupe, plutot que d'avoir 2 onglets \"cette semaine et semaine derniere\nPropose plutot en haut à driote le meme icone de \"timeback\" qui permet de choisir la semaine que tu veux voir.",
+      "texte": "Plus d'onglets. L'icône en haut à droite ouvre la liste des semaines ; le titre dit « Cette semaine » ou « Semaine du … », avec « Revenir à cette semaine » sur une semaine passée.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-086",
+      "titre": "Photo de profil dans Supabase Storage, version dans le profil",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-05T21:50+01:00",
+      "sujet": "tech",
+      "auteur": "Claude",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [],
+      "precise": [
+        "E-083"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "",
+      "texte": "L'app réduit la photo à 256 × 256 px en JPEG et la dépose dans le bucket public « avatars » (fichier <id du compte>.jpg, 500 Ko au plus). Le profil garde seulement photo_v, un numéro de version (null = pas de photo), qui sert à construire l'adresse et à vider les caches. Chacun ne peut déposer, remplacer ou supprimer que sa propre photo. L'adresse est publique mais impossible à deviner sans l'identifiant du compte.",
       "remplace_par": []
     }
   ]

@@ -11,14 +11,16 @@ import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
 import { NapDoneSheet } from './components/NapDoneSheet.tsx';
 import { NightDoneScreen } from './components/NightDoneScreen.tsx';
-import { SettingsSheet } from './components/SettingsSheet.tsx';
+import { ProfilePage } from './components/ProfilePage.tsx';
+import { Avatar } from './components/Avatar.tsx';
+import { HistoryIcon } from './components/icons.tsx';
 import { WindowStep } from './components/WindowStep.tsx';
 import { WeeksSheet } from './components/WeeksSheet.tsx';
 import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'settings' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup';
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup';
 
 interface Props {
   repo: Repository;
@@ -50,7 +52,7 @@ export function App({ repo, account, onboarding }: Props) {
   const [groupId, setGroupId] = useState<string | null>(null);
   const [groupsReload, setGroupsReload] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const onGroupPage = panel === 'group' || panel === 'newGroup';
+  const onGroupPage = panel === 'group' || panel === 'newGroup' || panel === 'profile';
   useEffect(() => {
     if (!social || monday === null || onGroupPage) return;
     let alive = true;
@@ -105,7 +107,9 @@ export function App({ repo, account, onboarding }: Props) {
         <p className={`week-label${past ? ' past' : ''}`}>
           {past ? `Semaine du ${weekRange(shown)}` : `Semaine du ${fmtShort(shown)} au ${fmtShort(shown + 6)}`}
         </p>
-        <button className="gear" onClick={() => setPanel('settings')} aria-label="Réglages"><GearIcon /></button>
+        <button className="gear me-btn" onClick={() => setPanel('profile')} aria-label="Mon profil">
+          <Avatar name={account?.profile?.name ?? ''} photo={account?.profile?.photo} />
+        </button>
 
         <div className="chart-zone">
           <div className="pop-slot">
@@ -119,7 +123,8 @@ export function App({ repo, account, onboarding }: Props) {
             ))}
           </div>
           <SleepChart monday={shown} today={today} nights={state.nights} naps={state.naps} bounds={state.bounds}
-            onPick={(d) => { setDetailDay(d); setPanel('detail'); }} />
+            onPick={(d) => { setDetailDay(d); setPanel('detail'); }}
+            onAdd={!past && !derived.todayNight ? () => setPanel('entry') : undefined} />
         </div>
 
         <section className="stat">
@@ -183,15 +188,16 @@ export function App({ repo, account, onboarding }: Props) {
             }} />
         )}
         {panel === 'napDone' && lastNap && <NapDoneSheet nap={lastNap} onClose={close} />}
-        {panel === 'settings' && (
-          <SettingsSheet bounds={state.bounds} hasDemo={derived.hasDemo} onClose={close}
+        {panel === 'profile' && (
+          <ProfilePage state={state} today={today} stats={app.statsOf(derived.monday)!} hasDemo={derived.hasDemo} onBack={close}
             onSaveBounds={app.setBounds} onClearDemo={app.clearDemo}
             account={account?.profile?.name ? {
-              email: account.email, name: account.profile.name, onRename: account.rename, onSignOut: account.signOut,
+              email: account.email, name: account.profile.name, photo: account.profile.photo,
+              onRename: account.rename, onSignOut: account.signOut, onPickPhoto: account.setPhoto, onRemovePhoto: account.removePhoto,
             } : undefined} />
         )}
         {panel === 'group' && social && group && (
-          <GroupPage key={group.id} social={social} group={group} monday={derived.monday} today={today} onBack={close}
+          <GroupPage key={group.id} social={social} group={group} monday={derived.monday} today={today} weeks={derived.weeks} onBack={close}
             onChanged={() => setGroupsReload((n) => n + 1)}
             onDeleted={(name) => { setGroups((gs) => gs?.filter((g) => g.id !== group.id) ?? null); setNotice(`Groupe « ${name} » supprimé.`); close(); }} />
         )}
@@ -234,21 +240,4 @@ function placePop(pop: HTMLDivElement | null, ratio: number) {
   const left = Math.max(0, Math.min(slotW - w, target - w / 2));
   pop.style.left = `${left}px`;
   pop.style.setProperty('--arrow', `${Math.max(10, Math.min(w - 10, target - left))}px`);
-}
-
-function HistoryIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8.3" /><path d="M3 3.5v4.8h4.8" /><path d="M12 7.5V12l3 2" />
-    </svg>
-  );
-}
-
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  );
 }

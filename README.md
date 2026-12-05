@@ -32,7 +32,7 @@ src/
   data/        Repository interface, local (browser) and Supabase implementations, friends and ladder
   hooks/       useSleepApp: state + actions, the only place screens talk to
   components/  SleepChart, TimeSheet (night + nap entry), NightDetailSheet (confirmation and detail),
-               WeekRecap (Sunday from 20:00), WeeksSheet (history), Groups, SettingsSheet, ActionCard, Sheet
+               WeekRecap (Sunday from 20:00), WeeksSheet (history), Groups, ProfilePage (Activité, Paramètres), Avatar, PhotoMenu, ActionCard, Sheet
   App.tsx      the home screen, wires everything together
 ```
 

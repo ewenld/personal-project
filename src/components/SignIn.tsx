@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { pendingInvite } from '../data/social.ts';
+import { Avatar, CameraIcon } from './Avatar.tsx';
+import { PhotoMenu } from './PhotoMenu.tsx';
 
 interface Props {
   sendCode: (email: string) => Promise<string | null>;
@@ -73,17 +75,22 @@ export function SignIn({ sendCode, verifyCode, onShowInstall }: Props) {
 interface NameProps {
   onSave: (name: string) => Promise<string | null>;
   onSignOut: () => void;
+  /** optional profile photo (Ewen, 05/12) */
+  photo: string | null;
+  onPickPhoto: (file: File) => Promise<string | null>;
+  onRemovePhoto: () => Promise<string | null>;
 }
 
-/** First sign-in: the name friends see in the ladder. */
-export function NameStep({ onSave, onSignOut }: NameProps) {
+/** First sign-in, « Ton profil »: an optional photo and the name friends see in the ladder. */
+export function NameStep({ onSave, onSignOut, photo, onPickPhoto, onRemovePhoto }: NameProps) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
   const ok = name.trim().length >= 1 && name.trim().length <= 30;
   return (
     <main className="app auth">
-      <h1>Ton pseudo</h1>
+      <h1>Ton profil</h1>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -91,7 +98,17 @@ export function NameStep({ onSave, onSignOut }: NameProps) {
         setBusy(false);
         setError(err);
       }}>
-        <p>C’est le nom que tes amis verront dans le classement.</p>
+        <p>C’est ce que tes amis verront dans le classement.</p>
+        <div className="photo-row">
+          <button type="button" className="prof-av editable" onClick={() => setMenu(true)} aria-label="Photo de profil">
+            <Avatar name={name} photo={photo} />
+            <span className="cam"><CameraIcon /></span>
+          </button>
+          <div className="photo-acts">
+            <button type="button" className="photo-pick" onClick={() => setMenu(true)}>Photo de profil</button>
+            <span className="note">Facultatif</span>
+          </div>
+        </div>
         <div className="field">
           <label htmlFor="name">Pseudo</label>
           <input id="name" className="text-input" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -100,6 +117,7 @@ export function NameStep({ onSave, onSignOut }: NameProps) {
         <button className="btn primary" disabled={busy || !ok}>Continuer</button>
         <button type="button" className="link left" onClick={onSignOut}>Se déconnecter</button>
       </form>
+      {menu && <PhotoMenu hasPhoto={!!photo} onPick={onPickPhoto} onRemove={onRemovePhoto} onClose={() => setMenu(false)} />}
     </main>
   );
 }

@@ -92,6 +92,33 @@ grant select on public.profiles, public.nights, public.naps, public.friendships 
 -- (pas son code d'invitation).
 grant update (name, bounds_start, bounds_end, recap_seen) on public.profiles to authenticated;
 
+-- ─────────────────────────── Photo de profil (05/12) ───────────────────────────
+-- Facultative. Le fichier va dans le bucket public « avatars » de Supabase Storage, à l'adresse
+-- <id du compte>.jpg (256 × 256 px, JPEG, réduit par l'app). Le profil garde seulement photo_v,
+-- un numéro de version (null = pas de photo) : l'app en déduit l'adresse, et le numéro change
+-- à chaque nouvelle photo pour que les téléphones ne gardent pas l'ancienne en cache.
+alter table public.profiles add column if not exists photo_v bigint check (photo_v > 0);
+grant update (photo_v) on public.profiles to authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 512000, array['image/jpeg'])
+on conflict (id) do update set public = true, file_size_limit = 512000, allowed_mime_types = array['image/jpeg'];
+
+-- Chacun dépose, remplace ou supprime seulement sa propre photo. La lecture se fait par l'adresse publique.
+drop policy if exists "avatars : ajout de la sienne" on storage.objects;
+create policy "avatars : ajout de la sienne" on storage.objects
+  for insert to authenticated with check (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg');
+drop policy if exists "avatars : lecture de la sienne" on storage.objects;
+create policy "avatars : lecture de la sienne" on storage.objects
+  for select to authenticated using (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg');
+drop policy if exists "avatars : remplacement de la sienne" on storage.objects;
+create policy "avatars : remplacement de la sienne" on storage.objects
+  for update to authenticated using (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg')
+  with check (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg');
+drop policy if exists "avatars : suppression de la sienne" on storage.objects;
+create policy "avatars : suppression de la sienne" on storage.objects
+  for delete to authenticated using (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg');
+
 -- ─────────────────────────── Règles de points ───────────────────────────
 -- Copie fidèle de src/domain/nights.ts et src/domain/scoring.ts.
 -- Calculs en float8 et arrondi floor(x + 0,5), comme Math.round en JavaScript.
@@ -412,9 +439,11 @@ begin
   return btrim(p_name);
 end $$;
 
--- Tes groupes, avec ton rang de la semaine (1, 2, 2, 4… : à égalité, même rang).
+-- Tes groupes, avec ton rang de la semaine (1, 2, 2, 4… : à égalité, même rang)
+-- et les 4 premiers du classement (pseudo, photo) pour la pile d'avatars de la carte.
+drop function if exists public.my_groups(int);
 create or replace function public.my_groups(p_monday int)
-returns table (id uuid, name text, code text, is_creator boolean, creator_name text, members int, my_rank int)
+returns table (id uuid, name text, code text, is_creator boolean, creator_name text, members int, my_rank int, top jsonb)
 language sql stable security definer set search_path = '' as $$
   with mine as (
     select g.* from public.groups g
@@ -427,7 +456,11 @@ language sql stable security definer set search_path = '' as $$
     from public.group_members m where m.group_id in (select mine.id from mine)
   )
   select g.id, g.name, g.code, g.creator = auth.uid(), coalesce(c.name, 'un ancien membre'),
-    rk.n::int, rk.r::int
+    rk.n::int, rk.r::int,
+    (select coalesce(jsonb_agg(jsonb_build_object('user_id', t.user_id, 'name', t.name, 'photo_v', t.photo_v) order by t.pts desc, t.name), '[]'::jsonb)
+     from (select m.user_id, coalesce(p.name, 'Sans pseudo') as name, p.photo_v, app_private.week_pts(m.user_id, p_monday) as pts
+           from public.group_members m join public.profiles p on p.id = m.user_id
+           where m.group_id = g.id order by 4 desc, 2 limit 4) t)
   from mine g
   join ranked rk on rk.group_id = g.id and rk.user_id = auth.uid()
   left join public.profiles c on c.id = g.creator
@@ -435,15 +468,18 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Classement d'un groupe pour la semaine qui commence le lundi p_monday.
--- Le pseudo et le total de pdv ; les nuits d'un membre se lisent avec friend_week.
-create or replace function public.group_ladder(p_group uuid, p_monday int)
-returns table (user_id uuid, name text, pts int, is_me boolean)
+-- Le pseudo, la photo, le total de pdv et si la nuit du jour p_today est saisie (pastille verte) ;
+-- les nuits d'un membre se lisent avec friend_week.
+drop function if exists public.group_ladder(uuid, int);
+create or replace function public.group_ladder(p_group uuid, p_monday int, p_today int)
+returns table (user_id uuid, name text, pts int, is_me boolean, photo_v bigint, night_today boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
   if not app_private.is_member(p_group, auth.uid()) then raise exception 'Tu ne fais pas partie de ce groupe.'; end if;
   return query
-    select m.user_id, coalesce(p.name, 'Sans pseudo'), app_private.week_pts(m.user_id, p_monday), m.user_id = auth.uid()
+    select m.user_id, coalesce(p.name, 'Sans pseudo'), app_private.week_pts(m.user_id, p_monday), m.user_id = auth.uid(),
+      p.photo_v, exists (select 1 from public.nights n where n.user_id = m.user_id and n.day = p_today)
     from public.group_members m join public.profiles p on p.id = m.user_id
     where m.group_id = p_group
     order by 3 desc, 2;
@@ -473,6 +509,7 @@ begin
   if not found then raise exception 'Profil introuvable.'; end if;
   return jsonb_build_object(
     'name', coalesce(p.name, 'Sans pseudo'),
+    'photo_v', p.photo_v,
     'bounds_start', p.bounds_start,
     'bounds_end', p.bounds_end,
     'nights', coalesce((
@@ -575,9 +612,9 @@ revoke all on schema app_private from public, anon, authenticated;
 revoke all on all functions in schema app_private from public, anon, authenticated;
 revoke all on function public.save_night(int, text, text), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
-  public.my_groups(int), public.group_ladder(uuid, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
+  public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid) from public, anon;
 grant execute on function public.save_night(int, text, text), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
-  public.my_groups(int), public.group_ladder(uuid, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
+  public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid) to authenticated;

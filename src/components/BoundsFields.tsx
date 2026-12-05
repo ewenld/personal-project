@@ -28,7 +28,7 @@ interface FieldsProps {
   showSummary?: boolean;
 }
 
-/** The two time fields and the line under them (shared by Réglages and the first-time step). */
+/** The two time fields and the line under them (shared by the Paramètres tab of the profile and the first-time step). */
 export function BoundsFields({ d, labels = ['Borne du soir', 'Borne du matin'], list24 = false, showSummary = true }: FieldsProps) {
   const field = (id: string, label: string, value: string, set: (v: string) => void) => (
     <div className="field">

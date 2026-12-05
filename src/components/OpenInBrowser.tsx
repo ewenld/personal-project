@@ -9,19 +9,19 @@ interface Props {
 }
 
 /**
- * Opened from Messenger (or Instagram, Facebook…): Slip can't be added to the home screen there.
- * We jump to the real browser straight away (Ewen, 05/12); this screen is what's left if the app blocks it.
+ * First screen when the link is opened inside Messenger (or Instagram, Facebook…): how to leave it for the
+ * phone's browser, where Slip can be added to the home screen (Ewen, 05/12 22:37: tutorial only, no
+ * « Ouvrir dans Safari » button, it didn't work). On Android, Chrome is still tried once, silently.
  */
 export function OpenInBrowser({ platform, onStay }: Props) {
   const android = platform === 'android';
   const browser = android ? 'Chrome' : 'Safari';
-  const target = escapeUrl(platform, window.location.href);
   const [copied, setCopied] = useState(false);
 
-  const jump = () => {
+  useEffect(() => {
+    const target = android ? escapeUrl(platform, window.location.href) : null;
     if (target) window.location.href = target;
-  };
-  useEffect(jump, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [android, platform]);
 
   const copy = async () => {
     try {
@@ -36,15 +36,15 @@ export function OpenInBrowser({ platform, onStay }: Props) {
     <main className="app auth">
       <h1>Ouvre Slip dans {browser}</h1>
       <div className="stack">
-      <p>Pour installer Slip sur ton écran d’accueil, il faut l’ouvrir dans {browser}, pas dans l’app où tu as touché le lien (Messenger, Instagram…).</p>
-      {target && <button type="button" className="btn primary" onClick={jump}>Ouvrir dans {browser}</button>}
-      <ol className="install-steps">
-        <li>Touche <strong>{android ? "⋮" : "⋯"}</strong> en haut à droite de l’écran.</li>
-        <li>Choisis <strong>{android ? 'Ouvrir dans Chrome' : 'Ouvrir dans le navigateur'}</strong>.</li>
-      </ol>
-      <p className="note">Sinon, copie le lien et colle-le dans {browser}.</p>
-      <button type="button" className="btn secondary" onClick={copy}>{copied ? 'Lien copié' : 'Copier le lien'}</button>
-      <button type="button" className="link left" onClick={onStay}>Continuer ici quand même</button>
+        <p>Depuis {browser}, tu pourras télécharger l’app Slip sur ton écran d’accueil. Ici, dans Messenger, ce n’est pas possible.</p>
+        <ol className="install-steps">
+          <li>Touche <strong>{android ? '⋮' : '⋯'}</strong> en haut à droite de l’écran.</li>
+          <li>Choisis <strong>{android ? 'Ouvrir dans Chrome' : 'Ouvrir dans le navigateur'}</strong>.</li>
+          <li>Dans {browser}, suis le guide pour ajouter Slip à ton écran d’accueil.</li>
+        </ol>
+        <p className="note">Tu ne trouves pas ? Copie le lien et colle-le dans {browser}.</p>
+        <button type="button" className="btn secondary" onClick={copy}>{copied ? 'Lien copié' : 'Copier le lien'}</button>
+        <button type="button" className="link left" onClick={onStay}>Continuer ici quand même</button>
       </div>
     </main>
   );

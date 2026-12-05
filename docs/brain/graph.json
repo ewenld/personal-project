@@ -2018,6 +2018,30 @@
       "citation": "comment ça le navigateur messenger permet pas l'ajout ? Cest pas grave en vrai go rediriger direct hors de messenger",
       "texte": "Ouvert dans Messenger, Instagram ou Facebook, Slip saute aussitôt vers le vrai navigateur : Chrome sur Android (lien intent://), Safari sur iPhone (x-safari-https://, que certaines apps bloquent). Si le saut ne se fait pas, un écran « Ouvre Slip dans Safari » (ou Chrome) reste : bouton pour réessayer, étapes ⋯ › Ouvrir dans le navigateur, « Copier le lien », et « Continuer ici quand même ». Le lien d'invitation reste dans l'adresse pour ne pas se perdre en route (choix de Claude, comme [[E-088]]).",
       "remplace_par": []
+    },
+    {
+      "id": "E-090",
+      "titre": "« Semaine du … » en Museo Sans, « X pdv cette semaine » en Museo Sans 700",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T22:15+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJG7FcyQkoTv1M4EzMYut9qq",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [],
+      "precise": [
+        "E-079",
+        "E-084"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Modifie aussi le texte \"semaine du 30 au 6 decembre en museo sans stp\n\nEt met en museo 700 le 598pdv cette semaine",
+      "texte": "Le titre de la semaine en haut de l'écran quitte les capitales Archivo : Museo Sans 600, 13 px, casse normale (lecture de Claude, comme le compteur de pdv de [[E-084]]). Le compteur « X pdv cette semaine » passe en gras 700.",
+      "remplace_par": []
     }
   ]
 }

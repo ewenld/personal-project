@@ -2047,7 +2047,7 @@
       "id": "E-091",
       "titre": "Écran « Ajoute Slip à ton écran d'accueil » avant l'e-mail, à chaque fois",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-12-05T22:29+01:00",
       "sujet": "ecrans",
       "auteur": "Ewen",
@@ -2064,6 +2064,32 @@
       ],
       "citation": "La première étape sur messenger avec mon lien d'invitation à un groupe c'est de rentrer le mail alors que j'aimerai que ça soit plutôt un lien pour ajouter en signet / sortir de messenger",
       "texte": "Constat : l'aide d'ajout ne s'ouvrait qu'une fois par navigateur, et la vue web de Messenger peut ressembler à Safari (rien à détecter). Choix de Claude : sur téléphone, dans un navigateur et sans être connecté, un vrai écran « Ajoute Slip à ton écran d'accueil » passe toujours avant l'e-mail : bouton qui ouvre l'aide, encart « Tu as ouvert le lien dans Messenger ? ⋯ › Ouvrir dans le navigateur », « Copier le lien », « Plus tard, continuer dans le navigateur ». Dans Messenger reconnu, l'écran « Ouvre Slip dans Safari » de [[E-089]] vient avant.",
+      "remplace_par": [
+        "E-092"
+      ]
+    },
+    {
+      "id": "E-092",
+      "titre": "Messenger : seulement le tuto pour en sortir ; ailleurs, le guide d'origine avant l'e-mail",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-05T22:37+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ78REoYg434o2YBT6QEFmeY",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [
+        "E-091"
+      ],
+      "precise": [
+        "E-089"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "le bouton \"ouvrir dans safari\" ne marche pas\nJuste garde le tuto pour sortir de messenger sans bouton \"ouvrir dans safari\"\nEt explique que ça permet de télécharger l'app\n\nPareil garde le tuto originel\n\nJ'veux juste que ça soit la premiuère chose qu'un user vois quand il reçoit l'invitation à rejoindre un groupe via messenger",
+      "texte": "Dans Messenger (ou Instagram, Facebook) : l'écran « Ouvre Slip dans Safari » n'a plus de bouton ni de saut automatique sur iPhone, seulement le tuto (⋯ › Ouvrir dans le navigateur, puis suivre le guide), la phrase « Depuis Safari, tu pourras télécharger l'app Slip sur ton écran d'accueil », « Copier le lien » et « Continuer ici quand même ». Sur Android, Chrome est encore tenté une fois sans bouton. Dans Safari ou Chrome, plus d'écran maison : le guide d'origine (librairie add-to-homescreen) s'ouvre par-dessus l'e-mail à chaque ouverture, plus seulement la première fois.",
       "remplace_par": []
     }
   ]

@@ -6,6 +6,15 @@ import { toNap, toNight, type NapRow, type NightRow } from './supabaseRepository
 export interface Profile {
   name: string | null;
   inviteCode: string;
+  /** address of the profile photo, or null */
+  photo: string | null;
+}
+
+/** Someone shown as an avatar: pseudo and photo. */
+export interface Member {
+  userId: string;
+  name: string;
+  photo: string | null;
 }
 
 export interface Group {
@@ -18,18 +27,21 @@ export interface Group {
   members: number;
   /** your rank this week (equal pdv share a rank) */
   myRank: number;
+  /** the first 4 of the week, for the stack of avatars of the card */
+  top: Member[];
 }
 
-export interface LadderRow {
-  userId: string;
-  name: string;
+export interface LadderRow extends Member {
   pts: number;
   isMe: boolean;
+  /** the night of the day was saved (green dot) */
+  nightToday: boolean;
 }
 
 /** A friend's profile: pseudo and the nights and naps of one week, for their chart. */
 export interface FriendWeek {
   name: string;
+  photo: string | null;
   /** the friend's current bounds: their chart is drawn between them */
   bounds: Bounds;
   nights: Record<string, Night>;
@@ -38,19 +50,24 @@ export interface FriendWeek {
 
 export interface FriendWeekRow {
   name: string;
+  photo_v?: number | null;
   bounds_start: number;
   bounds_end: number;
   nights: NightRow[];
   naps: NapRow[];
 }
 
+/** Address of the profile photo of `userId`, or null without a photo. Photos live in the public bucket « avatars »
+ * at <id>.jpg; the version in the address changes with each new photo, so phones don't show the old one from cache. */
+export type PhotoUrl = (userId: string, version: number | null | undefined) => string | null;
+
 /** Turns the answer of friend_week (supabase/schema.sql) into what SleepChart draws. */
-export function toFriendWeek(r: FriendWeekRow): FriendWeek {
+export function toFriendWeek(r: FriendWeekRow, photo: string | null = null): FriendWeek {
   const nights: FriendWeek['nights'] = {};
   for (const n of r.nights) nights[n.day] = toNight(n);
   const naps: FriendWeek['naps'] = {};
   for (const z of r.naps) (naps[z.day] ??= []).push(toNap(z));
-  return { name: r.name, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps };
+  return { name: r.name, photo, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps };
 }
 
 /** Profile, friend groups and their ladders, online only. */
@@ -58,11 +75,29 @@ export function createSocial(sb: SupabaseClient, userId: string) {
   const fail = (e: unknown): never => {
     throw new Error(messageOf(e));
   };
+  const photoUrl: PhotoUrl = (id, v) => (v ? `${sb.storage.from(AVATARS).getPublicUrl(`${id}.jpg`).data.publicUrl}?v=${v}` : null);
+  const member = (r: { user_id: string; name: string; photo_v: number | null }): Member =>
+    ({ userId: r.user_id, name: r.name, photo: photoUrl(r.user_id, r.photo_v) });
   return {
     async profile(): Promise<Profile> {
-      const { data, error } = await sb.from('profiles').select('name, invite_code').eq('id', userId).single();
+      const { data, error } = await sb.from('profiles').select('name, invite_code, photo_v').eq('id', userId).single();
       if (error || !data) return fail(error);
-      return { name: data.name, inviteCode: data.invite_code };
+      return { name: data.name, inviteCode: data.invite_code, photo: photoUrl(userId, data.photo_v) };
+    },
+    /** Puts a new profile photo (a JPEG already reduced); resolves with its address. */
+    async setPhoto(jpeg: Blob): Promise<string> {
+      const { error } = await sb.storage.from(AVATARS).upload(`${userId}.jpg`, jpeg, { upsert: true, contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (error) return fail(error);
+      const v = Date.now();
+      const { error: e2 } = await sb.from('profiles').update({ photo_v: v }).eq('id', userId);
+      if (e2) return fail(e2);
+      return photoUrl(userId, v)!;
+    },
+    async removePhoto(): Promise<void> {
+      const { error } = await sb.from('profiles').update({ photo_v: null }).eq('id', userId);
+      if (error) fail(error);
+      // The file goes too; if that fails, nobody sees it anymore anyway.
+      await sb.storage.from(AVATARS).remove([`${userId}.jpg`]).catch(() => undefined);
     },
     async rename(name: string): Promise<void> {
       const { error } = await sb.from('profiles').update({ name: name.trim() }).eq('id', userId);
@@ -72,22 +107,27 @@ export function createSocial(sb: SupabaseClient, userId: string) {
     async groups(monday: Day): Promise<Group[]> {
       const { data, error } = await sb.rpc('my_groups', { p_monday: monday });
       if (error) return fail(error);
-      return (data as { id: string; name: string; code: string; is_creator: boolean; creator_name: string; members: number; my_rank: number }[])
-        .map((g) => ({ id: g.id, name: g.name, code: g.code, isCreator: g.is_creator, creatorName: g.creator_name, members: g.members, myRank: g.my_rank }));
+      type Row = { id: string; name: string; code: string; is_creator: boolean; creator_name: string; members: number; my_rank: number;
+        top: { user_id: string; name: string; photo_v: number | null }[] | null };
+      return (data as Row[]).map((g) => ({
+        id: g.id, name: g.name, code: g.code, isCreator: g.is_creator, creatorName: g.creator_name, members: g.members, myRank: g.my_rank,
+        top: (g.top ?? []).map(member),
+      }));
     },
-    /** Pdv of the week starting on `monday` for the members of a group, best first. */
-    async ladder(groupId: string, monday: Day): Promise<LadderRow[]> {
-      const { data, error } = await sb.rpc('group_ladder', { p_group: groupId, p_monday: monday });
+    /** Pdv of the week starting on `monday` for the members of a group, best first; `today` sets the green dots. */
+    async ladder(groupId: string, monday: Day, today: Day): Promise<LadderRow[]> {
+      const { data, error } = await sb.rpc('group_ladder', { p_group: groupId, p_monday: monday, p_today: today });
       if (error) return fail(error);
-      return (data as { user_id: string; name: string; pts: number; is_me: boolean }[]).map((r) => ({
-        userId: r.user_id, name: r.name, pts: r.pts, isMe: r.is_me,
+      return (data as { user_id: string; name: string; pts: number; is_me: boolean; photo_v: number | null; night_today: boolean }[]).map((r) => ({
+        ...member(r), pts: r.pts, isMe: r.is_me, nightToday: r.night_today,
       }));
     },
     /** Pseudo and week starting on `monday` of someone who shares a group with you. */
     async friendWeek(friendId: string, monday: Day): Promise<FriendWeek> {
       const { data, error } = await sb.rpc('friend_week', { p_friend: friendId, p_monday: monday });
       if (error) return fail(error);
-      return toFriendWeek(data as FriendWeekRow);
+      const row = data as FriendWeekRow;
+      return toFriendWeek(row, photoUrl(friendId, row.photo_v));
     },
     /** Creates a group you are the creator of; resolves with its id. */
     async createGroup(name: string): Promise<string> {
@@ -115,6 +155,7 @@ export function createSocial(sb: SupabaseClient, userId: string) {
 
 export type Social = ReturnType<typeof createSocial>;
 
+const AVATARS = 'avatars';
 const INVITE_KEY = 'sommeil-9h/invite';
 
 /** The invite link of a group: the app's address with its code. */

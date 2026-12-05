@@ -76,16 +76,19 @@ describe('friend groups (SQL)', () => {
     expect((await db.query('select * from public.join_group($1)', [code])).rows).toEqual([{ id: g, name: 'Les lève-tôt' }]);
     await db.query('select * from public.join_group($1)', [code]); // twice is fine
 
-    expect((await db.query('select name, pts, is_me from public.group_ladder($1, $2)', [g, MON])).rows).toEqual([
-      { name: 'Ewen', pts: 100, is_me: false },
-      { name: 'Léa', pts: 90, is_me: true },
+    // Green dot: the night of the day asked for is saved (Léa has none on MON + 1). Ewen's 2nd night is perfect: 100 + 50 + 20.
+    await night(ewen, MON + 1, '22:00', '08:00');
+    expect((await db.query('select name, pts, is_me, night_today from public.group_ladder($1, $2, $3)', [g, MON, MON + 1])).rows).toEqual([
+      { name: 'Ewen', pts: 270, is_me: false, night_today: true },
+      { name: 'Léa', pts: 90, is_me: true, night_today: false },
     ]);
-    expect((await db.query('select name, is_creator, creator_name, members, my_rank from public.my_groups($1)', [MON])).rows)
-      .toEqual([{ name: 'Les lève-tôt', is_creator: false, creator_name: 'Ewen', members: 2, my_rank: 2 }]);
+    expect((await db.query('select name, is_creator, creator_name, members, my_rank, top from public.my_groups($1)', [MON])).rows)
+      .toEqual([{ name: 'Les lève-tôt', is_creator: false, creator_name: 'Ewen', members: 2, my_rank: 2,
+        top: [{ user_id: ewen, name: 'Ewen', photo_v: null }, { user_id: lea, name: 'Léa', photo_v: null }] }]);
 
     // Not a member: no ladder, nothing listed.
     await as(tom);
-    expect(await fails('select * from public.group_ladder($1, $2)', [g, MON])).toBe('Tu ne fais pas partie de ce groupe.');
+    expect(await fails('select * from public.group_ladder($1, $2, $3)', [g, MON, MON])).toBe('Tu ne fais pas partie de ce groupe.');
     expect((await db.query('select * from public.my_groups($1)', [MON])).rows).toEqual([]);
     expect(await fails('select * from public.join_group($1)', ['nope'])).toBe('Lien d\'invitation inconnu.');
   });
@@ -166,6 +169,28 @@ describe('friend groups (SQL)', () => {
     await as(ana);
     await db.query('select public.delete_group($1)', [g]);
     expect(await fails('select public.friend_week($1, $2)', [bob, MON])).toBe('Tu ne fais pas partie d\'un groupe avec cette personne.');
+  });
+
+  it('keeps a profile photo per person: only its version is in the profile, only you can change your file', async () => {
+    const zoe = await newUser('Zoé');
+    const max = await newUser('Max');
+    await as(zoe);
+    await db.query('set role authenticated');
+    await db.query('update public.profiles set photo_v = 123 where id = $1', [zoe]);
+    await db.query(`insert into storage.objects (bucket_id, name) values ('avatars', $1)`, [`${zoe}.jpg`]);
+    expect(await fails(`insert into storage.objects (bucket_id, name) values ('avatars', $1)`, [`${max}.jpg`]))
+      .toMatch(/row-level security/);
+    // Max's photo version cannot be set by Zoé.
+    await db.query('update public.profiles set photo_v = 9 where id = $1', [max]);
+    await db.query('reset role');
+    expect((await db.query('select id, photo_v from public.profiles where id in ($1, $2) order by name', [max, zoe])).rows)
+      .toEqual([{ id: max, photo_v: null }, { id: zoe, photo_v: 123 }]);
+    expect((await db.query(`select public from storage.buckets where id = 'avatars'`)).rows).toEqual([{ public: true }]);
+    // Friends see the version in the ladder and the friend's profile.
+    const g = (await db.query<{ id: string }>(`select public.create_group('Photo') as id`)).rows[0].id;
+    expect((await db.query('select name, photo_v from public.group_ladder($1, $2, $3)', [g, MON, MON])).rows)
+      .toEqual([{ name: 'Zoé', photo_v: 123 }]);
+    expect((await db.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [zoe, MON])).rows[0].w.photo_v).toBe(123);
   });
 
   it('needs a signed-in user', async () => {

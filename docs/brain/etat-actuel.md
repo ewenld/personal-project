@@ -55,18 +55,23 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Écran d'une nuit (Figma 1771:2 / 1774:113) : gros chiffre « pdv récoltés », jauge de la fenêtre et phrase « Tu as dormi 9h30 entre 23h30 et 9h (+90) » (pdv dans et hors bornes), « Bonus » centré (régularité, rails, boost), Continuer ; orange avec carte sombre si nuit parfaite ou boost, violet sans carte sinon ([[E-074]] remplace [[E-070]], [[E-075]]). Siestes du jour sur une ligne à part (proposition [[E-076]]).
 - Confirmation : le mot affiché est « régularité », sans pourcentage pour « dans les bornes » ([[E-044]]).
 - Première ouverture sur téléphone : écran « Ajoute Slip à ton écran d'accueil », avant la connexion ([[E-066]]) ; détails proposés par Claude ([[E-067]]). L'aide vient de la librairie add-to-homescreen, par-dessus l'écran de connexion ([[E-072]], remplace [[E-071]]). Juste après le pseudo : une étape pour choisir sa fenêtre de sommeil ([[E-068]]).
-- Réglages : pas d'explication des points, heure ouverte au clic, sans « Tout effacer » ([[E-047]]).
+- Réglages : pas d'explication des points, heure ouverte au clic, sans « Tout effacer » ([[E-047]]). Ils sont devenus l'onglet « Paramètres » de la page Profil ([[E-081]]).
+- Toucher la colonne du jour sans nuit ouvre aussi la saisie ([[E-078]]).
+- Page Profil, ouverte par l'avatar en haut à droite : onglet « Activité » par défaut (cette semaine contre la semaine dernière, en pdv ou en heures, courbe cumulée), « Paramètres » (fenêtre, compte) ([[E-081]]) ; semaine dernière comptée jusqu'au même jour, siestes comprises (proposition [[E-082]]).
+- Photo de profil facultative : étape « Ton profil » de la première connexion, menu Ajouter/Changer, Supprimer, Annuler en touchant la photo ; affichée partout ([[E-083]]).
+- Classement d'un groupe : l'icône historique en haut à droite choisit la semaine, plus d'onglets ([[E-085]]).
 
 ## Design
 
-- Noir, blanc et or (or réservé aux nuits parfaites) ([[E-031]], [[E-030]]). Refonte ouverte : Ewen garde les textes de l'option A et n'a retenu aucune palette ([[E-032]]).
+- Style « nuit entre amis » inspiré de Discord : ciel étoilé, cartes sombres, boutons pilule, titres en capitales, avatars ronds ; nuits parfaites dorées ([[E-079]], remplace le noir, blanc et or de [[E-031]]). Exception : « X pdv cette semaine » en Museo Sans, casse normale ([[E-084]]). Pastille verte = nuit du jour saisie (proposition [[E-080]]).
+- Graphique de la semaine d'après le Figma 14:750 : barres violettes arrondies, nuits parfaites en dégradé doré, siestes en petits traits sous la colonne ([[E-077]]).
 - Icône cœur « points de vie » à visages, en attente de retour ([[E-033]]).
 
 ## Technique et en ligne
 
 - PWA Vite + React + TypeScript, calculs purs dans src/domain, stockage derrière Repository ([[E-010]]). Prototype porté dans l'app par la PR 1 ([[E-050]]).
 - Jouer en ligne avec ses amis : en ligne depuis la PR 2 ([[E-051]]).
-- Groupes d'amis : section « Amis », une carte par groupe avec mon rang en pdv (« 4/4 »), page plein écran avec le classement et l'invitation ; renommer et supprimer réservés au créateur ([[E-058]], [[E-059]], [[E-060]]). Choix techniques de Claude : fonctions serveur seulement, amitiés converties en groupes ([[E-062]]). Toucher un ami dans le classement ouvre son profil : pseudo, puis « Cette semaine » avec son graphique ([[E-063]]), ses pdv de la semaine, sa moyenne par nuit et le détail de ses nuits en lecture seule ([[E-065]]) ; visible seulement des membres d'un même groupe, avec ses bornes ([[E-064]], choix de Claude gardés par Ewen). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]).
+- Groupes d'amis : section « Amis », une carte par groupe avec mon rang en pdv (« 4/4 »), page plein écran avec le classement et l'invitation ; renommer et supprimer réservés au créateur ([[E-058]], [[E-059]], [[E-060]]). Choix techniques de Claude : fonctions serveur seulement, amitiés converties en groupes ([[E-062]]). Toucher un ami dans le classement ouvre son profil : pseudo, puis « Cette semaine » avec son graphique ([[E-063]]), ses pdv de la semaine, sa moyenne par nuit et le détail de ses nuits en lecture seule ([[E-065]]) ; visible seulement des membres d'un même groupe, avec ses bornes ([[E-064]], choix de Claude gardés par Ewen). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]). Photos de profil dans Supabase Storage, bucket public « avatars », version dans le profil (proposition [[E-086]]).
 
 ## Écarts connus
 
@@ -82,6 +87,7 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 | Profil d'un ami ([[E-063]], [[E-065]]) | non | oui | – | non |
 | Écran d'une nuit Figma 02/12 ([[E-073]] à [[E-076]]) | oui | oui (PR écran-nuit) | – | non |
 | Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |
+| Changements du 05/12 : graphique, style Discord, profil, photo, semaine du groupe ([[E-077]] à [[E-086]]) | oui | oui (PR profil-style-nuit, SQL à relancer) | – | non |
 
 ## Questions ouvertes
 

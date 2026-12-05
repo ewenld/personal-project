@@ -4,6 +4,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { messageOf } from '../data/supabase.ts';
 import { createSupabaseRepository } from '../data/supabaseRepository.ts';
 import { clearPendingInvite, createSocial, pendingInvite, type Profile } from '../data/social.ts';
+import { squarePhoto } from '../data/photo.ts';
 
 export function useAccount(sb: SupabaseClient) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -83,6 +84,27 @@ export function useAccount(sb: SupabaseClient) {
       try {
         await social.rename(name);
         setProfile((p) => (p ? { ...p, name: name.trim() } : p));
+        return null;
+      } catch (e) {
+        return (e as Error).message;
+      }
+    },
+    /** New profile photo from a picked file. Resolves with an error message or null. */
+    async setPhoto(file: File): Promise<string | null> {
+      if (!social) return 'Connecte-toi d’abord.';
+      try {
+        const photo = await social.setPhoto(await squarePhoto(file));
+        setProfile((p) => (p ? { ...p, photo } : p));
+        return null;
+      } catch (e) {
+        return (e as Error).message;
+      }
+    },
+    async removePhoto(): Promise<string | null> {
+      if (!social) return 'Connecte-toi d’abord.';
+      try {
+        await social.removePhoto();
+        setProfile((p) => (p ? { ...p, photo: null } : p));
         return null;
       } catch (e) {
         return (e as Error).message;

@@ -5,6 +5,9 @@ import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../
 import { useFriendWeek } from '../hooks/useFriendWeek.ts';
 import { SleepChart } from './SleepChart.tsx';
 import { NightDoneScreen } from './NightDoneScreen.tsx';
+import { Avatar } from './Avatar.tsx';
+import { WeeksSheet } from './WeeksSheet.tsx';
+import { HistoryIcon } from './icons.tsx';
 
 /** Section « Amis » of the home screen: one card per group (name and your rank), then join or create. */
 export function GroupsSection({ groups, error, onOpen, onNew }: {
@@ -22,6 +25,9 @@ export function GroupsSection({ groups, error, onOpen, onNew }: {
         {groups?.map((g) => (
           <button key={g.id} type="button" className="group-card" onClick={() => onOpen(g)}
             aria-label={`${g.name}, ${g.myRank} sur ${g.members}`}>
+            {g.top.length > 0 && (
+              <span className="av-stack">{g.top.map((m) => <Avatar key={m.userId} name={m.name} photo={m.photo} />)}</span>
+            )}
             <span className="gc-name">{g.name}</span>
             <span className="gc-rank"><b>{g.myRank}</b>/{g.members}</span>
           </button>
@@ -32,14 +38,14 @@ export function GroupsSection({ groups, error, onOpen, onNew }: {
   );
 }
 
-function Page({ label, onBack, children, head }: { label: string; onBack: () => void; children: ReactNode; head?: ReactNode }) {
+export function Page({ label, onBack, children, head, className = '' }: { label: string; onBack: () => void; children: ReactNode; head?: ReactNode; className?: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onBack();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onBack]);
   return (
-    <div className="page" role="dialog" aria-modal="true" aria-label={label}>
+    <div className={`page ${className}`} role="dialog" aria-modal="true" aria-label={label}>
       <header className="page-head">
         <button type="button" className="back" onClick={onBack} aria-label="Retour">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -51,12 +57,17 @@ function Page({ label, onBack, children, head }: { label: string; onBack: () => 
   );
 }
 
-/** Full-screen page of a group: ladder this week / last week, invite, rename and delete for the creator. */
-export function GroupPage({ social, group, monday, today, onBack, onChanged, onDeleted }: {
+/**
+ * Full-screen page of a group: ladder of a week (this week by default, the history icon picks another, Ewen 05/12 21:22),
+ * invite, rename and delete for the creator.
+ */
+export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted }: {
   social: Social;
   group: Group;
   monday: Day;
   today: Day;
+  /** Mondays the history offers, current week first */
+  weeks: Day[];
   onBack: () => void;
   /** the name changed */
   onChanged: () => void;
@@ -71,16 +82,17 @@ export function GroupPage({ social, group, monday, today, onBack, onChanged, onD
   const [confirmDelete, setConfirmDelete] = useState(false);
   /** the member whose profile is open */
   const [friend, setFriend] = useState<LadderRow | null>(null);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setRows(null);
     setError(null);
-    social.ladder(group.id, week).then((r) => alive && setRows(r), (e: Error) => alive && setError(e.message));
+    social.ladder(group.id, week, today).then((r) => alive && setRows(r), (e: Error) => alive && setError(e.message));
     return () => {
       alive = false;
     };
-  }, [social, group.id, week]);
+  }, [social, group.id, week, today]);
 
   const invite = async () => {
     const url = inviteLink(group.code);
@@ -126,7 +138,10 @@ export function GroupPage({ social, group, monday, today, onBack, onChanged, onD
 
   const n = rows?.length ?? group.members;
   return (
-    <Page label={group.name} onBack={onBack} head={<span className="note">Groupe</span>}>
+    <Page label={group.name} onBack={picking ? () => setPicking(false) : onBack} head={<>
+      <span className="note">Groupe</span>
+      <button type="button" className="hist page-hist" onClick={() => setPicking(true)} aria-label="Choisir la semaine"><HistoryIcon /></button>
+    </>}>
       {renaming ? (
         <form className="inline" onSubmit={rename} noValidate>
           <input className="text-input" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} aria-label="Nom du groupe" autoFocus />
@@ -140,11 +155,11 @@ export function GroupPage({ social, group, monday, today, onBack, onChanged, onD
         {group.isCreator && !renaming && <> · <button type="button" className="link" onClick={() => setRenaming(true)}>Renommer</button></>}
       </p>
       {error && <p className="err">{error}</p>}
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={week === monday} onClick={() => setWeek(monday)}>Cette semaine</button>
-        <button role="tab" aria-selected={week === monday - 7} onClick={() => setWeek(monday - 7)}>Semaine dernière</button>
-      </div>
-      <p className="note">Semaine du {weekRange(week)} · pdv des nuits et des siestes</p>
+      <p className="week-pick">
+        <b>{week === monday ? 'Cette semaine' : `Semaine du ${weekRange(week)}`}</b>
+        <span className="note">{week === monday ? `${weekRange(week)} · ` : ''}pdv des nuits et des siestes</span>
+        {week !== monday && <button type="button" className="link" onClick={() => setWeek(monday)}>Revenir à cette semaine</button>}
+      </p>
       {!rows && !error && <p className="note">Chargement…</p>}
       {rows && (
         <ol className="ladder">
@@ -152,10 +167,10 @@ export function GroupPage({ social, group, monday, today, onBack, onChanged, onD
             <li key={r.userId} className={[r.isMe ? 'me' : '', rankOf(rows, i) === 1 ? 'first' : ''].join(' ')}>
               <span className="rank">{rankOf(rows, i)}</span>
               {r.isMe ? (
-                <span className="who">{r.name}<span className="note"> (toi)</span></span>
+                <span className="who"><Avatar name={r.name} photo={r.photo} dot={r.nightToday} /><span className="who-name">{r.name}<span className="note"> (toi)</span></span></span>
               ) : (
                 <button type="button" className="who who-link" onClick={() => setFriend(r)} aria-label={`Voir le profil de ${r.name}`}>
-                  {r.name}
+                  <Avatar name={r.name} photo={r.photo} dot={r.nightToday} /><span className="who-name">{r.name}</span>
                 </button>
               )}
               <span className="pts">{r.pts} pdv</span>
@@ -177,6 +192,11 @@ export function GroupPage({ social, group, monday, today, onBack, onChanged, onD
       ) : (
         <button type="button" className="link danger-link" onClick={() => setConfirmDelete(true)}>Supprimer le groupe</button>
       ))}
+      {picking && (
+        <WeeksSheet title="Classement de quelle semaine ?" weeks={weeks.includes(monday - 7) ? weeks : [monday, monday - 7]}
+          current={monday} shown={week} above onClose={() => setPicking(false)}
+          onPick={(w) => { setWeek(w); setPicking(false); }} />
+      )}
     </Page>
   );
 }
@@ -197,7 +217,10 @@ export function FriendPage({ social, friend, monday, today, onBack }: {
   return (
     // Escape closes the night detail first, then the profile.
     <Page label={`Profil de ${name}`} onBack={detail ? () => setDetailDay(null) : onBack} head={<span className="note">Profil</span>}>
-      <h1>{name}</h1>
+      <div className="friend-head">
+        <Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} />
+        <h1>{name}</h1>
+      </div>
       <section className="friend-week" aria-labelledby="fwTitle">
         <h2 id="fwTitle">Cette semaine</h2>
         <p className="note">Semaine du {weekRange(monday)}</p>

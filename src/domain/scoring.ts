@@ -182,10 +182,7 @@ export function nightTip(r: NightResult, bounds: Bounds): string {
     return `Dors au moins ${fmtDur(need)} dans les bornes demain et gagne 25 % de pdv en plus.`;
   }
   if (r.isFirst) return 'Première nuit : la régularité se calcule à partir de demain.';
-  if (!r.perfect) {
-    const w = windowOf(bounds);
-    return `Dors de ${fmtClock(w.ws)} à ${fmtClock(w.we)} demain pour une nuit parfaite : +${RULES.perfectBonus} pdv.`;
-  }
+  // No « Dors de 22h à 8h demain pour une nuit parfaite » advice any more (Ewen, 06/12 22:20).
   return '';
 }
 

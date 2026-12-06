@@ -64,7 +64,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 ## Design
 
-- Style « nuit entre amis » inspiré de Discord : ciel étoilé, cartes sombres, boutons pilule, titres en capitales, avatars ronds ; nuits parfaites dorées ([[E-079]], remplace le noir, blanc et or de [[E-031]]). Exceptions : « X pdv cette semaine » en Museo Sans 700, casse normale, et « Semaine du … » en Museo Sans ([[E-084]], [[E-090]]). Pastille verte = nuit du jour saisie (proposition [[E-080]]).
+- Style « nuit entre amis » inspiré de Discord : ciel étoilé, cartes sombres, boutons pilule, avatars ronds ; nuits parfaites dorées ([[E-079]], remplace le noir, blanc et or de [[E-031]]). Textes en Museo Sans, casse normale ; seul le gros chiffre de pdv du récap de la semaine et de l'écran « pdv récoltés » garde l'Archivo large en capitales ([[E-100]], après [[E-084]] et [[E-090]]). « X pdv cette semaine » en Museo Sans 700. Pastille verte = nuit du jour saisie (proposition [[E-080]]).
 - Graphique de la semaine d'après le Figma 14:750 : barres violettes arrondies, nuits parfaites en dégradé doré, siestes en petits traits sous la colonne ([[E-077]]).
 - Icône cœur « points de vie » à visages, en attente de retour ([[E-033]]).
 

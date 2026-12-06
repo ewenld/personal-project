@@ -15,14 +15,14 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 | Heure dormie dans les bornes | +10 pdv | [[E-003]] |
 | Heure dormie hors bornes | +5 pdv | [[E-003]] |
 | Heure de sieste (2 par jour au plus) | +10 pdv | [[E-041]] |
-| Régularité avec la veille > 80 % | +20 pdv | [[E-005]] |
-| Nuit parfaite : régularité 100 % et toute la fenêtre dormie, dépasser est permis | +50 pdv | [[E-021]] |
+| Régularité avec la veille ≥ 80 % | +10 pdv | [[E-096]] (remplace [[E-005]]) |
+| Nuit parfaite : toute la fenêtre dormie (coucher au plus tard à la borne du soir, lever au plus tôt à celle du matin), dépasser est permis, sans condition de régularité, dès la première nuit | +50 pdv | [[E-095]] (remplace [[E-021]]) |
 | Retour dans les rails : nuit ≥ 80 % de la fenêtre après une nuit ratée | × 1,25 sur le total, bonus compris | [[E-006]], [[E-013]], [[E-069]] |
 | Semaine parfaite : 7 nuits à 100 % de la fenêtre, sans condition de régularité | × 2 sur la nuit dimanche → lundi et les siestes du lundi, cumulable avec × 1,25 | [[E-039]], [[E-057]] |
 
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
-- Les bonus +50 et +20 se cumulent ([[E-013]]).
+- Les bonus +50 et +10 se cumulent ([[E-013]], [[E-096]]).
 - On ne saisit que la nuit du jour, une fois, sans correction ([[E-014]]). Heures arrondies à 10 min ([[E-017]]).
 - Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).
 
@@ -79,6 +79,7 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 
 | Décision | Prototype | App (main) | PR 5 | PRD |
 | --- | --- | --- | --- | --- |
+| Nuit parfaite sans régularité, régularité à +10 dès 80 % ([[E-095]], [[E-096]]) | oui | non (PR nuit-parfaite, SQL à relancer) | – | non |
 | Nuit ratée sans régularité ([[E-048]]) | oui | non | oui (`scoring.ts` et `schema.sql`) | non |
 | Boost sur la nuit dimanche → lundi ([[E-057]]) | oui | non | oui (`scoring.ts` et `schema.sql`) | non |
 | Récap le dimanche à 20 h ([[E-055]]) | oui | non | oui | non |

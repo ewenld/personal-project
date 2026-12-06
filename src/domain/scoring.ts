@@ -9,9 +9,9 @@ export const RULES = {
   perHourIn: 10,
   /** pdv per hour slept outside the window */
   perHourOut: 5,
-  /** regularity with yesterday above this earns the bonus */
+  /** regularity with yesterday of at least this earns the bonus (Ewen, 06/12) */
   similarityThreshold: 0.8,
-  similarityBonus: 20,
+  similarityBonus: 10,
   perfectBonus: 50,
   /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
@@ -97,12 +97,14 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
       prevMissing = true;
     }
   }
-  const perfect = !isFirst && sim === 1 && inWin >= win.len;
+  // Perfect night: the whole window slept (in bed by the evening bound, up after the morning one).
+  // No regularity needed, so the first night can be perfect too (Ewen, 06/12).
+  const perfect = inWin >= win.len;
   // Off-track night: less than 70 % of the window slept (regularity no longer counts).
   const ratee = ratio < RULES.offTrackThreshold;
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
-  const simBonus = sim !== null && sim > RULES.similarityThreshold ? RULES.similarityBonus : 0;
+  const simBonus = sim !== null && sim >= RULES.similarityThreshold ? RULES.similarityBonus : 0;
   const perfectBonus = perfect ? RULES.perfectBonus : 0;
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const buff = prevRatee && ratio >= RULES.comebackThreshold;
@@ -179,8 +181,11 @@ export function nightTip(r: NightResult, bounds: Bounds): string {
     const need = Math.ceil((windowOf(bounds).len * RULES.comebackThreshold) / 10) * 10;
     return `Dors au moins ${fmtDur(need)} dans les bornes demain et gagne 25 % de pdv en plus.`;
   }
-  if (!r.isFirst && !r.perfect && r.inWin >= r.winLen) return `Garde ces horaires demain, pour une nuit parfaite : +${RULES.perfectBonus} pdv.`;
   if (r.isFirst) return 'Première nuit : la régularité se calcule à partir de demain.';
+  if (!r.perfect) {
+    const w = windowOf(bounds);
+    return `Dors de ${fmtClock(w.ws)} à ${fmtClock(w.we)} demain pour une nuit parfaite : +${RULES.perfectBonus} pdv.`;
+  }
   return '';
 }
 

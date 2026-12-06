@@ -44,8 +44,8 @@ All in `src/domain/scoring.ts` (`RULES`):
 | --- | --- |
 | Each hour slept inside the window | 10 |
 | Each hour slept outside the window | 5 |
-| Regularity with yesterday above 80 % | +20 |
-| Perfect night (100 % regularity, whole window slept) | +50 |
+| Regularity with yesterday of at least 80 % | +10 |
+| Perfect night (whole window slept: in bed by the evening bound, up after the morning one; no regularity needed, the first night too) | +50 |
 | Back on track after an off-track night (< 70 % of the window slept, or not saved; regularity does not count) | × 1.25 on the total |
 | Perfect week (7 nights with the whole window slept) | × 2 on the Sunday→Monday night (saved Monday morning) and the Monday naps |
 | Each hour of nap (2 naps a day at most) | 10 |

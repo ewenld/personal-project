@@ -64,7 +64,7 @@ describe('friend groups (SQL)', () => {
     const ewen = await newUser('Ewen');
     const lea = await newUser('Léa');
     const tom = await newUser('Tom');
-    await night(ewen, MON, '22:00', '08:00'); // 100 pdv
+    await night(ewen, MON, '22:00', '08:00'); // 150 pdv (perfect from the first night)
     await night(lea, MON, '22:00', '07:00'); // 90 pdv
     await night(lea, MON + 7, '22:00', '07:00'); // next week, not counted
 
@@ -76,10 +76,10 @@ describe('friend groups (SQL)', () => {
     expect((await db.query('select * from public.join_group($1)', [code])).rows).toEqual([{ id: g, name: 'Les lève-tôt' }]);
     await db.query('select * from public.join_group($1)', [code]); // twice is fine
 
-    // Green dot: the night of the day asked for is saved (Léa has none on MON + 1). Ewen's 2nd night is perfect: 100 + 50 + 20.
+    // Green dot: the night of the day asked for is saved (Léa has none on MON + 1). Ewen's 2nd night is perfect: 100 + 50 + 10.
     await night(ewen, MON + 1, '22:00', '08:00');
     expect((await db.query('select name, pts, is_me, night_today from public.group_ladder($1, $2, $3)', [g, MON, MON + 1])).rows).toEqual([
-      { name: 'Ewen', pts: 270, is_me: false, night_today: true },
+      { name: 'Ewen', pts: 310, is_me: false, night_today: true },
       { name: 'Léa', pts: 90, is_me: true, night_today: false },
     ]);
     expect((await db.query('select name, is_creator, creator_name, members, my_rank, top from public.my_groups($1)', [MON])).rows)
@@ -147,7 +147,7 @@ describe('friend groups (SQL)', () => {
     expect(week.bounds).toEqual({ start: 1320, end: 480 });
     expect(Object.keys(week.nights).map(Number)).toEqual([MON, MON + 1]);
     expect(week.nights[MON]).toMatchObject({ bed: 1320, wake: 1920, bounds: { start: 1320, end: 480 } });
-    expect(week.nights[MON].res.pts).toBe(100);
+    expect(week.nights[MON].res.pts).toBe(150);
     expect(week.naps[MON + 1]).toHaveLength(1);
     expect(week.naps[MON + 1][0]).toMatchObject({ start: 840, end: 870 });
     // Stats under the friend's chart, seen on Sunday morning before their night: average over Monday to Saturday.

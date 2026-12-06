@@ -59,7 +59,7 @@ describe('nights', () => {
   it('keeps the points of saved nights when the bounds change', () => {
     let s = withNights([['22:00', '08:00']]);
     s = setBounds(s, { start: 23 * 60, end: 7 * 60 }).state!;
-    expect(res(s, MON).pts).toBe(100);
+    expect(res(s, MON).pts).toBe(150);
   });
 });
 
@@ -88,18 +88,23 @@ describe('night points', () => {
     expect(res(withNights([['21:00', '07:00']]), MON).pts).toBe(95);
   });
 
-  it('does not compute regularity for the first night', () => {
+  it('does not compute regularity for the first night, which can still be perfect', () => {
     const r = res(withNights([['22:00', '08:00']]), MON);
-    expect([r.isFirst, r.sim, r.perfect]).toEqual([true, null, false]);
+    expect([r.isFirst, r.sim, r.simBonus, r.perfect, r.pts]).toEqual([true, null, 0, true, 150]);
   });
 
-  it('adds 20 pdv when regularity is above 80 %', () => {
-    expect(res(withNights([['22:00', '07:00'], ['22:10', '07:00']]), MON + 1).pts).toBe(108);
+  it('adds 10 pdv when regularity is at least 80 %', () => {
+    expect(res(withNights([['22:00', '07:00'], ['22:10', '07:00']]), MON + 1).pts).toBe(98);
+    // 1 h of gap on each side: exactly 80 %, the bonus is earned
+    const r = res(withNights([['22:00', '07:00'], ['23:00', '08:00']]), MON + 1);
+    expect([r.sim, r.simBonus, r.perfect, r.pts]).toEqual([0.8, 10, false, 100]);
+    // below 80 %: no bonus
+    expect(res(withNights([['22:00', '07:00'], ['23:30', '08:00']]), MON + 1).simBonus).toBe(0);
   });
 
   it('adds 50 more for a perfect night (bonuses add up)', () => {
     const r = res(withNights([['22:00', '08:00'], ['22:00', '08:00']]), MON + 1);
-    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 20, 50, 170]);
+    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 10, 50, 160]);
   });
 
   it('allows 30 minutes of gap and sleeping past the bounds for a perfect night', () => {
@@ -134,7 +139,7 @@ describe('night points', () => {
 
   it('treats a night not saved as off track: 0 % regularity, then × 1.25', () => {
     const r = res(withNights([['22:00', '08:00'], null, ['22:00', '08:00']]), MON + 2);
-    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 0, false, true, 125]);
+    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 0, false, true, 188]);
   });
 });
 
@@ -148,7 +153,7 @@ describe('perfect week boost', () => {
   it('doubles the Sunday→Monday night only (saved on Monday morning)', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']]);
     expect([res(s, MON + 6).boost, res(s, MON + 7).boost, res(s, MON + 8).boost]).toEqual([false, true, false]);
-    expect(res(s, MON + 7).pts).toBe(340);
+    expect(res(s, MON + 7).pts).toBe(320);
   });
 
   it('stacks with the × 1.25 comeback', () => {
@@ -158,7 +163,7 @@ describe('perfect week boost', () => {
     const sunday = week.nights[MON + 6];
     const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true } } } };
     const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
-    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 425]);
+    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 400]);
   });
 
   it('shows the « x2 boost » badge from Sunday 20:00 of a perfect week, then all Monday', () => {
@@ -193,7 +198,7 @@ describe('naps', () => {
     let s = withNights([['22:00', '08:00']]);
     s = addNap(s, MON, '14:00', '15:00').state!;
     s = withNights([null, ['22:00', '08:00']], MON, s);
-    expect(res(s, MON + 1).pts).toBe(170);
+    expect(res(s, MON + 1).pts).toBe(160);
   });
 });
 
@@ -202,14 +207,14 @@ describe('week stats', () => {
     const s = withNights([['22:00', '08:00'], null, ['22:00', '07:00']]);
     // seen on Thursday before saving: Monday, Tuesday, Wednesday count
     const st = weekStats(MON, MON + 3, s.nights, s.naps);
-    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([3, '6h20', 100 + 113]);
+    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([3, '6h20', 150 + 113]);
   });
 
   it('counts today once its night is saved, and adds naps to the points', () => {
     let s = withNights([['22:00', '08:00']]);
     s = addNap(s, MON, '14:00', '14:30').state!;
     const st = weekStats(MON, MON, s.nights, s.naps);
-    expect([st.count, st.avg, st.napMin, st.pts]).toEqual([1, 600, 30, 105]);
+    expect([st.count, st.avg, st.napMin, st.pts]).toEqual([1, 600, 30, 155]);
   });
 });
 
@@ -246,7 +251,7 @@ describe('recap and history', () => {
     const wake = new Date(2026, 10, 17, 8, 0).getTime();
     const bed = new Date(2026, 10, 16, 22, 0).getTime();
     const s = migrateV1({ bounds, nights: [{ bed, wake }], simDays: 0 }, MON + 1);
-    expect([s.nights[MON + 1].bed, s.nights[MON + 1].wake, s.nights[MON + 1].res.pts]).toEqual([1320, 1920, 100]);
+    expect([s.nights[MON + 1].bed, s.nights[MON + 1].wake, s.nights[MON + 1].res.pts]).toEqual([1320, 1920, 150]);
   });
 });
 
@@ -256,9 +261,11 @@ describe('nightTip and the saved-night pill', () => {
     const r = res(withNights([['01:30', '06:00']]), MON);
     expect(nightTip(r, B)).toBe('Dors au moins 8h dans les bornes demain et gagne 25 % de pdv en plus.');
   });
-  it('points to the perfect night when the whole window was slept', () => {
-    const r = res(withNights([['22:00', '08:00'], ['21:00', '08:00']]), MON + 1);
-    expect(nightTip(r, B)).toBe('Garde ces horaires demain, pour une nuit parfaite : +50 pdv.');
+  it('points to the perfect night when part of the window was missed', () => {
+    const r = res(withNights([['22:00', '08:00'], ['22:30', '07:00']]), MON + 1);
+    expect(nightTip(r, B)).toBe('Dors de 22h à 8h demain pour une nuit parfaite : +50 pdv.');
+    const p = res(withNights([['22:00', '08:00'], ['21:00', '08:00']]), MON + 1);
+    expect([p.perfect, nightTip(p, B)]).toEqual([true, '']);
   });
   it('writes the times like Ewen asked (« entre 00h30 et 6h »)', () => {
     expect([fmtClock(30), fmtClock(360), fmtClock(1410), fmtClock(1440 + 540)]).toEqual(['00h30', '6h', '23h30', '9h']);

@@ -119,6 +119,13 @@
       "date": "2026-12-06",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
       "resume": "Notification 20 min avant le début de la fenêtre de sommeil (Web Push, fonction Edge Supabase)."
+    },
+    {
+      "id": "S-nuit-parfaite",
+      "titre": "Simplifier la nuit parfaite",
+      "date": "2026-12-06",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSZd6kWu4u6Rmja6QZMLADA",
+      "resume": "Nuit parfaite sans régularité, bonus de régularité à +10 pdv dès 80 %."
     }
   ],
   "entrees": [
@@ -210,7 +217,7 @@
       "id": "E-005",
       "titre": "+20 pdv si la régularité avec la veille dépasse 80 %",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-21T13:04+01:00",
       "sujet": "regularite",
       "auteur": "Ewen",
@@ -226,7 +233,9 @@
       ],
       "citation": "",
       "texte": "Le calcul de la régularité a changé depuis (voir [[E-024]]), le seuil de 80 % reste.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-096"
+      ]
     },
     {
       "id": "E-006",
@@ -561,7 +570,7 @@
       "id": "E-021",
       "titre": "Nuit parfaite : toute la fenêtre dormie, dépasser les bornes est permis",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-21T13:39+01:00",
       "sujet": "nuit-parfaite",
       "auteur": "Ewen",
@@ -579,7 +588,9 @@
       ],
       "citation": "Non \"au moins 100% entre les deux bornes\", ok si ça dépasse",
       "texte": "+50 pdv si la régularité est à 100 % ([[E-024]]) et 100 % de la fenêtre est dormie. Les heures hors bornes rapportent quand même +5 pdv/h. Avec les bornes par défaut, une nuit parfaite demande 10 h ; pour viser 9 h, régler une fenêtre de 9 h.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-095"
+      ]
     },
     {
       "id": "E-022",
@@ -2139,6 +2150,54 @@
       ],
       "citation": "",
       "texte": "- Notifications Web Push (PWA). Sur iPhone, elles ne marchent que dans l'app ouverte depuis l'écran d'accueil (iOS 16.4 ou plus) ; dans Safari, le réglage le dit.\n- Interrupteur « Rappel du coucher » dans Profil › Paramètres, par téléphone. Une proposition « Activer / Plus tard » s'affiche une fois sur l'accueil, là où ça peut marcher.\n- Côté serveur : pg_cron appelle chaque minute la fonction Edge « rappel-coucher », qui envoie au plus un rappel par soir et par téléphone, dans le fuseau horaire du téléphone, jusqu'à 15 min de retard. Le rappel suit la fenêtre actuelle (pas celle du jour où il a été activé).\n- Texte : « Bientôt l'heure de dormir » / « Ton coucher est prévu à 22h, dans 20 min. Pose ton téléphone et prépare-toi. »\n- Clés VAPID créées par la fonction Edge au premier passage et gardées dans la base : rien à copier à la main.\n- Le rappel part aussi les soirs où la nuit précédente n'a pas été saisie, sans condition.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-095",
+      "titre": "Nuit parfaite = toute la fenêtre dormie, sans condition de régularité",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T10:24+01:00",
+      "sujet": "nuit-parfaite",
+      "auteur": "Ewen",
+      "source": "S-nuit-parfaite",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJSZd6kWu4u6Rmja6QZMLADA",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSZd6kWu4u6Rmja6QZMLADA",
+      "remplace": [
+        "E-021"
+      ],
+      "precise": [],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Déjà change les conditions pour une nuit parfaite.\nLe fait de dormir pile poile sur les deux borne ou plus suffit. Pas besoin de régularité.\nLa régularité c'est juste un bonus. Qui est de +10 si la nuit ressemble à 80% à la précédente",
+      "texte": "+50 pdv dès que le coucher est au plus tard à la borne du soir et le lever au plus tôt à la borne du matin (dépasser est permis, les heures hors bornes rapportent +5 pdv/h). La régularité avec la veille ne compte plus : la première nuit peut donc être parfaite (lecture de Claude, la phrase ne cite plus de condition). Points déjà enregistrés pas recalculés ([[E-016]]).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-096",
+      "titre": "Régularité : bonus de +10 pdv si la nuit ressemble à 80 % ou plus à la veille",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T10:24+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-nuit-parfaite",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJSZd6kWu4u6Rmja6QZMLADA",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSZd6kWu4u6Rmja6QZMLADA",
+      "remplace": [
+        "E-005"
+      ],
+      "precise": [
+        "E-024"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Déjà change les conditions pour une nuit parfaite.\nLe fait de dormir pile poile sur les deux borne ou plus suffit. Pas besoin de régularité.\nLa régularité c'est juste un bonus. Qui est de +10 si la nuit ressemble à 80% à la précédente",
+      "texte": "+10 pdv (au lieu de +20) quand la régularité ([[E-024]], calcul inchangé) est d'au moins 80 % ; avant, il fallait plus de 80 %. « À 80 % » est lu comme « 80 % ou plus » (lecture de Claude). Toujours cumulable avec le +50 de la nuit parfaite ([[E-013]]).",
       "remplace_par": []
     }
   ]

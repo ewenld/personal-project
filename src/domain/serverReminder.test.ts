@@ -18,8 +18,13 @@ describe('bedtime reminder (SQL)', () => {
     await db.query('select public.save_push($1, $2, $3, $4)', [endpoint, 'p', 'a', tz]);
     await as(null);
   };
+  const dueAll = async (now: string) =>
+    (await db.query<{ endpoint: string; kind: string; bed: number; wake: number }>(
+      'select endpoint, kind, bed, wake from public.rappels_a_envoyer($1::timestamptz) order by kind, endpoint', [now])).rows;
+  /** evening reminders only, as { endpoint, bed } */
   const due = async (now: string) =>
-    (await db.query<{ endpoint: string; bed: number }>('select endpoint, bed from public.rappels_a_envoyer($1::timestamptz) order by endpoint', [now])).rows;
+    (await dueAll(now)).filter((r) => r.kind === 'soir').map(({ endpoint, bed }) => ({ endpoint, bed }));
+  const dayOf = (iso: string) => Math.round(Date.parse(iso) / 86400000);
 
   beforeAll(async () => {
     db = new PGlite();
@@ -74,6 +79,30 @@ describe('bedtime reminder (SQL)', () => {
     await db.query('select public.drop_push($1)', ['https://push.example/a']);
     await as(null);
     expect((await db.query('select 1 from public.push_subscriptions where endpoint = $1', ['https://push.example/a'])).rows).toHaveLength(0);
+  });
+
+  it('asks « Bien dormi ? » at the end of the window, unless the night is saved', async () => {
+    const u = await newUser(22 * 60); // window 22:00 → 08:00 (default end)
+    await subscribe(u, 'https://push.example/morning', 'Europe/Paris');
+    // 10 December: 07:59 in Paris = 06:59 UTC.
+    expect((await dueAll('2026-12-10T06:59:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]);
+    expect((await dueAll('2026-12-10T07:00:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning')))
+      .toEqual([{ endpoint: 'https://push.example/morning', kind: 'matin', bed: 1320, wake: 480 }]);
+    expect((await dueAll('2026-12-10T07:05:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]); // once a morning
+    // 11 December: the night is already saved → nothing.
+    await db.query('select app_private.add_night($1, $2, $3, $4)', [u, dayOf('2026-12-11'), '22:00', '07:50']);
+    expect((await dueAll('2026-12-11T07:02:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]);
+  });
+
+  it('lets each phone keep only the evening or only the morning', async () => {
+    const u = await newUser(22 * 60);
+    await as(u);
+    await db.query('select public.save_push($1, $2, $3, $4, $5, $6)', ['https://push.example/choice', 'p', 'a', 'UTC', false, true]);
+    // saved again without choices (new time zone…): the choices stay
+    await db.query('select public.save_push($1, $2, $3, $4)', ['https://push.example/choice', 'p', 'a', 'UTC']);
+    await as(null);
+    expect((await dueAll('2026-12-12T21:41:00Z')).filter((r) => r.endpoint.endsWith('choice'))).toEqual([]);
+    expect((await dueAll('2026-12-13T08:01:00Z')).filter((r) => r.endpoint.endsWith('choice')).map((r) => r.kind)).toEqual(['matin']);
   });
 
   it('keeps the first VAPID keys', async () => {

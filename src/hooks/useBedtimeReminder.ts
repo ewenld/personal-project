@@ -1,14 +1,33 @@
-// The bedtime reminder switch of this phone (Profil › Paramètres, and the offer on the home screen).
+// The reminder switches of this phone (Profil › Paramètres, and the offer on the home screen):
+// the evening one, 20 min before bedtime, and the morning « Bien dormi ? ».
 import { useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { currentSubscription, disableReminder, enableReminder, permission, pushSupported, refreshReminder } from '../data/push.ts';
+import {
+  currentSubscription, disableReminder, enableReminder, permission, pushSupported, refreshReminder, type ReminderPrefs,
+} from '../data/push.ts';
 import { detectPlatform } from './useInstallPrompt.ts';
 import { reminderStatus, type ReminderStatus } from '../domain/reminder.ts';
 
 const OFFER_KEY = 'sommeil-9h/reminder-offer-seen';
+const PREFS_KEY = 'sommeil-9h/reminders';
+const BOTH: ReminderPrefs = { evening: true, morning: true };
+
+function readPrefs(): ReminderPrefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<ReminderPrefs> | null;
+    return p ? { evening: p.evening !== false, morning: p.morning !== false } : BOTH;
+  } catch {
+    return BOTH;
+  }
+}
+
+function writePrefs(p: ReminderPrefs) {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* ignore */ }
+}
 
 export function useBedtimeReminder(sb: SupabaseClient | null) {
   const [status, setStatus] = useState<ReminderStatus | null>(null);
+  const [prefs, setPrefs] = useState(readPrefs);
   const [busy, setBusy] = useState(false);
   const [offerSeen, setOfferSeen] = useState(() => {
     try { return localStorage.getItem(OFFER_KEY) === '1'; } catch { return true; }
@@ -22,7 +41,7 @@ export function useBedtimeReminder(sb: SupabaseClient | null) {
 
   useEffect(() => {
     void read();
-    if (sb) void refreshReminder(sb);
+    if (sb) void refreshReminder(sb, readPrefs());
   }, [read, sb]);
 
   const dismissOffer = useCallback(() => {
@@ -30,22 +49,31 @@ export function useBedtimeReminder(sb: SupabaseClient | null) {
     setOfferSeen(true);
   }, []);
 
-  /** Turns the reminder on or off. Resolves with an error message or null. */
-  const toggle = useCallback(async (on: boolean): Promise<string | null> => {
+  /** Saves the choices of this phone: subscribes if one is on, unsubscribes if both are off. Resolves with an error message or null. */
+  const apply = useCallback(async (next: ReminderPrefs): Promise<string | null> => {
     if (!sb) return 'Connecte-toi d’abord.';
     setBusy(true);
-    const err = on ? await enableReminder(sb) : await disableReminder(sb);
+    const err = next.evening || next.morning ? await enableReminder(sb, next) : await disableReminder(sb);
     setBusy(false);
     dismissOffer();
+    if (!err) { writePrefs(next); setPrefs(next); }
     await read();
     return err;
   }, [sb, read, dismissOffer]);
 
+  const on = status === 'on';
   return {
     /** null while reading */
     status,
     busy,
-    toggle,
+    /** what each switch shows */
+    evening: on && prefs.evening,
+    morning: on && prefs.morning,
+    /** One switch. From « off », turning one on leaves the other off. */
+    set: (kind: keyof ReminderPrefs, value: boolean) =>
+      apply(on ? { ...prefs, [kind]: value } : { evening: false, morning: false, [kind]: value }),
+    /** The offer on the home screen: both on. */
+    enableBoth: () => apply(BOTH),
     /** the one-time offer on the home screen: online, on a phone where it can work, not on yet */
     showOffer: !!sb && !offerSeen && status === 'off',
     dismissOffer,

@@ -8,7 +8,7 @@ import { BoundsFields, useBoundsDraft } from './BoundsFields.tsx';
 import { PhotoMenu } from './PhotoMenu.tsx';
 import { Page } from './Groups.tsx';
 import type { BedtimeReminder } from '../hooks/useBedtimeReminder.ts';
-import { reminderText } from '../domain/reminder.ts';
+import { morningText, reminderText } from '../domain/reminder.ts';
 
 export interface ProfileAccount {
   email: string;
@@ -169,20 +169,23 @@ function Settings({ bounds, hasDemo, onSaveBounds, onClearDemo, account, reminde
   );
 }
 
-/** « Rappel du coucher » (Ewen, 06/12): a notification 20 min before the start of the window, on this phone. */
+/** « Rappels » (Ewen, 06/12): 20 min before the start of the window, and « Bien dormi ? » at its end, on this phone. */
 function ReminderBlock({ reminder, bounds }: { reminder: BedtimeReminder; bounds: Bounds }) {
   const [msg, setMsg] = useState<string | null>(null);
-  const { status, busy, toggle } = reminder;
-  const at = reminderText(bounds);
-  const on = status === 'on';
+  const { status, busy } = reminder;
   const can = status === 'on' || status === 'off';
   return (
     <section className="account reminder">
-      <h3>Rappel du coucher</h3>
+      <h3>Rappels</h3>
       <label className="switch-row">
-        <span>Une notification à {at}, 20 min avant ton coucher</span>
-        <input type="checkbox" role="switch" className="switch" checked={on} disabled={!can || busy}
-          onChange={async (e) => setMsg(await toggle(e.target.checked))} />
+        <span>Le soir à {reminderText(bounds)}, 20 min avant ton coucher</span>
+        <input type="checkbox" role="switch" className="switch" checked={reminder.evening} disabled={!can || busy}
+          onChange={async (e) => setMsg(await reminder.set('evening', e.target.checked))} />
+      </label>
+      <label className="switch-row">
+        <span>Le matin à {morningText(bounds)}, « Bien dormi ? » si ta nuit n’est pas encore notée</span>
+        <input type="checkbox" role="switch" className="switch" checked={reminder.morning} disabled={!can || busy}
+          onChange={async (e) => setMsg(await reminder.set('morning', e.target.checked))} />
       </label>
       {status === 'install-first' && (
         <p className="note">Sur iPhone, les notifications marchent seulement dans l’app : ouvre Slip depuis ton écran d’accueil (iOS 16.4 ou plus).</p>
@@ -191,7 +194,7 @@ function ReminderBlock({ reminder, bounds }: { reminder: BedtimeReminder; bounds
         <p className="note">Tu as refusé les notifications de Slip. Pour les autoriser, va dans les réglages du téléphone › Notifications › Slip.</p>
       )}
       {status === 'unsupported' && <p className="note">Ce navigateur ne peut pas recevoir de notifications.</p>}
-      {can && <p className="note">Seulement sur ce téléphone. Il suit ta fenêtre de sommeil si tu la changes.</p>}
+      {can && <p className="note">Seulement sur ce téléphone. Les heures suivent ta fenêtre de sommeil si tu la changes.</p>}
       {msg && <p className="note" role="status">{msg}</p>}
     </section>
   );

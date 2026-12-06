@@ -1,10 +1,11 @@
-// Bedtime reminder (Ewen, 06/12): a notification 20 min before the start of the sleep window.
+// Reminders (Ewen, 06/12): a notification 20 min before the start of the sleep window, and « Bien dormi ? »
+// at its end when the night isn't saved yet.
 // Pure, no browser access. The server side is in supabase/schema.sql (« Rappel du coucher »).
 import type { Bounds } from './types.ts';
 import type { InstallPlatform } from './install.ts';
 import { fmtBorne } from './time.ts';
 
-/** Minutes before bedtime (bounds.start). Same value in supabase/schema.sql (minutes_since_reminder). */
+/** Minutes before bedtime (bounds.start). Same value in supabase/schema.sql (rappels_a_envoyer). */
 export const REMIND_BEFORE = 20;
 
 /** Time of the reminder, in minutes since midnight: 22:00 → 21:40, 00:10 → 23:50. */
@@ -13,6 +14,9 @@ export function reminderMinute(bounds: Bounds): number {
 }
 
 export const reminderText = (bounds: Bounds) => fmtBorne(reminderMinute(bounds));
+
+/** Time of the morning « Bien dormi ? »: the end of the window. Same in supabase/schema.sql (rappels_a_envoyer). */
+export const morningText = (bounds: Bounds) => fmtBorne(bounds.end);
 
 /**
  * What the reminder switch can do on this phone:

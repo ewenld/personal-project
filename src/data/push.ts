@@ -1,6 +1,12 @@
-// Web Push subscription of this phone, saved in Supabase (supabase/schema.sql, « Rappel du coucher »).
+// Web Push subscription of this phone, saved in Supabase (supabase/schema.sql, « Rappels »).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { messageOf } from './supabase.ts';
+
+/** Which reminders this phone wants: the evening one (20 min before bedtime), the morning one (« Bien dormi ? »). */
+export interface ReminderPrefs {
+  evening: boolean;
+  morning: boolean;
+}
 
 export const pushSupported = (): boolean =>
   typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -28,8 +34,8 @@ function keyBytes(b64url: string): ArrayBuffer {
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
 
-/** Asks for the permission, subscribes this phone and saves it. Resolves with an error message or null. */
-export async function enableReminder(sb: SupabaseClient): Promise<string | null> {
+/** Asks for the permission, subscribes this phone and saves it with its choices. Resolves with an error message or null. */
+export async function enableReminder(sb: SupabaseClient, prefs: ReminderPrefs): Promise<string | null> {
   try {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') return 'Notifications refusées. Autorise-les pour Slip dans les réglages du téléphone.';
@@ -49,6 +55,7 @@ export async function enableReminder(sb: SupabaseClient): Promise<string | null>
     const j = sub.toJSON();
     const { error: e2 } = await sb.rpc('save_push', {
       p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? '', p_auth: j.keys?.auth ?? '', p_tz: timeZone(),
+      p_evening: prefs.evening, p_morning: prefs.morning,
     });
     return e2 ? messageOf(e2) : null;
   } catch (e) {
@@ -56,7 +63,7 @@ export async function enableReminder(sb: SupabaseClient): Promise<string | null>
   }
 }
 
-/** Stops the reminder on this phone. Resolves with an error message or null. */
+/** Stops the reminders on this phone. Resolves with an error message or null. */
 export async function disableReminder(sb: SupabaseClient): Promise<string | null> {
   try {
     const sub = await currentSubscription();
@@ -71,12 +78,15 @@ export async function disableReminder(sb: SupabaseClient): Promise<string | null
 }
 
 /** Same phone, maybe a new time zone or a renewed subscription: saves it again, quietly. */
-export async function refreshReminder(sb: SupabaseClient): Promise<void> {
+export async function refreshReminder(sb: SupabaseClient, prefs: ReminderPrefs): Promise<void> {
   try {
     const sub = await currentSubscription();
     if (!sub || permission() !== 'granted') return;
     const j = sub.toJSON();
-    await sb.rpc('save_push', { p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? '', p_auth: j.keys?.auth ?? '', p_tz: timeZone() });
+    await sb.rpc('save_push', {
+      p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? '', p_auth: j.keys?.auth ?? '', p_tz: timeZone(),
+      p_evening: prefs.evening, p_morning: prefs.morning,
+    });
   } catch {
     /* next time */
   }

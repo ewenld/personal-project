@@ -4,7 +4,7 @@ import type { Account } from './hooks/useAccount.ts';
 import type { Group } from './data/social.ts';
 import { useSleepApp } from './hooks/useSleepApp.ts';
 import { useBedtimeReminder } from './hooks/useBedtimeReminder.ts';
-import { reminderText } from './domain/reminder.ts';
+import { morningText, reminderText } from './domain/reminder.ts';
 import { RULES } from './domain/scoring.ts';
 import { recapTarget, weekHasData } from './domain/state.ts';
 import type { Day } from './domain/types.ts';
@@ -36,6 +36,21 @@ export function App({ repo, account, onboarding }: Props) {
   const app = useSleepApp(repo);
   const reminder = useBedtimeReminder(account?.sb ?? null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+  // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
+  // a message from the service worker when it was open.
+  const [wantEntry, setWantEntry] = useState(takeEntryFromUrl);
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMsg = (e: MessageEvent) => { if ((e.data as { slip?: string } | null)?.slip === 'saisie') setWantEntry(true); };
+    navigator.serviceWorker.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker.removeEventListener('message', onMsg);
+  }, []);
+  const todayLogged = app.derived ? !!app.derived.todayNight : null;
+  useEffect(() => {
+    if (!wantEntry || todayLogged === null) return;
+    setWantEntry(false);
+    if (!todayLogged) setPanel('entry');
+  }, [wantEntry, todayLogged]);
   const [panel, setPanel] = useState<Panel>('none');
   const [popHidden, setPopHidden] = useState(false);
   const [detailDay, setDetailDay] = useState<Day | null>(null);
@@ -151,11 +166,11 @@ export function App({ repo, account, onboarding }: Props) {
         )}
         {reminder.showOffer && !past && (
           <div className="banner offer" role="region" aria-label="Rappel du coucher">
-            <span>Reçois une notification à {reminderText(state.bounds)}, 20 min avant ton coucher.</span>
+            <span>Active les rappels : à {reminderText(state.bounds)} pour aller au lit, et un « Bien dormi ? » à {morningText(state.bounds)}.</span>
             <span className="offer-btns">
               <button className="link" onClick={reminder.dismissOffer}>Plus tard</button>
               <button className="btn primary small" disabled={reminder.busy}
-                onClick={async () => setReminderMsg((await reminder.toggle(true)) ?? `Rappel activé : à ${reminderText(state.bounds)} chaque soir.`)}>
+                onClick={async () => setReminderMsg((await reminder.enableBoth()) ?? 'Rappels activés. Tu peux les régler dans ton profil.')}>
                 Activer
               </button>
             </span>
@@ -251,6 +266,15 @@ export function App({ repo, account, onboarding }: Props) {
       </main>
     </>
   );
+}
+
+/** True once if the address has ?nuit=1 (morning notification), which is then removed from it. */
+function takeEntryFromUrl(): boolean {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('nuit')) return false;
+  url.searchParams.delete('nuit');
+  window.history.replaceState(null, '', url.toString());
+  return true;
 }
 
 /** Keeps the popover inside the screen, its arrow above today's bar. */

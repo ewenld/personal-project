@@ -24,3 +24,11 @@ describe('bedtime reminder', () => {
     expect(reminderStatus({ ...base, pushSupported: false, permission: null, subscribed: false })).toBe('unsupported');
   });
 });
+
+describe('morning reminder', () => {
+  it('is at the end of the window', async () => {
+    const { morningText } = await import('./reminder.ts');
+    expect(morningText({ start: 1320, end: 480 })).toBe('8h');
+    expect(morningText({ start: 1380, end: 570 })).toBe('9h30');
+  });
+});

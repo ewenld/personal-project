@@ -1,5 +1,5 @@
 // Slip : fonction Edge « rappel-coucher ». pg_cron l'appelle chaque minute (voir supabase/schema.sql,
-// « Rappel du coucher »). Elle envoie une notification aux téléphones dont le coucher est dans 20 min.
+// « Rappels »). Elle envoie les notifications du soir (coucher dans 20 min) et du matin (« Bien dormi ? »).
 // À coller telle quelle dans Supabase › Edge Functions › Deploy a new function › Via Editor,
 // sous le nom « rappel-coucher », avec « Verify JWT » désactivé (pg_cron n'envoie pas de connexion).
 // Un appel en trop ne fait rien de mal : chaque téléphone reçoit au plus un rappel par soir.
@@ -32,6 +32,24 @@ async function vapidKeys(): Promise<CryptoKeyPair> {
 /** 1320 → « 22h », 1350 → « 22h30 », comme dans l'app. */
 const heure = (m: number) => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
 
+// Le matin, une phrase différente selon le jour, pour que ça ne devienne pas un bruit de fond.
+const MATIN = [
+  { title: 'Bien dormi ? 😴', body: 'Note ta nuit en 10 secondes, tes pdv t’attendent.' },
+  { title: 'Debout ! ☀️', body: 'Note tes heures de coucher et de lever pour récolter tes pdv.' },
+  { title: 'Alors, cette nuit ?', body: 'Coucher, lever, et hop : tes pdv tombent. Ça prend 10 secondes.' },
+];
+
+type Rappel = { kind: 'soir' | 'matin'; bed: number };
+/** Le contenu de la notification. path = ce que l'app ouvre quand on la touche. */
+function message({ kind, bed }: Rappel, now = new Date()) {
+  if (kind === 'matin') return { ...MATIN[Math.floor(now.getTime() / 86400000) % MATIN.length], path: '?nuit=1' };
+  return {
+    title: 'Bientôt l’heure de dormir 🌙',
+    body: `Ton coucher est prévu à ${heure(bed)}, dans 20 min. Pose ton téléphone et prépare-toi.`,
+    path: '',
+  };
+}
+
 Deno.serve(async () => {
   try {
     const server = await webpush.ApplicationServer.new({
@@ -42,13 +60,11 @@ Deno.serve(async () => {
     if (error) throw error;
     let sent = 0, gone = 0, failed = 0;
     for (const s of due ?? []) {
-      const message = JSON.stringify({
-        title: 'Bientôt l’heure de dormir',
-        body: `Ton coucher est prévu à ${heure(s.bed)}, dans 20 min. Pose ton téléphone et prépare-toi.`,
-      });
       try {
         await server.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } })
-          .pushTextMessage(message, { ttl: 20 * 60, urgency: webpush.Urgency.High, topic: 'rappel-coucher' });
+          .pushTextMessage(JSON.stringify(message(s)), {
+            ttl: s.kind === 'matin' ? 3 * 3600 : 20 * 60, urgency: webpush.Urgency.High, topic: `rappel-${s.kind}`,
+          });
         sent++;
       } catch (e) {
         const status = e instanceof webpush.PushMessageError ? e.response.status : 0;

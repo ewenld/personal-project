@@ -761,8 +761,12 @@ revoke all on function app_private.minutes_since(timestamp, int) from public, an
 
 -- Chaque minute, pg_cron appelle la fonction Edge (via pg_net). Rien ne se passe sur une base sans
 -- pg_cron (les tests). La fonction doit être déployée sous le nom « rappel-coucher ».
+-- L'appel porte la clé anon (publique, comme la clé publishable de src/config.ts) : Supabase refuse
+-- en 401 un appel sans clé, même avec « Verify JWT » désactivé (constaté le 06/12).
 do $$
-declare url text := 'https://zozwyhjlatqhvpwjokpf.supabase.co/functions/v1/rappel-coucher';
+declare
+  url text := 'https://zozwyhjlatqhvpwjokpf.supabase.co/functions/v1/rappel-coucher';
+  anon text := 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpvend5aGpsYXRxaHZwd2pva3BmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NzAwOTEsImV4cCI6MjExMTU0NjA5MX0.lXHAhh6Mhddj4GZaaCaeV4pCnG8HY8S1WBH9eu_2krs';
 begin
   if not exists (select 1 from pg_available_extensions where name = 'pg_cron')
      or not exists (select 1 from pg_available_extensions where name = 'pg_net') then
@@ -771,5 +775,6 @@ begin
   create extension if not exists pg_cron with schema pg_catalog;
   create extension if not exists pg_net with schema extensions;
   execute format($c$select cron.schedule('rappel-coucher', '* * * * *', %L)$c$,
-    format($j$select net.http_post(url := %L, body := '{}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb)$j$, url));
+    format($j$select net.http_post(url := %L, body := '{}'::jsonb, headers := %L::jsonb)$j$, url,
+      jsonb_build_object('Content-Type', 'application/json', 'apikey', anon, 'Authorization', 'Bearer ' || anon)::text));
 end $$;

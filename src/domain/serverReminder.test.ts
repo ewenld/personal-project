@@ -19,8 +19,8 @@ describe('bedtime reminder (SQL)', () => {
     await as(null);
   };
   const dueAll = async (now: string) =>
-    (await db.query<{ endpoint: string; kind: string; bed: number; wake: number }>(
-      'select endpoint, kind, bed, wake from public.rappels_a_envoyer($1::timestamptz) order by kind, endpoint', [now])).rows;
+    (await db.query<{ endpoint: string; kind: string; bed: number; wake: number; name: string }>(
+      'select endpoint, kind, bed, wake, name from public.rappels_a_envoyer($1::timestamptz) order by kind, endpoint', [now])).rows;
   /** evening reminders only, as { endpoint, bed } */
   const due = async (now: string) =>
     (await dueAll(now)).filter((r) => r.kind === 'soir').map(({ endpoint, bed }) => ({ endpoint, bed }));
@@ -87,7 +87,7 @@ describe('bedtime reminder (SQL)', () => {
     // 10 December: 07:59 in Paris = 06:59 UTC.
     expect((await dueAll('2026-12-10T06:59:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]);
     expect((await dueAll('2026-12-10T07:00:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning')))
-      .toEqual([{ endpoint: 'https://push.example/morning', kind: 'matin', bed: 1320, wake: 480 }]);
+      .toEqual([{ endpoint: 'https://push.example/morning', kind: 'matin', bed: 1320, wake: 480, name: 'x' }]);
     expect((await dueAll('2026-12-10T07:05:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]); // once a morning
     // 11 December: the night is already saved → nothing.
     await db.query('select app_private.add_night($1, $2, $3, $4)', [u, dayOf('2026-12-11'), '22:00', '07:50']);

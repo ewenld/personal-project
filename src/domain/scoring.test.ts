@@ -261,9 +261,9 @@ describe('nightTip and the saved-night pill', () => {
     const r = res(withNights([['01:30', '06:00']]), MON);
     expect(nightTip(r, B)).toBe('Dors au moins 8h dans les bornes demain et gagne 25 % de pdv en plus.');
   });
-  it('points to the perfect night when part of the window was missed', () => {
+  it('gives no perfect-night advice when part of the window was missed', () => {
     const r = res(withNights([['22:00', '08:00'], ['22:30', '07:00']]), MON + 1);
-    expect(nightTip(r, B)).toBe('Dors de 22h à 8h demain pour une nuit parfaite : +50 pdv.');
+    expect([r.perfect, nightTip(r, B)]).toEqual([false, '']);
     const p = res(withNights([['22:00', '08:00'], ['21:00', '08:00']]), MON + 1);
     expect([p.perfect, nightTip(p, B)]).toEqual([true, '']);
   });

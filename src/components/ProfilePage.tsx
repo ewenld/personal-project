@@ -190,7 +190,6 @@ function ReminderBlock({ reminder, bounds }: { reminder: BedtimeReminder; bounds
         <p className="note">Tu as refusé les notifications de Slip. Pour les autoriser, va dans les réglages du téléphone › Notifications › Slip.</p>
       )}
       {status === 'unsupported' && <p className="note">Ce navigateur ne peut pas recevoir de notifications.</p>}
-      {can && <p className="note">Seulement sur ce téléphone. Les heures suivent ta fenêtre de sommeil si tu la changes.</p>}
       {msg && <p className="note" role="status">{msg}</p>}
     </section>
   );

@@ -2271,6 +2271,31 @@
       "citation": "",
       "texte": "- Envoyée à la borne du matin (8h par défaut), une fois par matin, seulement si la nuit du jour n'est pas encore saisie.\n- Trois phrases qui tournent selon le jour : « Bien dormi ? 😴 / Note ta nuit en 10 secondes, tes pdv t'attendent. », « Debout ! ☀️ / Note tes heures de coucher et de lever pour récolter tes pdv. », « Alors, cette nuit ? / Coucher, lever, et hop : tes pdv tombent. Ça prend 10 secondes. »\n- La toucher ouvre directement la saisie de la nuit.\n- Profil › Paramètres › « Rappels » : un interrupteur pour le soir, un pour le matin, par téléphone. La proposition de l'accueil active les deux.",
       "remplace_par": []
+    },
+    {
+      "id": "E-100",
+      "titre": "Textes de nouveau en Museo Sans, sauf le gros chiffre des récaps",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T21:42+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-portage-discord",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJXRPgh1KXPUgsMZndgpUrYQ",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
+      "remplace": [],
+      "precise": [
+        "E-079",
+        "E-084",
+        "E-090"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Aussi les textes que t'as mis en version un peu futuriste avec l'UI style discord. Remet les en museo sans stp\n\nSauf le gros chiffre des recaps de sommeil",
+      "texte": "Les titres en Archivo large et en capitales de [[E-079]] repassent en Museo Sans 900, casse normale : titres de page et de tiroir, « Amis », noms des groupes, rangs, initiales des avatars, valeurs et tuiles du profil, semaine choisie d'un groupe, libellé « pdv récoltés ».\n\nGardent l'Archivo large (lecture de Claude de « gros chiffre des recaps de sommeil ») : le grand nombre de pdv du récap de la semaine et celui de l'écran « pdv récoltés » après une nuit.",
+      "remplace_par": []
     }
   ]
 }

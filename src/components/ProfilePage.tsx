@@ -129,9 +129,6 @@ function Activity({ state, today, stats }: { state: AppState; today: Day; stats:
             : 'Pile comme la semaine dernière au même jour.'}
         </p>
       )}
-      <p className="note">
-        {m === 'sleep' ? 'Nuits et siestes comprises.' : 'Nuits, siestes et bonus compris.'} La semaine dernière est comptée jusqu’au même jour ; la suite est en pointillés.
-      </p>
       <h2 className="prof-h">Cette semaine</h2>
       <div className="tiles">
         <div className="tile"><b>{stats.perfect}</b><span>nuit{stats.perfect > 1 ? 's' : ''} parfaite{stats.perfect > 1 ? 's' : ''}</span></div>
@@ -155,7 +152,6 @@ function Settings({ bounds, hasDemo, onSaveBounds, onClearDemo, account, reminde
   const same = !!d.draft && d.draft.start === bounds.start && d.draft.end === bounds.end;
   return (
     <>
-      <p className="note">Tes bornes définissent ta fenêtre de sommeil et l'axe du graphique.</p>
       <BoundsFields d={d} />
       <button type="button" className="btn primary" disabled={!!d.error || same}
         onClick={() => { if (d.draft) setMsg(onSaveBounds(d.draft) ?? 'Bornes enregistrées.'); }}>
@@ -209,7 +205,7 @@ function AccountBlock({ email, name, onRename, onSignOut }: ProfileAccount) {
       <h3>Compte</h3>
       <p className="note">Connecté avec {email}</p>
       <div className="field">
-        <label htmlFor="sName">Pseudo dans le classement</label>
+        <label htmlFor="sName" className="sr-only">Pseudo</label>
         <div className="inline">
           <input id="sName" className="text-input" maxLength={30} value={draft} onChange={(e) => setDraft(e.target.value)} />
           <button type="button" className="btn secondary" disabled={!ok}

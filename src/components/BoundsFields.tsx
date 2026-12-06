@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { Bounds } from '../domain/types.ts';
 import { boundsError, windowOf } from '../domain/nights.ts';
-import { RULES } from '../domain/scoring.ts';
 import { fmtDur, fmtHM, parseHM, round10 } from '../domain/time.ts';
 
 /** Bedtime and wake-up bounds being edited: the draft, its error and the window length. */
@@ -24,7 +23,7 @@ interface FieldsProps {
   labels?: [string, string];
   /** 24 h list instead of the browser's time input (which may show AM/PM and a clock icon) */
   list24?: boolean;
-  /** the "Fenêtre de 10h. Une nuit ratée…" line */
+  /** the "Fenêtre de 10h." line */
   showSummary?: boolean;
 }
 
@@ -51,7 +50,7 @@ export function BoundsFields({ d, labels = ['Borne du soir', 'Borne du matin'], 
       {d.error ? (
         <p className="err">{d.error}</p>
       ) : showSummary && (
-        <p className="note">Fenêtre de {fmtDur(d.len)}. Une nuit ratée = moins de {fmtDur(round10(d.len * RULES.offTrackThreshold))} dans les bornes (70 %).</p>
+        <p className="note">Fenêtre de {fmtDur(d.len)}.</p>
       )}
     </>
   );

@@ -60,6 +60,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Page Profil, ouverte par l'avatar en haut à droite : onglet « Activité » par défaut (cette semaine contre la semaine dernière, en pdv ou en heures, courbe cumulée), « Paramètres » (fenêtre, compte) ([[E-081]]) ; semaine dernière comptée jusqu'au même jour, siestes comprises (proposition [[E-082]]).
 - Photo de profil facultative : étape « Ton profil » de la première connexion, menu Ajouter/Changer, Supprimer, Annuler en touchant la photo ; affichée partout ([[E-083]]).
 - Classement d'un groupe : l'icône historique en haut à droite choisit la semaine, plus d'onglets ([[E-085]]).
+- Rappel du coucher : une notification 20 min avant la borne du soir ([[E-093]]), à activer par téléphone dans Profil › Paramètres ou depuis la proposition de l'accueil ; sur iPhone, seulement depuis l'écran d'accueil (proposition [[E-094]]).
 
 ## Design
 

@@ -3,6 +3,8 @@ import type { Repository } from './data/repository.ts';
 import type { Account } from './hooks/useAccount.ts';
 import type { Group } from './data/social.ts';
 import { useSleepApp } from './hooks/useSleepApp.ts';
+import { useBedtimeReminder } from './hooks/useBedtimeReminder.ts';
+import { reminderText } from './domain/reminder.ts';
 import { RULES } from './domain/scoring.ts';
 import { recapTarget, weekHasData } from './domain/state.ts';
 import type { Day } from './domain/types.ts';
@@ -32,6 +34,8 @@ interface Props {
 
 export function App({ repo, account, onboarding }: Props) {
   const app = useSleepApp(repo);
+  const reminder = useBedtimeReminder(account?.sb ?? null);
+  const [reminderMsg, setReminderMsg] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>('none');
   const [popHidden, setPopHidden] = useState(false);
   const [detailDay, setDetailDay] = useState<Day | null>(null);
@@ -145,6 +149,24 @@ export function App({ repo, account, onboarding }: Props) {
             <button className="link" onClick={account.dismissNotice}>OK</button>
           </p>
         )}
+        {reminder.showOffer && !past && (
+          <div className="banner offer" role="region" aria-label="Rappel du coucher">
+            <span>Reçois une notification à {reminderText(state.bounds)}, 20 min avant ton coucher.</span>
+            <span className="offer-btns">
+              <button className="link" onClick={reminder.dismissOffer}>Plus tard</button>
+              <button className="btn primary small" disabled={reminder.busy}
+                onClick={async () => setReminderMsg((await reminder.toggle(true)) ?? `Rappel activé : à ${reminderText(state.bounds)} chaque soir.`)}>
+                Activer
+              </button>
+            </span>
+          </div>
+        )}
+        {reminderMsg && (
+          <p className="banner" role="status">
+            <span>{reminderMsg}</span>
+            <button className="link" onClick={() => setReminderMsg(null)}>OK</button>
+          </p>
+        )}
         {notice && (
           <p className="banner" role="status">
             <span>{notice}</span>
@@ -190,7 +212,7 @@ export function App({ repo, account, onboarding }: Props) {
         {panel === 'napDone' && lastNap && <NapDoneSheet nap={lastNap} onClose={close} />}
         {panel === 'profile' && (
           <ProfilePage state={state} today={today} stats={app.statsOf(derived.monday)!} hasDemo={derived.hasDemo} onBack={close}
-            onSaveBounds={app.setBounds} onClearDemo={app.clearDemo}
+            onSaveBounds={app.setBounds} onClearDemo={app.clearDemo} reminder={account ? reminder : undefined}
             account={account?.profile?.name ? {
               email: account.email, name: account.profile.name, photo: account.profile.photo,
               onRename: account.rename, onSignOut: account.signOut, onPickPhoto: account.setPhoto, onRemovePhoto: account.removePhoto,

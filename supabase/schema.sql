@@ -618,3 +618,130 @@ grant execute on function public.save_night(int, text, text), public.save_nap(in
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
   public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid) to authenticated;
+
+-- ─────────────────────────── Rappel du coucher (06/12) ───────────────────────────
+-- Une notification 20 min avant le début de ta fenêtre de sommeil (bounds_start), sur chaque
+-- téléphone où tu l'as activée (Profil › Paramètres). C'est du Web Push : le téléphone donne une
+-- « adresse d'abonnement » (endpoint + clés), qu'on garde ici avec le fuseau horaire du téléphone.
+-- Chaque minute, pg_cron appelle la fonction Edge « rappel-coucher » (supabase/functions),
+-- qui demande à rappels_a_envoyer() qui doit être prévenu maintenant, puis envoie les notifications.
+
+create table if not exists public.push_subscriptions (
+  endpoint text primary key check (endpoint like 'https://%'),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  tz text not null,
+  -- date (heure locale) du dernier rappel envoyé : un seul rappel par soir
+  reminded_on date,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+
+-- Les clés VAPID (la « signature » de Slip auprès d'Apple, Google et Mozilla). La fonction Edge
+-- les crée elle-même au premier passage et les range ici : rien à copier à la main.
+-- La clé privée ne sort jamais de la base, sauf vers la fonction Edge (clé secrète).
+create table if not exists app_private.push_keys (
+  id int primary key default 1 check (id = 1),
+  public_key text not null,
+  private_jwk jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+-- Minutes écoulées depuis l'heure du rappel (coucher − 20 min), à l'heure locale p_local,
+-- entre 0 et 1439. Ex. coucher 22:00, il est 21:43 → 3.
+create or replace function app_private.minutes_since_reminder(p_local timestamp, p_bed int) returns int
+language sql immutable as $$
+  select (((extract(hour from p_local) * 60 + extract(minute from p_local))::int - (p_bed - 20) + 2880) % 1440)::int
+$$;
+
+-- L'app enregistre (ou met à jour) l'abonnement de ce téléphone.
+create or replace function public.save_push(p_endpoint text, p_p256dh text, p_auth text, p_tz text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d’abord.'; end if;
+  if not exists (select 1 from pg_catalog.pg_timezone_names where name = p_tz) then p_tz := 'Europe/Paris'; end if;
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth, tz)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth, p_tz)
+  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh,
+    auth = excluded.auth, tz = excluded.tz;
+end $$;
+
+-- L'app désactive le rappel sur ce téléphone.
+create or replace function public.drop_push(p_endpoint text) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.push_subscriptions where endpoint = p_endpoint and user_id = auth.uid()
+$$;
+
+-- La clé publique VAPID, dont l'app a besoin pour s'abonner (null tant que la fonction Edge n'a pas tourné).
+create or replace function public.push_public_key() returns text
+language sql stable security definer set search_path = '' as $$
+  select public_key from app_private.push_keys where id = 1
+$$;
+
+-- Fonction Edge seulement : les clés, ou les enregistre si c'est la première fois.
+create or replace function public.push_keys(p_public_key text default null, p_private_jwk jsonb default null)
+returns table (public_key text, private_jwk jsonb)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_public_key is not null and p_private_jwk is not null then
+    insert into app_private.push_keys (id, public_key, private_jwk) values (1, p_public_key, p_private_jwk)
+    on conflict (id) do nothing;
+  end if;
+  return query select k.public_key, k.private_jwk from app_private.push_keys k where k.id = 1;
+end $$;
+
+-- Fonction Edge seulement : les abonnements à prévenir maintenant. Un rappel part s'il est entre
+-- l'heure du rappel et 15 min après (au cas où l'appel aurait du retard), une seule fois par soir :
+-- la ligne est marquée tout de suite, pour qu'un second appel en même temps ne l'envoie pas deux fois.
+create or replace function public.rappels_a_envoyer(p_now timestamptz default now())
+returns table (endpoint text, p256dh text, auth text, bed int)
+language plpgsql security definer set search_path = '' as $$
+begin
+  return query
+  with due as (
+    select s.endpoint as e, p.bounds_start as b,
+      ((p_now at time zone s.tz)
+        - make_interval(mins => app_private.minutes_since_reminder(p_now at time zone s.tz, p.bounds_start)))::date as d
+    from public.push_subscriptions s join public.profiles p on p.id = s.user_id
+    where app_private.minutes_since_reminder(p_now at time zone s.tz, p.bounds_start) < 15
+    for update of s skip locked
+  )
+  update public.push_subscriptions s set reminded_on = due.d
+  from due
+  where s.endpoint = due.e and s.reminded_on is distinct from due.d
+  returning s.endpoint, s.p256dh, s.auth, due.b;
+end $$;
+
+-- Fonction Edge seulement : oublie un abonnement que le téléphone a supprimé (réponse 404 ou 410).
+create or replace function public.forget_push(p_endpoint text) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.push_subscriptions where endpoint = p_endpoint
+$$;
+
+revoke all on function public.save_push(text, text, text, text), public.drop_push(text), public.push_public_key(),
+  public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz), public.forget_push(text) from public, anon, authenticated;
+grant execute on function public.save_push(text, text, text, text), public.drop_push(text), public.push_public_key() to authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz), public.forget_push(text) to service_role;
+  end if;
+end $$;
+revoke all on function app_private.minutes_since_reminder(timestamp, int) from public, anon, authenticated;
+
+-- Chaque minute, pg_cron appelle la fonction Edge (via pg_net). Rien ne se passe sur une base sans
+-- pg_cron (les tests). La fonction doit être déployée sous le nom « rappel-coucher ».
+do $$
+declare url text := 'https://zozwyhjlatqhvpwjokpf.supabase.co/functions/v1/rappel-coucher';
+begin
+  if not exists (select 1 from pg_available_extensions where name = 'pg_cron')
+     or not exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    return;
+  end if;
+  create extension if not exists pg_cron with schema pg_catalog;
+  create extension if not exists pg_net with schema extensions;
+  execute format($c$select cron.schedule('rappel-coucher', '* * * * *', %L)$c$,
+    format($j$select net.http_post(url := %L, body := '{}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb)$j$, url));
+end $$;

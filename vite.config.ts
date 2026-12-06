@@ -13,6 +13,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      // Rappel du coucher : notifications push (public/push-sw.js).
+      workbox: { importScripts: ['push-sw.js'] },
       manifest: {
         name: 'Slip',
         short_name: 'Slip',

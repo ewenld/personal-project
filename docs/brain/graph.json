@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-05",
+  "genere": "2026-12-06",
   "sources": [
     {
       "id": "S-origine",
@@ -112,6 +112,13 @@
       "date": "2026-12-05",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEU4PfMUCByCC56PqwfcjUc",
       "resume": "Portage dans l'app des changements du 05/12 et stockage des photos dans Supabase."
+    },
+    {
+      "id": "S-rappel",
+      "titre": "Rappeler l'heure du coucher",
+      "date": "2026-12-06",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "resume": "Notification 20 min avant le début de la fenêtre de sommeil (Web Push, fonction Edge Supabase)."
     }
   ],
   "entrees": [
@@ -2090,6 +2097,48 @@
       ],
       "citation": "le bouton \"ouvrir dans safari\" ne marche pas\nJuste garde le tuto pour sortir de messenger sans bouton \"ouvrir dans safari\"\nEt explique que ça permet de télécharger l'app\n\nPareil garde le tuto originel\n\nJ'veux juste que ça soit la premiuère chose qu'un user vois quand il reçoit l'invitation à rejoindre un groupe via messenger",
       "texte": "Dans Messenger (ou Instagram, Facebook) : l'écran « Ouvre Slip dans Safari » n'a plus de bouton ni de saut automatique sur iPhone, seulement le tuto (⋯ › Ouvrir dans le navigateur, puis suivre le guide), la phrase « Depuis Safari, tu pourras télécharger l'app Slip sur ton écran d'accueil », « Copier le lien » et « Continuer ici quand même ». Sur Android, Chrome est encore tenté une fois sans bouton. Dans Safari ou Chrome, plus d'écran maison : le guide d'origine (librairie add-to-homescreen) s'ouvre par-dessus l'e-mail à chaque ouverture, plus seulement la première fois.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-093",
+      "titre": "Une notification 20 min avant l'heure de coucher prévue",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T09:35+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-rappel",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "app"
+      ],
+      "citation": "J'aimerai pouvoir envoyer une notification 20min avant l'heure de sommeil prévu par les utilisateurs",
+      "texte": "L'heure de sommeil prévue est la borne du soir de la fenêtre de sommeil (réglages, 22h par défaut) : le rappel part à 21h40 avec les bornes par défaut. Mise en œuvre et choix détaillés dans [[E-094]].",
+      "remplace_par": []
+    },
+    {
+      "id": "E-094",
+      "titre": "Rappel du coucher par Web Push, à activer par téléphone",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-06T09:55+01:00",
+      "sujet": "tech",
+      "auteur": "Claude",
+      "source": "S-rappel",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "remplace": [],
+      "precise": [
+        "E-093"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "",
+      "texte": "- Notifications Web Push (PWA). Sur iPhone, elles ne marchent que dans l'app ouverte depuis l'écran d'accueil (iOS 16.4 ou plus) ; dans Safari, le réglage le dit.\n- Interrupteur « Rappel du coucher » dans Profil › Paramètres, par téléphone. Une proposition « Activer / Plus tard » s'affiche une fois sur l'accueil, là où ça peut marcher.\n- Côté serveur : pg_cron appelle chaque minute la fonction Edge « rappel-coucher », qui envoie au plus un rappel par soir et par téléphone, dans le fuseau horaire du téléphone, jusqu'à 15 min de retard. Le rappel suit la fenêtre actuelle (pas celle du jour où il a été activé).\n- Texte : « Bientôt l'heure de dormir » / « Ton coucher est prévu à 22h, dans 20 min. Pose ton téléphone et prépare-toi. »\n- Clés VAPID créées par la fonction Edge au premier passage et gardées dans la base : rien à copier à la main.\n- Le rappel part aussi les soirs où la nuit précédente n'a pas été saisie, sans condition.",
       "remplace_par": []
     }
   ]

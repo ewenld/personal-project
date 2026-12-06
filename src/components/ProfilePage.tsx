@@ -7,6 +7,8 @@ import { Avatar, CameraIcon } from './Avatar.tsx';
 import { BoundsFields, useBoundsDraft } from './BoundsFields.tsx';
 import { PhotoMenu } from './PhotoMenu.tsx';
 import { Page } from './Groups.tsx';
+import type { BedtimeReminder } from '../hooks/useBedtimeReminder.ts';
+import { reminderText } from '../domain/reminder.ts';
 
 export interface ProfileAccount {
   email: string;
@@ -29,13 +31,15 @@ interface Props {
   onBack: () => void;
   /** online only */
   account?: ProfileAccount;
+  /** online only: the bedtime reminder of this phone */
+  reminder?: BedtimeReminder;
 }
 
 /**
  * Your profile (Ewen, 05/12): reached from your avatar at the top right. Banner, photo, pseudo, pdv this week,
  * then the tabs « Activité » (default) and « Paramètres » (sleep window and account, formerly the Réglages sheet).
  */
-export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClearDemo, onBack, account }: Props) {
+export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClearDemo, onBack, account, reminder }: Props) {
   const [tab, setTab] = useState<'activity' | 'settings'>('activity');
   const [photoMenu, setPhotoMenu] = useState(false);
   const name = account?.name ?? '';
@@ -62,7 +66,7 @@ export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClea
       {tab === 'activity' ? (
         <Activity state={state} today={today} stats={stats} />
       ) : (
-        <Settings bounds={state.bounds} hasDemo={hasDemo} onSaveBounds={onSaveBounds} onClearDemo={onClearDemo} account={account} />
+        <Settings bounds={state.bounds} hasDemo={hasDemo} onSaveBounds={onSaveBounds} onClearDemo={onClearDemo} account={account} reminder={reminder} />
       )}
       {photoMenu && account && (
         <PhotoMenu hasPhoto={!!account.photo} onPick={account.onPickPhoto} onRemove={account.onRemovePhoto} onClose={() => setPhotoMenu(false)} />
@@ -138,12 +142,13 @@ function Activity({ state, today, stats }: { state: AppState; today: Day; stats:
 }
 
 /** « Paramètres »: the sleep window, then the account (formerly the Réglages sheet). */
-function Settings({ bounds, hasDemo, onSaveBounds, onClearDemo, account }: {
+function Settings({ bounds, hasDemo, onSaveBounds, onClearDemo, account, reminder }: {
   bounds: Bounds;
   hasDemo: boolean;
   onSaveBounds: (b: Bounds) => string | null;
   onClearDemo: () => void;
   account?: ProfileAccount;
+  reminder?: BedtimeReminder;
 }) {
   const d = useBoundsDraft(bounds);
   const [msg, setMsg] = useState<string | null>(null);
@@ -158,8 +163,37 @@ function Settings({ bounds, hasDemo, onSaveBounds, onClearDemo, account }: {
       </button>
       {msg && <p className="note" role="status">{msg}</p>}
       {hasDemo && <button type="button" className="link left" onClick={onClearDemo}>Effacer les données d'exemple</button>}
+      {reminder && <ReminderBlock reminder={reminder} bounds={bounds} />}
       {account && <AccountBlock {...account} />}
     </>
+  );
+}
+
+/** « Rappel du coucher » (Ewen, 06/12): a notification 20 min before the start of the window, on this phone. */
+function ReminderBlock({ reminder, bounds }: { reminder: BedtimeReminder; bounds: Bounds }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const { status, busy, toggle } = reminder;
+  const at = reminderText(bounds);
+  const on = status === 'on';
+  const can = status === 'on' || status === 'off';
+  return (
+    <section className="account reminder">
+      <h3>Rappel du coucher</h3>
+      <label className="switch-row">
+        <span>Une notification à {at}, 20 min avant ton coucher</span>
+        <input type="checkbox" role="switch" className="switch" checked={on} disabled={!can || busy}
+          onChange={async (e) => setMsg(await toggle(e.target.checked))} />
+      </label>
+      {status === 'install-first' && (
+        <p className="note">Sur iPhone, les notifications marchent seulement dans l’app : ouvre Slip depuis ton écran d’accueil (iOS 16.4 ou plus).</p>
+      )}
+      {status === 'denied' && (
+        <p className="note">Tu as refusé les notifications de Slip. Pour les autoriser, va dans les réglages du téléphone › Notifications › Slip.</p>
+      )}
+      {status === 'unsupported' && <p className="note">Ce navigateur ne peut pas recevoir de notifications.</p>}
+      {can && <p className="note">Seulement sur ce téléphone. Il suit ta fenêtre de sommeil si tu la changes.</p>}
+      {msg && <p className="note" role="status">{msg}</p>}
+    </section>
   );
 }
 

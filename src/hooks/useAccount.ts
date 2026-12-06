@@ -59,6 +59,7 @@ export function useAccount(sb: SupabaseClient) {
   const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
 
   return {
+    sb,
     /** undefined while loading */
     session,
     email: session?.user.email ?? '',

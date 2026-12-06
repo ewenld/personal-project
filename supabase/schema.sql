@@ -703,18 +703,18 @@ begin
   return query select k.public_key, k.private_jwk from app_private.push_keys k where k.id = 1;
 end $$;
 
--- Fonction Edge seulement : les rappels à envoyer maintenant (kind = 'soir' ou 'matin').
+-- Fonction Edge seulement : les rappels à envoyer maintenant (kind = 'soir' ou 'matin'), avec le pseudo.
 -- Un rappel part entre son heure et 15 min après (au cas où l'appel aurait du retard), une seule fois
 -- par soir ou par matin : la ligne est marquée tout de suite, pour qu'un second appel ne l'envoie pas deux fois.
 -- Le matin, rien si la nuit du jour (jour du réveil) est déjà saisie.
 drop function if exists public.rappels_a_envoyer(timestamptz);
 create or replace function public.rappels_a_envoyer(p_now timestamptz default now())
-returns table (endpoint text, p256dh text, auth text, kind text, bed int, wake int)
+returns table (endpoint text, p256dh text, auth text, kind text, bed int, wake int, name text)
 language plpgsql security definer set search_path = '' as $$
 begin
   return query
   with due as (
-    select s.endpoint as e, p.bounds_start as b, p.bounds_end as w,
+    select s.endpoint as e, p.bounds_start as b, p.bounds_end as w, p.name as n,
       ((p_now at time zone s.tz)
         - make_interval(mins => app_private.minutes_since(p_now at time zone s.tz, p.bounds_start - 20)))::date as d
     from public.push_subscriptions s join public.profiles p on p.id = s.user_id
@@ -724,11 +724,11 @@ begin
   update public.push_subscriptions s set reminded_on = due.d
   from due
   where s.endpoint = due.e and s.reminded_on is distinct from due.d
-  returning s.endpoint, s.p256dh, s.auth, 'soir'::text, due.b, due.w;
+  returning s.endpoint, s.p256dh, s.auth, 'soir'::text, due.b, due.w, due.n;
 
   return query
   with due as (
-    select s.endpoint as e, p.bounds_start as b, p.bounds_end as w,
+    select s.endpoint as e, p.bounds_start as b, p.bounds_end as w, p.name as n,
       ((p_now at time zone s.tz)
         - make_interval(mins => app_private.minutes_since(p_now at time zone s.tz, p.bounds_end)))::date as d,
       s.user_id as u
@@ -740,7 +740,7 @@ begin
   from due
   where s.endpoint = due.e and s.morning_on is distinct from due.d
     and not exists (select 1 from public.nights n where n.user_id = due.u and n.day = due.d - date '1970-01-01')
-  returning s.endpoint, s.p256dh, s.auth, 'matin'::text, due.b, due.w;
+  returning s.endpoint, s.p256dh, s.auth, 'matin'::text, due.b, due.w, due.n;
 end $$;
 
 -- Fonction Edge seulement : oublie un abonnement que le téléphone a supprimé (réponse 404 ou 410).

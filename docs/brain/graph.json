@@ -2348,6 +2348,29 @@
       "citation": "Ok maintenant dans l'écran paramètres supprime le texte \"tes bornes définisses ta fenetre de sommeil\" pas besoin\nPareil pour la phrase \"une nuit raté = moins de ...\"\nsupprime aussi \"pseudo dans le classement\"\nEt aussi les textes explicatifs sdans heures de someil et points de vie : \"Nuit et siest comprises...\" et \"Nuits, siestes et bonus compris...\"",
       "texte": "Sous les bornes il reste « Fenêtre de 10h. ». Le titre du pseudo reste lu par les lecteurs d'écran.",
       "remplace_par": []
+    },
+    {
+      "id": "E-104",
+      "titre": "Le pseudo de la personne dans les notifications",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T22:11+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-rappel",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJKDSVyu9KM3166LGqhFNqFY",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "remplace": [],
+      "precise": [
+        "E-093",
+        "E-098"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "Est-ce que je peux ajouter le pseudo d'un membre dans la notif ?\n\nCelui qui reçoit la notif",
+      "texte": "Titres : « Bientôt l'heure de dormir, Ewen 🌙 », « Bien dormi, Ewen ? 😴 », « Debout Ewen ! ☀️ », « Alors Ewen, cette nuit ? ». Sans pseudo, les titres d'avant (placement du pseudo : proposition de Claude).",
+      "remplace_par": []
     }
   ]
 }

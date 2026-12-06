@@ -33,18 +33,20 @@ async function vapidKeys(): Promise<CryptoKeyPair> {
 const heure = (m: number) => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
 
 // Le matin, une phrase différente selon le jour, pour que ça ne devienne pas un bruit de fond.
+// Avec le pseudo de la personne quand elle en a un (Ewen, 06/12), sinon sans.
 const MATIN = [
-  { title: 'Bien dormi ? 😴', body: 'Note ta nuit en 10 secondes, tes pdv t’attendent.' },
-  { title: 'Debout ! ☀️', body: 'Note tes heures de coucher et de lever pour récolter tes pdv.' },
-  { title: 'Alors, cette nuit ?', body: 'Coucher, lever, et hop : tes pdv tombent. Ça prend 10 secondes.' },
+  (n: string) => ({ title: n ? `Bien dormi, ${n} ? 😴` : 'Bien dormi ? 😴', body: 'Note ta nuit en 10 secondes, tes pdv t’attendent.' }),
+  (n: string) => ({ title: n ? `Debout ${n} ! ☀️` : 'Debout ! ☀️', body: 'Note tes heures de coucher et de lever pour récolter tes pdv.' }),
+  (n: string) => ({ title: n ? `Alors ${n}, cette nuit ?` : 'Alors, cette nuit ?', body: 'Coucher, lever, et hop : tes pdv tombent. Ça prend 10 secondes.' }),
 ];
 
-type Rappel = { kind: 'soir' | 'matin'; bed: number };
+type Rappel = { kind: 'soir' | 'matin'; bed: number; name?: string | null };
 /** Le contenu de la notification. path = ce que l'app ouvre quand on la touche. */
-function message({ kind, bed }: Rappel, now = new Date()) {
-  if (kind === 'matin') return { ...MATIN[Math.floor(now.getTime() / 86400000) % MATIN.length], path: '?nuit=1' };
+function message({ kind, bed, name }: Rappel, now = new Date()) {
+  const n = (name ?? '').trim();
+  if (kind === 'matin') return { ...MATIN[Math.floor(now.getTime() / 86400000) % MATIN.length](n), path: '?nuit=1' };
   return {
-    title: 'Bientôt l’heure de dormir 🌙',
+    title: n ? `Bientôt l’heure de dormir, ${n} 🌙` : 'Bientôt l’heure de dormir 🌙',
     body: `Ton coucher est prévu à ${heure(bed)}, dans 20 min. Pose ton téléphone et prépare-toi.`,
     path: '',
   };

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
 import { fmtClock, nightTip, sleepPts, windowSpan } from '../domain/scoring.ts';
-import { fmtBorne, fmtDur, fmtLong, fmtMin } from '../domain/time.ts';
+import { fmtDur, fmtLong, fmtMin } from '../domain/time.ts';
 
 interface Props {
   night: Night;
@@ -41,6 +41,13 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
 
   const kicker = [friendName ? `Nuit de ${friendName}` : '', day !== undefined ? fmtLong(day) : ''].filter(Boolean).join(' · ');
   const slept = `${fmtDur(r.inWin)} dormies sur ${fmtDur(r.winLen)} de fenêtre`;
+  // Real bed and wake times above the ends of the gauge (Ewen, 06/12): a bedtime before the window starts at the left edge.
+  // When the gauge is too short, both times huddle at its centre so they do not overlap.
+  const narrow = to - from < 0.36;
+  const mid = ((from + to) / 2) * 100;
+  const bedStyle = narrow ? { left: `${mid.toFixed(1)}%`, transform: 'translateX(-100%)', paddingRight: 6 } : { left: `${(from * 100).toFixed(1)}%` };
+  const wakeStyle = narrow ? { left: `${mid.toFixed(1)}%`, paddingLeft: 6 } : { right: `${((1 - to) * 100).toFixed(1)}%` };
+  const who = friendName ? `${friendName} a dormi` : 'Tu as dormi';
 
   return (
     <div className={`night-done${warm ? ' is-gold' : ''}`} role="dialog" aria-modal="true" aria-labelledby="ndNum">
@@ -50,17 +57,17 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
         <p className="nd-label">pdv récoltés</p>
       </div>
       <div className="nd-win">
-        <p className="nd-bornes" aria-hidden="true"><span>{fmtBorne(b.start)}</span><span>{fmtBorne(b.end)}</span></p>
+        <p className={`nd-hours${r.perfect ? ' is-perfect' : ''}`} aria-label={`Couché à ${fmtClock(night.bed)}, levé à ${fmtClock(night.wake)}`}>
+          <span style={bedStyle}>{fmtClock(night.bed)}</span>
+          <span style={wakeStyle}>{fmtClock(night.wake)}</span>
+        </p>
         <div className="nd-track" role="img" aria-label={slept}>
           <span style={{ left: `${(from * 100).toFixed(1)}%`, right: `${((1 - to) * 100).toFixed(1)}%` }} />
         </div>
         <p className="nd-sentence">
-          {r.perfect ? (
-            <>C'est une <b className="nd-hl">nuit parfaite</b> : {friendName ? 'toute la fenêtre dormie' : 'tu as dormi toute ta fenêtre'}, de {fmtBorne(b.start)} à {fmtBorne(b.end)}</>
-          ) : (
-            <>{friendName ? `${friendName} a dormi` : 'Tu as dormi'} {fmtDur(r.dur)} entre {fmtClock(night.bed)} et {fmtClock(night.wake)}</>
-          )}{' '}
-          <b className="nd-plus">(+{sleepPts(r)})</b>
+          {who} {fmtDur(r.dur)}
+          {r.perfect && <> : <b className="nd-hl">nuit parfaite</b></>}{' '}
+          <b className="nd-plus">(+{sleepPts(r)} pdv)</b>
         </p>
       </div>
       {(!r.isFirst || r.buff || r.boost) && (

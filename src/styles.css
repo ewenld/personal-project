@@ -231,7 +231,10 @@ button:focus-visible, input:focus-visible, .bar:focus-visible { outline: 2px sol
 .night-done .nd-num { font: 400 76px/1.1 var(--font-num); color: var(--night); text-shadow: 0 0 10px rgba(36,14,73,.2); animation: nd-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
 .night-done .nd-label { font-size: 20px; line-height: 24px; font-weight: 800; color: var(--night); }
 .night-done .nd-win { width: 100%; max-width: 349px; margin-top: 28px; display: flex; flex-direction: column; gap: 8px; }
-.night-done .nd-bornes { display: flex; justify-content: space-between; font-size: 16px; line-height: 19px; font-weight: 500; color: #877b7b; }
+/* Real bed and wake times above the ends of the gauge, violet, gold for a perfect night like « nuit parfaite » (Ewen, 06/12) */
+.night-done .nd-hours { position: relative; height: 19px; margin: 0; }
+.night-done .nd-hours span { position: absolute; bottom: 0; font-size: 16px; line-height: 19px; font-weight: 500; color: #b9a2ec; white-space: nowrap; }
+.night-done .nd-hours.is-perfect span { color: #f3be4f; }
 .night-done .nd-track { position: relative; height: 20px; border-radius: 99px; background: #d3c6f0; overflow: hidden; }
 .night-done .nd-track span { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #9a78dc, #5b34ad); }
 .night-done .nd-sentence { font-size: 14px; line-height: 18px; font-weight: 500; text-align: center; text-wrap: pretty; }

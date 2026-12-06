@@ -133,6 +133,13 @@
       "date": "2026-12-06",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJHN9YqThbm6Uf7LWXDEo3ey",
       "resume": "GitHub relance schema.sql sur Supabase à chaque fusion, avant de publier l'app."
+    },
+    {
+      "id": "S-barre-nuit",
+      "titre": "Revoir la barre de l'écran d'une nuit",
+      "date": "2026-12-06",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJVxRTyiK2u9NYrdMU7obCLv",
+      "resume": "Heures réelles au-dessus de la barre de l'écran d'une nuit, textes retirés de Paramètres et d'Activité."
     }
   ],
   "entrees": [
@@ -2270,6 +2277,76 @@
       ],
       "citation": "",
       "texte": "- Envoyée à la borne du matin (8h par défaut), une fois par matin, seulement si la nuit du jour n'est pas encore saisie.\n- Trois phrases qui tournent selon le jour : « Bien dormi ? 😴 / Note ta nuit en 10 secondes, tes pdv t'attendent. », « Debout ! ☀️ / Note tes heures de coucher et de lever pour récolter tes pdv. », « Alors, cette nuit ? / Coucher, lever, et hop : tes pdv tombent. Ça prend 10 secondes. »\n- La toucher ouvre directement la saisie de la nuit.\n- Profil › Paramètres › « Rappels » : un interrupteur pour le soir, un pour le matin, par téléphone. La proposition de l'accueil active les deux.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-101",
+      "titre": "Écran d'une nuit : heures réelles de coucher et de lever en violet au-dessus de la barre",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T21:50+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-barre-nuit",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJVxRTyiK2u9NYrdMU7obCLv",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJVxRTyiK2u9NYrdMU7obCLv",
+      "remplace": [],
+      "precise": [
+        "E-074"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Ne regarde pas l'UI mais plutot l'UX ici\nLe comportemnt que j'aimerai c'est que en violet on ait les heures de coucher et de levé.\nEn en phrase en dessous \"Tu as dormi X heures (+77 pdv)\"\nSi tu t'endors avant ta fenêtre alors soit.\nSi tu t'endors après alors on garde le comportement actuel, genre tu vois une barre transparente en dessous.\n\nPourquoi c'est gros comme ça\nGarde la taille initiale.",
+      "texte": "Les bornes au-dessus de la barre sont remplacées par les heures réelles, calées sur les bouts de la barre. Couché avant la fenêtre : la barre part du bord gauche. Phrase : « Tu as dormi 5h30 (+55 pdv) ».\n\n\nTaille des anciennes bornes (16 px). Choix de Claude : nuit parfaite = « Tu as dormi 10h30 : nuit parfaite (+153 pdv) » ; barre très courte = les deux heures serrées au centre.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-102",
+      "titre": "Heures de la barre dorées sur une nuit parfaite, graisse 500",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T21:55+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-barre-nuit",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJUHsgCxt7dBRWZJdKi7Mr2P",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJVxRTyiK2u9NYrdMU7obCLv",
+      "remplace": [],
+      "precise": [
+        "E-101"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Pour l'écran parfait, fait en sorte que les chiffres soit de la même couleur que le cording \"nuit parfaite\"\n\nMet une graisse à 500 sur le museo sans des horaires",
+      "texte": "Doré #f3be4f, comme « nuit parfaite ». Graisse 500 : Nunito Sans 500 (repli de Museo Sans) est maintenant chargée.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-103",
+      "titre": "Paramètres et Activité sans textes explicatifs",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T21:59+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-barre-nuit",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJAsWaWZcCCf8vRmajoPVHdo",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJVxRTyiK2u9NYrdMU7obCLv",
+      "remplace": [],
+      "precise": [
+        "E-081",
+        "E-082"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Ok maintenant dans l'écran paramètres supprime le texte \"tes bornes définisses ta fenetre de sommeil\" pas besoin\nPareil pour la phrase \"une nuit raté = moins de ...\"\nsupprime aussi \"pseudo dans le classement\"\nEt aussi les textes explicatifs sdans heures de someil et points de vie : \"Nuit et siest comprises...\" et \"Nuits, siestes et bonus compris...\"",
+      "texte": "Sous les bornes il reste « Fenêtre de 10h. ». Le titre du pseudo reste lu par les lecteurs d'écran.",
       "remplace_par": []
     }
   ]

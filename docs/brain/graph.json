@@ -2351,25 +2351,25 @@
     },
     {
       "id": "E-104",
-      "titre": "Le pseudo de la personne dans les notifications",
+      "titre": "Les deux notifications du matin d'Ewen, avec le pseudo",
       "type": "décision",
       "statut": "active",
-      "date": "2026-12-06T22:11+01:00",
+      "date": "2026-12-06T22:15+01:00",
       "sujet": "produit",
       "auteur": "Ewen",
       "source": "S-rappel",
-      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJKDSVyu9KM3166LGqhFNqFY",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJURyuHjjH1g9o2YUGGkRmuB",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
       "remplace": [],
       "precise": [
-        "E-093",
-        "E-098"
+        "E-098",
+        "E-099"
       ],
       "dans": [
         "app"
       ],
-      "citation": "Est-ce que je peux ajouter le pseudo d'un membre dans la notif ?\n\nCelui qui reçoit la notif",
-      "texte": "Titres : « Bientôt l'heure de dormir, Ewen 🌙 », « Bien dormi, Ewen ? 😴 », « Debout Ewen ! ☀️ », « Alors Ewen, cette nuit ? ». Sans pseudo, les titres d'avant (placement du pseudo : proposition de Claude).",
+      "citation": "1.\nBien dormi ma petite (/mon petit) [pseudo] ?\nAjoute ta nuit pour récolter tes points de vie !\n\n2.\nHolaaa [pseudo] 🥰🥰\nAlors, t'as dormi combien de temps cette nuit ?\n\nPour les deux notif matinale",
+      "texte": "Elles remplacent les trois phrases du matin proposées par Claude ([[E-099]]), une par jour à tour de rôle. Slip ne connaissant pas le genre, « ma petite / mon petit » est retiré en attendant le choix d'Ewen (« Bien dormi [pseudo] ? »). Sans pseudo : « Bien dormi ? », « Holaaa 🥰🥰 ». Le soir ne change pas.",
       "remplace_par": []
     }
   ]

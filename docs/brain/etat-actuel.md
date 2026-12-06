@@ -60,7 +60,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Page Profil, ouverte par l'avatar en haut à droite : onglet « Activité » par défaut (cette semaine contre la semaine dernière, en pdv ou en heures, courbe cumulée), « Paramètres » (fenêtre, compte) ([[E-081]]) ; semaine dernière comptée jusqu'au même jour, siestes comprises (proposition [[E-082]]). Sans textes explicatifs sous la courbe ni dans Paramètres ([[E-103]]).
 - Photo de profil facultative : étape « Ton profil » de la première connexion, menu Ajouter/Changer, Supprimer, Annuler en touchant la photo ; affichée partout ([[E-083]]).
 - Classement d'un groupe : l'icône historique en haut à droite choisit la semaine, plus d'onglets ([[E-085]]).
-- Rappels : une notification 20 min avant la borne du soir ([[E-093]]) et un « Bien dormi ? » le matin ([[E-098]]) à la borne du matin si la nuit n'est pas saisie, qui ouvre la saisie ; deux interrupteurs par téléphone dans Profil › Paramètres, proposition sur l'accueil ; sur iPhone, seulement depuis l'écran d'accueil (propositions [[E-094]], [[E-099]]). Le titre contient le pseudo de la personne ([[E-104]]).
+- Rappels : une notification 20 min avant la borne du soir ([[E-093]]) et un « Bien dormi ? » le matin ([[E-098]]) à la borne du matin si la nuit n'est pas saisie, qui ouvre la saisie ; deux interrupteurs par téléphone dans Profil › Paramètres, proposition sur l'accueil ; sur iPhone, seulement depuis l'écran d'accueil (propositions [[E-094]], [[E-099]]). Le matin, les deux phrases d’Ewen avec le pseudo, à tour de rôle ([[E-104]]).
 
 ## Design
 

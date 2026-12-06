@@ -241,12 +241,13 @@ begin
       sim := 0; prev_ratee := true; prev_missing := true;
     end if;
   end if;
-  perfect := not is_first and sim = 1 and in_win >= win.len;
+  -- Nuit parfaite : toute la fenêtre dormie, sans condition de régularité (Ewen, 06/12).
+  perfect := in_win >= win.len;
   -- Nuit ratée : moins de 70 % de la fenêtre dormie (la régularité ne compte plus).
   ratee := ratio < 0.7;
   pts_in := (in_win::float8 / 60) * 10;
   pts_out := (outside::float8 / 60) * 5;
-  sim_bonus := case when sim is not null and sim > 0.8 then 20 else 0 end;
+  sim_bonus := case when sim is not null and sim >= 0.8 then 10 else 0 end;
   perfect_bonus := case when perfect then 50 else 0 end;
   base := pts_in + pts_out + sim_bonus + perfect_bonus;
   buff := prev_ratee and ratio >= 0.8;

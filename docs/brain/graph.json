@@ -114,6 +114,13 @@
       "resume": "Portage dans l'app des changements du 05/12 et stockage des photos dans Supabase."
     },
     {
+      "id": "S-rappel",
+      "titre": "Rappeler l'heure du coucher",
+      "date": "2026-12-06",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "resume": "Notification 20 min avant le début de la fenêtre de sommeil et « Bien dormi ? » le matin (Web Push, fonction Edge Supabase)."
+    },
+    {
       "id": "S-nuit-parfaite",
       "titre": "Simplifier la nuit parfaite",
       "date": "2026-12-06",
@@ -2111,6 +2118,48 @@
       "remplace_par": []
     },
     {
+      "id": "E-093",
+      "titre": "Une notification 20 min avant l'heure de coucher prévue",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T09:35+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-rappel",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "app"
+      ],
+      "citation": "J'aimerai pouvoir envoyer une notification 20min avant l'heure de sommeil prévu par les utilisateurs",
+      "texte": "L'heure de sommeil prévue est la borne du soir de la fenêtre de sommeil (réglages, 22h par défaut) : le rappel part à 21h40 avec les bornes par défaut. Mise en œuvre et choix détaillés dans [[E-094]].",
+      "remplace_par": []
+    },
+    {
+      "id": "E-094",
+      "titre": "Rappel du coucher par Web Push, à activer par téléphone",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-06T09:55+01:00",
+      "sujet": "tech",
+      "auteur": "Claude",
+      "source": "S-rappel",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "remplace": [],
+      "precise": [
+        "E-093"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "",
+      "texte": "- Notifications Web Push (PWA). Sur iPhone, elles ne marchent que dans l'app ouverte depuis l'écran d'accueil (iOS 16.4 ou plus) ; dans Safari, le réglage le dit.\n- Interrupteur « Rappel du coucher » dans Profil › Paramètres, par téléphone. Une proposition « Activer / Plus tard » s'affiche une fois sur l'accueil, là où ça peut marcher.\n- Côté serveur : pg_cron appelle chaque minute la fonction Edge « rappel-coucher », qui envoie au plus un rappel par soir et par téléphone, dans le fuseau horaire du téléphone, jusqu'à 15 min de retard. Le rappel suit la fenêtre actuelle (pas celle du jour où il a été activé).\n- Texte : « Bientôt l'heure de dormir » / « Ton coucher est prévu à 22h, dans 20 min. Pose ton téléphone et prépare-toi. »\n- Clés VAPID créées par la fonction Edge au premier passage et gardées dans la base : rien à copier à la main.\n- Le rappel part aussi les soirs où la nuit précédente n'a pas été saisie, sans condition.",
+      "remplace_par": []
+    },
+    {
       "id": "E-095",
       "titre": "Nuit parfaite = toute la fenêtre dormie, sans condition de régularité",
       "type": "décision",
@@ -2176,6 +2225,51 @@
       ],
       "citation": "Tu peux pas relancer le SQL toi même ?\n\nOui met le moi en palce",
       "texte": "Réponse au plan proposé : à chaque push sur `main` (ou lancement manuel), l'action « Test and deploy » relance `supabase/schema.sql` puis `notify pgrst, 'reload schema';` en une transaction, avant de publier l'app ; une erreur bloque la publication. Choix de Claude : relance à chaque fusion (pas seulement quand schema.sql change), adresse du Session pooler dans le secret `SUPABASE_DB_URL`, étape sautée tant que le secret manque. Mode d'emploi : `docs/supabase-automatique.md`. Les fonctions Edge restent à déployer à la main.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-098",
+      "titre": "Une notification le matin pour demander si on a bien dormi",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T10:39+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-rappel",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ2fod3c3WNB5mEZVZQ3DdgY",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "remplace": [],
+      "precise": [
+        "E-093"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "mais avant ça je veux envoyer une notification le matin, pour demander si les gens ont bien dormi ?",
+      "texte": "Mise en œuvre et choix détaillés dans [[E-099]].",
+      "remplace_par": []
+    },
+    {
+      "id": "E-099",
+      "titre": "« Bien dormi ? » à la borne du matin, si la nuit n'est pas saisie, deux interrupteurs",
+      "type": "proposition",
+      "statut": "active",
+      "date": "2026-12-06T10:55+01:00",
+      "sujet": "tech",
+      "auteur": "Claude",
+      "source": "S-rappel",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ2fod3c3WNB5mEZVZQ3DdgY",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
+      "remplace": [],
+      "precise": [
+        "E-098",
+        "E-094"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "",
+      "texte": "- Envoyée à la borne du matin (8h par défaut), une fois par matin, seulement si la nuit du jour n'est pas encore saisie.\n- Trois phrases qui tournent selon le jour : « Bien dormi ? 😴 / Note ta nuit en 10 secondes, tes pdv t'attendent. », « Debout ! ☀️ / Note tes heures de coucher et de lever pour récolter tes pdv. », « Alors, cette nuit ? / Coucher, lever, et hop : tes pdv tombent. Ça prend 10 secondes. »\n- La toucher ouvre directement la saisie de la nuit.\n- Profil › Paramètres › « Rappels » : un interrupteur pour le soir, un pour le matin, par téléphone. La proposition de l'accueil active les deux.",
       "remplace_par": []
     }
   ]

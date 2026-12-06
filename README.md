@@ -74,6 +74,13 @@ override with `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`, or set `VIT
 - **Friend profile**: tapping a friend in a ladder opens their pseudo and this week's chart. `friend_week(friend, monday)` returns their name, bounds, nights and naps of that week,
   only if you share a group with them (the tables stay readable by their owner only).
   `src/domain/serverGroups.test.ts` checks them in PGlite.
+- **Reminders** (06/12): Web Push notifications 20 min before the start of the sleep window, and « Bien dormi ? » at its end when the night
+  isn't saved yet (it opens the night entry, `?nuit=1`). Two switches per phone (Profil › Paramètres), or the one-time offer on the home screen;
+  on iPhone only from the home-screen app, iOS 16.4+.
+  The phone's subscription and time zone go to `save_push` (table `push_subscriptions`). Every minute, pg_cron calls the Edge Function
+  `supabase/functions/rappel-coucher` (deployed with JWT verification off), which asks `rappels_a_envoyer()` who is due (at most once an evening or a morning,
+  up to 15 min late) and sends the pushes. The VAPID keys are created by the function on its first run and kept in `app_private.push_keys`.
+  `public/push-sw.js` (imported by the service worker) shows the notification. `src/domain/serverReminder.test.ts` checks the SQL in PGlite.
 
 Code: `src/data/supabaseRepository.ts` (implements `Repository`, sends only what changed),
 `src/data/social.ts` (groups, ladder), `src/hooks/useAccount.ts`, `src/components/SignIn.tsx`, `src/components/Groups.tsx`, `src/Root.tsx`.

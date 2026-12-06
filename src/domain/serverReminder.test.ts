@@ -1,0 +1,115 @@
+// The bedtime reminder (supabase/schema.sql, « Rappel du coucher »): who gets a notification, and when.
+// Runs that SQL in an in-memory Postgres (PGlite), like serverGroups.test.ts.
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+
+const sql = (path: string) => readFileSync(new URL(`../../supabase/${path}`, import.meta.url), 'utf8');
+
+describe('bedtime reminder (SQL)', () => {
+  let db: PGlite;
+  const as = (user: string | null) => db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user ?? '']);
+  const newUser = async (start: number) => {
+    const id = (await db.query<{ id: string }>('insert into auth.users default values returning id')).rows[0].id;
+    await db.query('update public.profiles set name = $1, bounds_start = $2 where id = $3', ['x', start, id]);
+    return id;
+  };
+  const subscribe = async (user: string, endpoint: string, tz: string) => {
+    await as(user);
+    await db.query('select public.save_push($1, $2, $3, $4)', [endpoint, 'p', 'a', tz]);
+    await as(null);
+  };
+  const dueAll = async (now: string) =>
+    (await db.query<{ endpoint: string; kind: string; bed: number; wake: number }>(
+      'select endpoint, kind, bed, wake from public.rappels_a_envoyer($1::timestamptz) order by kind, endpoint', [now])).rows;
+  /** evening reminders only, as { endpoint, bed } */
+  const due = async (now: string) =>
+    (await dueAll(now)).filter((r) => r.kind === 'soir').map(({ endpoint, bed }) => ({ endpoint, bed }));
+  const dayOf = (iso: string) => Math.round(Date.parse(iso) / 86400000);
+
+  beforeAll(async () => {
+    db = new PGlite();
+    await db.exec(sql('test/auth-stub.sql'));
+    await db.exec(sql('schema.sql'));
+    await db.exec(sql('schema.sql')); // safe to run again
+  }, 60000);
+  afterAll(async () => {
+    await db?.close();
+  });
+
+  it('sends once, from 20 min before bedtime, in the phone time zone', async () => {
+    const paris = await newUser(22 * 60); // 22:00
+    await subscribe(paris, 'https://push.example/paris', 'Europe/Paris');
+    // 6 December: Paris is UTC+1. 21:39 in Paris = 20:39 UTC.
+    expect(await due('2026-12-06T20:39:00Z')).toEqual([]);
+    expect(await due('2026-12-06T20:40:00Z')).toEqual([{ endpoint: 'https://push.example/paris', bed: 1320 }]);
+    expect(await due('2026-12-06T20:41:00Z')).toEqual([]); // already sent tonight
+    expect(await due('2026-12-07T20:52:00Z')).toEqual([{ endpoint: 'https://push.example/paris', bed: 1320 }]); // next evening, a bit late
+  });
+
+  it('skips a reminder more than 15 min late', async () => {
+    const u = await newUser(23 * 60);
+    await subscribe(u, 'https://push.example/late', 'UTC');
+    expect(await due('2026-12-06T22:55:00Z')).toEqual([]);
+  });
+
+  it('handles a bedtime just after midnight', async () => {
+    const u = await newUser(10); // 00:10 → reminder at 23:50 the day before
+    await subscribe(u, 'https://push.example/midnight', 'UTC');
+    expect(await due('2026-12-06T23:49:00Z')).toEqual([]);
+    expect(await due('2026-12-06T23:55:00Z')).toEqual([{ endpoint: 'https://push.example/midnight', bed: 10 }]);
+    expect(await due('2026-12-07T00:02:00Z')).toEqual([]); // same evening, after midnight
+  });
+
+  it('follows the current sleep window and an unknown time zone falls back to Paris', async () => {
+    const u = await newUser(22 * 60);
+    await subscribe(u, 'https://push.example/moved', 'Mars/Olympus');
+    await db.query('update public.profiles set bounds_start = 1380 where id = $1', [u]);
+    expect(await due('2026-12-08T21:40:00Z')).toEqual([{ endpoint: 'https://push.example/moved', bed: 1380 }]);
+  });
+
+  it('lets people manage only their own phones', async () => {
+    const a = await newUser(22 * 60);
+    const b = await newUser(22 * 60);
+    await subscribe(a, 'https://push.example/a', 'UTC');
+    await as(b);
+    await db.query('select public.drop_push($1)', ['https://push.example/a']);
+    await as(null);
+    expect((await db.query('select 1 from public.push_subscriptions where endpoint = $1', ['https://push.example/a'])).rows).toHaveLength(1);
+    await as(a);
+    await db.query('select public.drop_push($1)', ['https://push.example/a']);
+    await as(null);
+    expect((await db.query('select 1 from public.push_subscriptions where endpoint = $1', ['https://push.example/a'])).rows).toHaveLength(0);
+  });
+
+  it('asks « Bien dormi ? » at the end of the window, unless the night is saved', async () => {
+    const u = await newUser(22 * 60); // window 22:00 → 08:00 (default end)
+    await subscribe(u, 'https://push.example/morning', 'Europe/Paris');
+    // 10 December: 07:59 in Paris = 06:59 UTC.
+    expect((await dueAll('2026-12-10T06:59:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]);
+    expect((await dueAll('2026-12-10T07:00:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning')))
+      .toEqual([{ endpoint: 'https://push.example/morning', kind: 'matin', bed: 1320, wake: 480 }]);
+    expect((await dueAll('2026-12-10T07:05:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]); // once a morning
+    // 11 December: the night is already saved → nothing.
+    await db.query('select app_private.add_night($1, $2, $3, $4)', [u, dayOf('2026-12-11'), '22:00', '07:50']);
+    expect((await dueAll('2026-12-11T07:02:00Z')).filter((r) => r.kind === 'matin' && r.endpoint.endsWith('morning'))).toEqual([]);
+  });
+
+  it('lets each phone keep only the evening or only the morning', async () => {
+    const u = await newUser(22 * 60);
+    await as(u);
+    await db.query('select public.save_push($1, $2, $3, $4, $5, $6)', ['https://push.example/choice', 'p', 'a', 'UTC', false, true]);
+    // saved again without choices (new time zone…): the choices stay
+    await db.query('select public.save_push($1, $2, $3, $4)', ['https://push.example/choice', 'p', 'a', 'UTC']);
+    await as(null);
+    expect((await dueAll('2026-12-12T21:41:00Z')).filter((r) => r.endpoint.endsWith('choice'))).toEqual([]);
+    expect((await dueAll('2026-12-13T08:01:00Z')).filter((r) => r.endpoint.endsWith('choice')).map((r) => r.kind)).toEqual(['matin']);
+  });
+
+  it('keeps the first VAPID keys', async () => {
+    expect((await db.query('select public.push_public_key() as k')).rows).toEqual([{ k: null }]);
+    await db.query(`select * from public.push_keys('PUB1', '{"d":"1"}')`);
+    const r = await db.query<{ public_key: string }>(`select * from public.push_keys('PUB2', '{"d":"2"}')`);
+    expect(r.rows[0].public_key).toBe('PUB1');
+    expect((await db.query('select public.push_public_key() as k')).rows).toEqual([{ k: 'PUB1' }]);
+  });
+});

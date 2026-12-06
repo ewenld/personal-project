@@ -32,9 +32,34 @@ jobs:
         with:
           path: dist
 
-  deploy:
+  # Relance supabase/schema.sql sur la base Supabase, puis recharge l'API (notify pgrst),
+  # avant de publier l'app : la base est toujours à jour quand la nouvelle version arrive.
+  # Le fichier se relance sans risque (il ne supprime aucune donnée). Tout se fait en une
+  # transaction : en cas d'erreur, rien n'est changé dans la base et l'app n'est pas publiée.
+  # Sans le secret SUPABASE_DB_URL, l'étape est sautée (avec un avertissement).
+  database:
     if: github.ref == 'refs/heads/main'
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relancer schema.sql sur Supabase
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::Secret SUPABASE_DB_URL absent : schema.sql n'a pas été relancé. Voir docs/supabase-automatique.md."
+            exit 0
+          fi
+          psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
+            -c "set client_min_messages to warning;" \
+            -f supabase/schema.sql \
+            -c "notify pgrst, 'reload schema';"
+          echo "schema.sql relancé et API rechargée."
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, database]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

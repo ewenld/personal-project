@@ -126,6 +126,13 @@
       "date": "2026-12-06",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJSZd6kWu4u6Rmja6QZMLADA",
       "resume": "Nuit parfaite sans régularité, bonus de régularité à +10 pdv dès 80 %."
+    },
+    {
+      "id": "S-sql-auto",
+      "titre": "Relancer le SQL Supabase automatiquement",
+      "date": "2026-12-06",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJHN9YqThbm6Uf7LWXDEo3ey",
+      "resume": "GitHub relance schema.sql sur Supabase à chaque fusion, avant de publier l'app."
     }
   ],
   "entrees": [
@@ -2202,6 +2209,26 @@
     },
     {
       "id": "E-097",
+      "titre": "Le SQL Supabase est relancé automatiquement par GitHub à chaque fusion",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-06T10:31+01:00",
+      "sujet": "tech",
+      "auteur": "Ewen",
+      "source": "S-sql-auto",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJHN9YqThbm6Uf7LWXDEo3ey",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJHN9YqThbm6Uf7LWXDEo3ey",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "app"
+      ],
+      "citation": "Tu peux pas relancer le SQL toi même ?\n\nOui met le moi en palce",
+      "texte": "Réponse au plan proposé : à chaque push sur `main` (ou lancement manuel), l'action « Test and deploy » relance `supabase/schema.sql` puis `notify pgrst, 'reload schema';` en une transaction, avant de publier l'app ; une erreur bloque la publication. Choix de Claude : relance à chaque fusion (pas seulement quand schema.sql change), adresse du Session pooler dans le secret `SUPABASE_DB_URL`, étape sautée tant que le secret manque. Mode d'emploi : `docs/supabase-automatique.md`. Les fonctions Edge restent à déployer à la main.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-098",
       "titre": "Une notification le matin pour demander si on a bien dormi",
       "type": "décision",
       "statut": "active",
@@ -2219,11 +2246,11 @@
         "app"
       ],
       "citation": "mais avant ça je veux envoyer une notification le matin, pour demander si les gens ont bien dormi ?",
-      "texte": "Mise en œuvre et choix détaillés dans [[E-098]].",
+      "texte": "Mise en œuvre et choix détaillés dans [[E-099]].",
       "remplace_par": []
     },
     {
-      "id": "E-098",
+      "id": "E-099",
       "titre": "« Bien dormi ? » à la borne du matin, si la nuit n'est pas saisie, deux interrupteurs",
       "type": "proposition",
       "statut": "active",
@@ -2235,7 +2262,7 @@
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQGNv6waTs9QisjZTPzZhwq",
       "remplace": [],
       "precise": [
-        "E-097",
+        "E-098",
         "E-094"
       ],
       "dans": [

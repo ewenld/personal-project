@@ -60,7 +60,7 @@ Points are frozen when a night is saved: changing the bounds does not recompute 
 The app talks to a Supabase project (URL and publishable key in `src/config.ts`, both public;
 override with `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`, or set `VITE_SUPABASE_URL=` to run offline with data in the browser).
 
-- **Database**: `supabase/schema.sql`, pasted once in Supabase > SQL Editor (safe to run again).
+- **Database**: `supabase/schema.sql`, re-run automatically on Supabase by GitHub Actions on every push to main, before the Pages deploy (secret `SUPABASE_DB_URL`, see `docs/supabase-automatique.md`; safe to run again).
   Tables `profiles`, `nights`, `naps`, `friendships`, `groups`, `group_members`, all behind row-level security: each person reads only their own rows.
   When the file changes (new rules, new tables), paste it again before merging the PR that changes it.
 - **Anti-cheat**: the app never writes points. It sends the times to `save_night` / `save_nap`, and Postgres computes the pdv

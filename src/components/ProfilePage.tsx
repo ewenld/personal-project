@@ -64,7 +64,7 @@ export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClea
         <button role="tab" aria-selected={tab === 'settings'} onClick={() => setTab('settings')}>Paramètres</button>
       </div>
       {tab === 'activity' ? (
-        <Activity state={state} today={today} stats={stats} />
+        <Activity data={state} today={today} stats={stats} />
       ) : (
         <Settings bounds={state.bounds} hasDemo={hasDemo} onSaveBounds={onSaveBounds} onClearDemo={onClearDemo} account={account} reminder={reminder} />
       )}
@@ -77,10 +77,13 @@ export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClea
 
 const DAY2 = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'];
 
-/** « Activité »: this week against last week up to the same day, in pdv or hours, as running totals Monday → Sunday. */
-function Activity({ state, today, stats }: { state: AppState; today: Day; stats: WeekStats }) {
+/**
+ * « Activité »: this week against last week up to the same day, in pdv or hours, as running totals Monday → Sunday.
+ * Also the profile of a friend (Ewen, 13/12), with their nights of this week and last week.
+ */
+export function Activity({ data, today, stats }: { data: Pick<AppState, 'nights' | 'naps'>; today: Day; stats: Pick<WeekStats, 'perfect' | 'avg'> }) {
   const [m, setM] = useState<Metric>('pts');
-  const c = compareWeeks(state, today, m);
+  const c = compareWeeks(data, today, m);
   const fmt = (v: number) => (m === 'pts' ? <>{v} <small>pdv</small></> : fmtDur(v));
   const unit = (v: number) => (m === 'pts' ? `${v} pdv` : fmtDur(v));
 

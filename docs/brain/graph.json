@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-06",
+  "genere": "2026-12-13",
   "sources": [
     {
       "id": "S-origine",
@@ -140,6 +140,13 @@
       "date": "2026-12-06",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJVxRTyiK2u9NYrdMU7obCLv",
       "resume": "Heures réelles au-dessus de la barre de l'écran d'une nuit, textes retirés de Paramètres et d'Activité."
+    },
+    {
+      "id": "S-groupe-epure",
+      "titre": "Rendre Slip plus amusant entre amis",
+      "date": "2026-12-13",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "resume": "Page de groupe épurée, croix des tiroirs, Museo partout, fond sans étoiles, profil d'un ami comme « Mon profil »."
     }
   ],
   "entrees": [
@@ -1457,7 +1464,7 @@
       "id": "E-063",
       "titre": "Toucher un ami ouvre son profil, pseudo et graphique « Cette semaine »",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-30T08:37+01:00",
       "sujet": "en-ligne",
       "auteur": "Ewen",
@@ -1471,7 +1478,9 @@
       "dans": [],
       "citation": "J'aimerai pouvoir cliquer sur le profil d'un de mes amis et quand je clique sur ton profil je vois\n\n* Son pseudo\n* Une catégorie \"Cette semaine\" avec en dessous son graph de sommeil de la semaine actuelle",
       "texte": "Dans le classement d'un groupe, toucher un ami ouvre une page plein écran : son pseudo, puis « Cette semaine » et le même graphique lundi → dimanche que l'écran principal.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-110"
+      ]
     },
     {
       "id": "E-064",
@@ -1498,7 +1507,7 @@
       "id": "E-065",
       "titre": "Profil d'un ami : pdv et moyenne par nuit, barres touchables en lecture seule",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-30T08:49+01:00",
       "sujet": "en-ligne",
       "auteur": "Ewen",
@@ -1513,7 +1522,9 @@
       "dans": [],
       "citation": "Non très bien, peux tu ajouter la moyenne par nuit et le nombre de pv comme sur mon profil & la possibilité de cliquer sur ses barres (sans modifier juste en lecture seule)",
       "texte": "Sous le graphique de l'ami : « X pdv cette semaine » et « Moyenne … par nuit », calculés comme sur l'écran principal. Toucher une de ses barres ouvre le même détail de nuit (« Léa a dormi … »), sans conseil pour demain et sans rien à modifier. Remplace le point « barres non touchables » de [[E-064]] ; Ewen n'a pas changé les autres choix.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-110"
+      ]
     },
     {
       "id": "E-066",
@@ -1918,7 +1929,7 @@
       "id": "E-084",
       "titre": "« X pdv cette semaine » reste en Museo Sans",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-12-05T21:16+01:00",
       "sujet": "design",
       "auteur": "Ewen",
@@ -1935,7 +1946,9 @@
       ],
       "citation": "Je veux que la police du 242 pdv cette semaine reste en museo sans comme avant",
       "texte": "Exception aux titres en capitales de [[E-079]] : casse normale, même taille qu'avant.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-108"
+      ]
     },
     {
       "id": "E-085",
@@ -2055,7 +2068,7 @@
       "id": "E-090",
       "titre": "« Semaine du … » en Museo Sans, « X pdv cette semaine » en Museo Sans 700",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-12-05T22:15+01:00",
       "sujet": "design",
       "auteur": "Ewen",
@@ -2073,7 +2086,9 @@
       ],
       "citation": "Modifie aussi le texte \"semaine du 30 au 6 decembre en museo sans stp\n\nEt met en museo 700 le 598pdv cette semaine",
       "texte": "Le titre de la semaine en haut de l'écran quitte les capitales Archivo : Museo Sans 600, 13 px, casse normale (lecture de Claude, comme le compteur de pdv de [[E-084]]). Le compteur « X pdv cette semaine » passe en gras 700.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-108"
+      ]
     },
     {
       "id": "E-091",
@@ -2393,6 +2408,123 @@
       ],
       "citation": "Peux tu ne pas afficher ce texte à propos des nuit parfaite sur cet écran stp",
       "texte": "Même soir (22:22), Ewen : « Supprime cette phrase aussi : Seulement sur ce téléphone. Les heures suivent ta fenêtre de sommeil si tu la changes. » : retirée sous les rappels de Paramètres.\n\nLe conseil après une nuit ratée (« Dors au moins 8h… ») et celui de la première nuit restent.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-106",
+      "titre": "Page d'un groupe épurée : réglages derrière une icône, résultats le dimanche à 20 h",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-13T19:05+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJAy6S1KMnmRdroLesWSdW6u",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [
+        "E-085"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "avant tout sur l'écran de groupe je veux pas que ça soit afficher \"groupe\" y'a juste besoin de la fleche retour\nje veux pas non plus que ça soit mentionné \"créer par toi - 3 membres - renommer\"\nEnlève aussi \"suppromer\"\nEnlève aussi \"cette semaine\" et \"7-13 dev - pdv des nuits et des siestes\"\nToutes les actions que je peux faire je veux qu'elles soient ranger derrière un icone paramètre en haut à droite de l'écran à droite de l'icone time back déjà présent. Tu décales le time back un peu à gauche dcp mais quand meme sur la droite de l'écran.\nEnsuite le seul texte qu'on veut afficher c'est\n\"Les resultats du classement chaque dimanche à 20h, heure de Paris !\"\nEt en dessous comme info\n\"Plus que X heures\" ou \"Encore 4 jours\" en fonction de la durée restante",
+      "texte": "Puis (19:09) : « pas besoin de mettre la phrase \"Les résultats du classement chaque dimanche à 20h, heure de Paris !\" en gras, met la en normal ».\n\nChoix de Claude (propositions) : « Plus que X heures » dans les dernières 24 h, sinon « Encore X jours » arrondi vers le bas ; « Les résultats sont tombés ! » du dimanche 20 h à minuit ; une semaine passée affiche « Semaine du … » et « Revenir à cette semaine ». Le réglage du groupe ouvre un tiroir : Inviter, Renommer et Supprimer (créateur).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-107",
+      "titre": "Plus de fond étoilé, sur toutes les pages",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-13T19:09+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJFZX1QD3vQEyKpsBg7LffaG",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [
+        "E-079"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "enlève le fond étoilé sur toutes les pages",
+      "texte": "Précise « enlève aussi les étoiles du fonds » (19:07). Le dégradé violet reste.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-108",
+      "titre": "Tous les textes en Museo Sans, sauf le gros chiffre de l'écran après la saisie d'une nuit",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-13T19:11+01:00",
+      "sujet": "design",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJX5N3YYRZiyNyozGpCFuCUT",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [
+        "E-084",
+        "E-090"
+      ],
+      "precise": [
+        "E-079"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Je veux du museo partout mais je veux que tu gardes la police précédente pour l'écran de réveil / quand j'ai rentré ma nuit",
+      "texte": "Après « Je veux tous les textes de l'app en museo » (19:07). Le gros chiffre de l'écran « pdv récoltés » garde l'Archivo étiré ; celui du récap passe en Museo (interprétation de Claude). Museo Sans n'est pas embarquée dans l'app : repli Nunito Sans tant que le fichier woff2 n'est pas fourni.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-109",
+      "titre": "Une croix en haut à droite ferme les tiroirs, sans bouton Fermer ou Annuler",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-13T19:10+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ4dKJK9A6sUsdvTwtFP2wHk",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "plutot que d'avoir un gros bouton \"fermeer\" quand j'ouvre paramètre ou autre chose que fait s'ouvrir un drawer, juste met une crois dans le drawer en haut à droite qui permet de le fermer quand il s'ouvre",
+      "texte": "Les boutons d'action (Enregistrer, Continuer) restent.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-110",
+      "titre": "Le profil d'un ami est la même page que « Mon profil », onglet Activité seulement",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-13T19:14+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJWj24UBrhMbLLtx473y1sXd",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [
+        "E-063",
+        "E-065"
+      ],
+      "precise": [],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "quand je clique sur le profil de quelqu'un je veux arriver sur la page équivalente à celle qui se trouve sur mon profil quand je clique sur \"mon profil\" (sans voir leurs paramètres à eux evidemment)",
+      "texte": "Remplace le graphique de la semaine et le détail des nuits en lecture seule. La semaine dernière de l'ami est chargée en plus pour la comparaison.",
       "remplace_par": []
     }
   ]

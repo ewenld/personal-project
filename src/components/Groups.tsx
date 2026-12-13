@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../domain/types.ts';
-import { avgText, weekRange } from '../domain/time.ts';
+import { weekRange } from '../domain/time.ts';
+import { resultsCountdown } from '../domain/results.ts';
 import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
 import { useFriendWeek } from '../hooks/useFriendWeek.ts';
-import { SleepChart } from './SleepChart.tsx';
-import { NightDoneScreen } from './NightDoneScreen.tsx';
+import { Activity } from './ProfilePage.tsx';
+import { Sheet } from './Sheet.tsx';
 import { Avatar } from './Avatar.tsx';
 import { WeeksSheet } from './WeeksSheet.tsx';
-import { HistoryIcon } from './icons.tsx';
+import { GearIcon, HistoryIcon } from './icons.tsx';
 
 /** Section « Amis » of the home screen: one card per group (name and your rank), then join or create. */
 export function GroupsSection({ groups, error, onOpen, onNew }: {
@@ -58,8 +59,9 @@ export function Page({ label, onBack, children, head, className = '' }: { label:
 }
 
 /**
- * Full-screen page of a group: ladder of a week (this week by default, the history icon picks another, Ewen 05/12 21:22),
- * invite, rename and delete for the creator.
+ * Full-screen page of a group (Ewen, 13/12): back arrow on the left; on the right the history (picks the week of
+ * the ladder) and the settings of the group (invite, rename and delete for the creator). Under the name, only
+ * « Les résultats du classement chaque dimanche à 20h, heure de Paris ! » and the time left.
  */
 export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted }: {
   social: Social;
@@ -83,6 +85,8 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
   /** the member whose profile is open */
   const [friend, setFriend] = useState<LadderRow | null>(null);
   const [picking, setPicking] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const countdown = useCountdown();
 
   useEffect(() => {
     let alive = true;
@@ -129,18 +133,24 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
       await social.deleteGroup(group.id);
       onDeleted(group.name);
     } catch (err) {
+      setMenu(false);
       setError((err as Error).message);
     }
+  };
+
+  const closeMenu = () => {
+    setMenu(false);
+    setConfirmDelete(false);
+    setShared(null);
   };
 
   // The group page stays mounted under the profile, so the ladder is not loaded again on the way back.
   if (friend) return <FriendPage social={social} friend={friend} monday={monday} today={today} onBack={() => setFriend(null)} />;
 
-  const n = rows?.length ?? group.members;
   return (
-    <Page label={group.name} onBack={picking ? () => setPicking(false) : onBack} head={<>
-      <span className="note">Groupe</span>
+    <Page label={group.name} onBack={picking ? () => setPicking(false) : menu ? closeMenu : onBack} className="group-page" head={<>
       <button type="button" className="hist page-hist" onClick={() => setPicking(true)} aria-label="Choisir la semaine"><HistoryIcon /></button>
+      <button type="button" className="gear page-gear" onClick={() => setMenu(true)} aria-label="Réglages du groupe"><GearIcon /></button>
     </>}>
       {renaming ? (
         <form className="inline" onSubmit={rename} noValidate>
@@ -150,16 +160,17 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
       ) : (
         <h1>{group.name}</h1>
       )}
-      <p className="note">
-        {group.isCreator ? 'Créé par toi' : `Créé par ${group.creatorName}`} · {n} membre{n > 1 ? 's' : ''}
-        {group.isCreator && !renaming && <> · <button type="button" className="link" onClick={() => setRenaming(true)}>Renommer</button></>}
-      </p>
+      <div className="results-info">
+        <p className="ri-main">Les résultats du classement chaque dimanche à 20h, heure de Paris !</p>
+        {week === monday && <p className="ri-left">{countdown}</p>}
+      </div>
       {error && <p className="err">{error}</p>}
-      <p className="week-pick">
-        <b>{week === monday ? 'Cette semaine' : `Semaine du ${weekRange(week)}`}</b>
-        <span className="note">{week === monday ? `${weekRange(week)} · ` : ''}pdv des nuits et des siestes</span>
-        {week !== monday && <button type="button" className="link" onClick={() => setWeek(monday)}>Revenir à cette semaine</button>}
-      </p>
+      {week !== monday && (
+        <p className="week-pick">
+          <b>Semaine du {weekRange(week)}</b>
+          <button type="button" className="link" onClick={() => setWeek(monday)}>Revenir à cette semaine</button>
+        </p>
+      )}
       {!rows && !error && <p className="note">Chargement…</p>}
       {rows && (
         <ol className="ladder">
@@ -178,30 +189,50 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
           ))}
         </ol>
       )}
-      {rows && rows.length <= 1 && <p className="note">Tu es seul pour l'instant. Invite tes amis : ils apparaîtront ici dès qu'ils ouvrent ton lien.</p>}
-      <button type="button" className="btn primary" onClick={invite}>Inviter dans ce groupe</button>
-      {shared && <p className="note share-out">{shared}</p>}
-      {group.isCreator && (confirmDelete ? (
-        <div className="confirm-del" role="alertdialog" aria-labelledby="delQ">
-          <p id="delQ"><strong>Supprimer « {group.name} » ?</strong> Le groupe et son classement disparaissent pour tous les membres. Vos nuits et vos pdv ne changent pas.</p>
-          <div className="btns">
-            <button type="button" className="btn secondary" onClick={() => setConfirmDelete(false)}>Annuler</button>
-            <button type="button" className="btn danger" onClick={remove}>Supprimer</button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="link danger-link" onClick={() => setConfirmDelete(true)}>Supprimer le groupe</button>
-      ))}
       {picking && (
         <WeeksSheet title="Classement de quelle semaine ?" weeks={weeks.includes(monday - 7) ? weeks : [monday, monday - 7]}
           current={monday} shown={week} above onClose={() => setPicking(false)}
           onPick={(w) => { setWeek(w); setPicking(false); }} />
       )}
+      {menu && (
+        <Sheet label={`Réglages de ${group.name}`} onClose={closeMenu} className="photo-sheet" above>
+          <h2>{group.name}</h2>
+          <button type="button" className="btn primary" onClick={invite}>Inviter dans ce groupe</button>
+          {shared && <p className="note share-out">{shared}</p>}
+          {group.isCreator && (
+            <button type="button" className="btn secondary" onClick={() => { closeMenu(); setName(group.name); setRenaming(true); }}>Renommer le groupe</button>
+          )}
+          {group.isCreator && (confirmDelete ? (
+            <div className="confirm-del" role="alertdialog" aria-labelledby="delQ">
+              <p id="delQ"><strong>Supprimer « {group.name} » ?</strong> Le groupe et son classement disparaissent pour tous les membres. Vos nuits et vos pdv ne changent pas.</p>
+              <div className="btns">
+                <button type="button" className="btn secondary" onClick={() => setConfirmDelete(false)}>Annuler</button>
+                <button type="button" className="btn danger" onClick={remove}>Supprimer</button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)}>Supprimer le groupe</button>
+          ))}
+        </Sheet>
+      )}
     </Page>
   );
 }
 
-/** Full-screen profile of a group member: pseudo, then « Cette semaine » with their sleep chart. */
+/** Time left until the results, refreshed every minute. */
+function useCountdown(): string {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return resultsCountdown(now);
+}
+
+/**
+ * Profile of a group member (Ewen, 13/12): the same page as your own profile, tab « Activité » only
+ * (this week against last week, in pdv or hours, perfect nights and average), without their settings.
+ */
 export function FriendPage({ social, friend, monday, today, onBack }: {
   social: Social;
   friend: LadderRow;
@@ -210,34 +241,21 @@ export function FriendPage({ social, friend, monday, today, onBack }: {
   onBack: () => void;
 }) {
   const { week, stats, error } = useFriendWeek(social, friend.userId, monday, today);
-  /** the night whose detail is open, read only */
-  const [detailDay, setDetailDay] = useState<Day | null>(null);
   const name = week?.name ?? friend.name;
-  const detail = detailDay !== null ? week?.nights[detailDay] : undefined;
   return (
-    // Escape closes the night detail first, then the profile.
-    <Page label={`Profil de ${name}`} onBack={detail ? () => setDetailDay(null) : onBack} head={<span className="note">Profil</span>}>
-      <div className="friend-head">
-        <Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} />
+    <Page label={`Profil de ${name}`} onBack={onBack} className="profile">
+      <div className="prof-banner" aria-hidden="true" />
+      <div className="prof-hero">
+        <span className="prof-av"><Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} /></span>
         <h1>{name}</h1>
+        {stats && <p className="prof-pill">{stats.pts} pdv cette semaine</p>}
       </div>
-      <section className="friend-week" aria-labelledby="fwTitle">
-        <h2 id="fwTitle">Cette semaine</h2>
-        <p className="note">Semaine du {weekRange(monday)}</p>
-        {error && <p className="err">{error}</p>}
-        {!week && !error && <p className="note">Chargement…</p>}
-        {week && <SleepChart monday={monday} today={today} nights={week.nights} naps={week.naps} bounds={week.bounds} onPick={setDetailDay} />}
-        {stats && (
-          <div className="stat">
-            <p className="main">{stats.pts} pdv cette semaine</p>
-            <p className="sub">{avgText(stats)}</p>
-          </div>
-        )}
-      </section>
-      {week && detail && detailDay !== null && (
-        <NightDoneScreen night={detail} bounds={week.bounds} day={detailDay} naps={week.naps[detailDay] ?? []}
-          friendName={name} onClose={() => setDetailDay(null)} />
-      )}
+      <div className="prof-tabs" role="tablist">
+        <button role="tab" aria-selected>Activité</button>
+      </div>
+      {error && <p className="err">{error}</p>}
+      {!week && !error && <p className="note">Chargement…</p>}
+      {week && stats && <Activity data={week} today={today} stats={stats} />}
     </Page>
   );
 }

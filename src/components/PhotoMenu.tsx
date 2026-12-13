@@ -8,7 +8,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Touching your photo (Ewen, 05/12 21:20): « Ajouter une photo » or « Changer la photo », « Supprimer la photo », Annuler. */
+/** Touching your photo (Ewen, 05/12 21:20): « Ajouter une photo » or « Changer la photo », « Supprimer la photo » ; la croix ferme. */
 export function PhotoMenu({ hasPhoto, onPick, onRemove, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +29,6 @@ export function PhotoMenu({ hasPhoto, onPick, onRemove, onClose }: Props) {
         {busy ? 'Envoi…' : hasPhoto ? 'Changer la photo' : 'Ajouter une photo'}
       </label>
       {hasPhoto && <button type="button" className="btn danger" disabled={busy} onClick={() => run(onRemove)}>Supprimer la photo</button>}
-      <button type="button" className="btn secondary" onClick={onClose}>Annuler</button>
       {error && <p className="err" role="alert">{error}</p>}
     </Sheet>
   );

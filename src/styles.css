@@ -517,3 +517,23 @@ button:focus-visible, input:focus-visible { outline-color: var(--blurple-hi); }
 .switch:checked::after { transform: translateX(20px); }
 .switch:disabled { opacity: .4; cursor: default; }
 .switch:focus-visible { outline: 2px solid var(--inverse); outline-offset: 2px; }
+
+/* Retours d'Ewen du 13/12 */
+/* Tous les textes en Museo Sans ; seul le gros chiffre de l'écran « pdv récoltés » après la saisie d'une nuit garde l'Archivo étiré. */
+:root { --font-sans: "Museo Sans", "Nunito Sans", system-ui, sans-serif; --font-display: "Museo Sans", "Nunito Sans", system-ui, sans-serif; --font-num: "Museo Sans", "Nunito Sans", system-ui, sans-serif; }
+body * { font-stretch: 100% !important; }
+.night-done .nd-num { font-family: "Archivo", "Arial Black", system-ui, sans-serif; font-stretch: 125% !important; }
+/* Plus de fond étoilé nulle part. */
+:root { --stars: none; }
+/* Page d'un groupe : retour à gauche ; à droite l'historique puis les réglages du groupe. */
+.page-head .page-gear { position: static; margin-right: -6px; }
+.results-info { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.results-info p { margin: 0; }
+.results-info .ri-main { font: 400 15px/21px var(--font-ds); color: var(--ink); text-wrap: pretty; }
+.results-info .ri-left { padding: 3px 12px; border-radius: 999px; background: rgba(119,116,255,.2); color: #d6d4ff; font: 800 13px/18px var(--font-ds); }
+/* Croix de fermeture des tiroirs (remplace les boutons Fermer / Annuler). */
+.sheet h2 { padding-right: 44px; }
+.sheet-x { position: absolute; top: 16px; right: 14px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--ink); display: grid; place-items: center; cursor: pointer; z-index: 1; }
+.sheet-x:hover { background: rgba(255,255,255,.16); }
+.sheet-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.sheet.gold-sheet .sheet-x { background: rgba(0,0,0,.08); }

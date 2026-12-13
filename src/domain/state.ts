@@ -52,7 +52,7 @@ export function clearDemo(s: AppState): AppState {
   return { ...s, nights, naps };
 }
 
-const hasData = (s: AppState, monday: Day): boolean => {
+const hasData = (s: Pick<AppState, 'nights' | 'naps'>, monday: Day): boolean => {
   for (let d = monday; d < monday + 7; d++) if (s.nights[d] || s.naps[d]?.length) return true;
   return false;
 };

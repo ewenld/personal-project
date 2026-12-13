@@ -1,4 +1,5 @@
-// A friend's profile: pseudo and nights of one week, loaded from Supabase (friend_week).
+// A friend's profile (Ewen, 13/12: the same « Activité » as your own profile): their nights of this week and
+// of last week, loaded from Supabase (friend_week, one call per week).
 import { useEffect, useMemo, useState } from 'react';
 import { weekStats } from '../domain/scoring.ts';
 import type { Day } from '../domain/types.ts';
@@ -12,11 +13,15 @@ export function useFriendWeek(social: Social, friendId: string, monday: Day, tod
     let alive = true;
     setWeek(null);
     setError(null);
-    social.friendWeek(friendId, monday).then((w) => alive && setWeek(w), (e: Error) => alive && setError(e.message));
+    Promise.all([social.friendWeek(friendId, monday), social.friendWeek(friendId, monday - 7)]).then(
+      ([cur, prev]) => alive && setWeek({ ...cur, nights: { ...prev.nights, ...cur.nights }, naps: { ...prev.naps, ...cur.naps } }),
+      (e: Error) => alive && setError(e.message),
+    );
     return () => {
       alive = false;
     };
   }, [social, friendId, monday]);
+  /** this week only (`week` also holds last week, for the comparison) */
   const stats = useMemo(() => (week ? weekStats(monday, today, week.nights, week.naps) : null), [week, monday, today]);
   return { week, stats, error };
 }

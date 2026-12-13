@@ -59,12 +59,13 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Toucher la colonne du jour sans nuit ouvre aussi la saisie ([[E-078]]).
 - Page Profil, ouverte par l'avatar en haut à droite : onglet « Activité » par défaut (cette semaine contre la semaine dernière, en pdv ou en heures, courbe cumulée), « Paramètres » (fenêtre, compte) ([[E-081]]) ; semaine dernière comptée jusqu'au même jour, siestes comprises (proposition [[E-082]]). Sans textes explicatifs sous la courbe ni dans Paramètres ([[E-103]]).
 - Photo de profil facultative : étape « Ton profil » de la première connexion, menu Ajouter/Changer, Supprimer, Annuler en touchant la photo ; affichée partout ([[E-083]]).
-- Classement d'un groupe : l'icône historique en haut à droite choisit la semaine, plus d'onglets ([[E-085]]).
+- Classement d'un groupe : l'icône historique en haut à droite choisit la semaine, plus d'onglets ([[E-085]]). Page épurée : flèche retour, historique puis réglages du groupe (Inviter, Renommer, Supprimer) en haut à droite, seul texte « Les résultats du classement chaque dimanche à 20h, heure de Paris ! » et le temps restant ([[E-106]]).
+- Les tiroirs se ferment par une croix en haut à droite, sans bouton Fermer ou Annuler ([[E-109]]).
 - Rappels : une notification 20 min avant la borne du soir ([[E-093]]) et un « Bien dormi ? » le matin ([[E-098]]) à la borne du matin si la nuit n'est pas saisie, qui ouvre la saisie ; deux interrupteurs par téléphone dans Profil › Paramètres, proposition sur l'accueil ; sur iPhone, seulement depuis l'écran d'accueil (propositions [[E-094]], [[E-099]]). Le matin, les deux phrases d’Ewen avec le pseudo, à tour de rôle ([[E-104]]).
 
 ## Design
 
-- Style « nuit entre amis » inspiré de Discord : ciel étoilé, cartes sombres, boutons pilule, titres en capitales, avatars ronds ; nuits parfaites dorées ([[E-079]], remplace le noir, blanc et or de [[E-031]]). Exceptions : « X pdv cette semaine » en Museo Sans 700, casse normale, et « Semaine du … » en Museo Sans ([[E-084]], [[E-090]]). Pastille verte = nuit du jour saisie (proposition [[E-080]]).
+- Style « nuit entre amis » inspiré de Discord : ciel violet sans étoiles ([[E-107]]), cartes sombres, boutons pilule, titres en capitales, avatars ronds ; nuits parfaites dorées ([[E-079]], remplace le noir, blanc et or de [[E-031]]). Tous les textes en Museo Sans, sauf le gros chiffre de l'écran après la saisie d'une nuit, en Archivo étiré ([[E-108]]). Pastille verte = nuit du jour saisie (proposition [[E-080]]).
 - Graphique de la semaine d'après le Figma 14:750 : barres violettes arrondies, nuits parfaites en dégradé doré, siestes en petits traits sous la colonne ([[E-077]]).
 - Icône cœur « points de vie » à visages, en attente de retour ([[E-033]]).
 
@@ -72,7 +73,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 - PWA Vite + React + TypeScript, calculs purs dans src/domain, stockage derrière Repository ([[E-010]]). Prototype porté dans l'app par la PR 1 ([[E-050]]).
 - Jouer en ligne avec ses amis : en ligne depuis la PR 2 ([[E-051]]).
-- Groupes d'amis : section « Amis », une carte par groupe avec mon rang en pdv (« 4/4 »), page plein écran avec le classement et l'invitation ; renommer et supprimer réservés au créateur ([[E-058]], [[E-059]], [[E-060]]). Choix techniques de Claude : fonctions serveur seulement, amitiés converties en groupes ([[E-062]]). Toucher un ami dans le classement ouvre son profil : pseudo, puis « Cette semaine » avec son graphique ([[E-063]]), ses pdv de la semaine, sa moyenne par nuit et le détail de ses nuits en lecture seule ([[E-065]]) ; visible seulement des membres d'un même groupe, avec ses bornes ([[E-064]], choix de Claude gardés par Ewen). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]). Photos de profil dans Supabase Storage, bucket public « avatars », version dans le profil (proposition [[E-086]]).
+- Groupes d'amis : section « Amis », une carte par groupe avec mon rang en pdv (« 4/4 »), page plein écran avec le classement et l'invitation ; renommer et supprimer réservés au créateur ([[E-058]], [[E-059]], [[E-060]]). Choix techniques de Claude : fonctions serveur seulement, amitiés converties en groupes ([[E-062]]). Toucher un ami dans le classement ouvre son profil : la même page que « Mon profil », onglet Activité seulement ([[E-110]], remplace [[E-063]] et [[E-065]]) ; visible seulement des membres d'un même groupe, avec ses bornes ([[E-064]], choix de Claude gardés par Ewen). Choix techniques de Claude : code e-mail, points calculés par le serveur, compte qui démarre à zéro ([[E-052]]). Photos de profil dans Supabase Storage, bucket public « avatars », version dans le profil (proposition [[E-086]]).
 - Base Supabase : GitHub relance `supabase/schema.sql` (puis recharge l'API) à chaque fusion sur main, avant de publier l'app, avec le secret `SUPABASE_DB_URL` ([[E-097]], mode d'emploi `docs/supabase-automatique.md`). Les fonctions Edge restent à déployer à la main.
 
 ## Écarts connus
@@ -87,7 +88,7 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 | Récap le dimanche à 20 h ([[E-055]]) | oui | non | oui | non |
 | Réglages allégés, sans « Tout effacer » ([[E-047]]) | oui | non | oui | – |
 | Groupes d'amis ([[E-058]] à [[E-060]]) | oui | non | oui | non |
-| Profil d'un ami ([[E-063]], [[E-065]]) | non | oui | – | non |
+| Retours du 13/12 : groupe épuré, croix, Museo, sans étoiles, profil d'un ami ([[E-106]] à [[E-110]]) | oui | oui (PR retours-groupe-13-12) | – | non |
 | Écran d'une nuit Figma 02/12 ([[E-073]] à [[E-076]]) | oui | oui (PR écran-nuit) | – | non |
 | Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |
 | Changements du 05/12 : graphique, style Discord, profil, photo, semaine du groupe ([[E-077]] à [[E-086]]) | oui | oui (PR profil-style-nuit, SQL à relancer) | – | non |

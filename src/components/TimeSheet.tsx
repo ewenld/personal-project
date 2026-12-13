@@ -58,7 +58,6 @@ export function TimeSheet({ title, rows, onSave, onClose }: Props) {
         {error && <p className="err">{error}</p>}
         <div className="btns">
           <button type="submit" className="btn primary">Enregistrer</button>
-          <button type="button" className="btn secondary" onClick={onClose}>Annuler</button>
         </div>
       </form>
     </Sheet>

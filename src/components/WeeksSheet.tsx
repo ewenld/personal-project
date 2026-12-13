@@ -30,7 +30,6 @@ export function WeeksSheet({ weeks, current, shown, onPick, onClose, title = 'Te
           </li>
         ))}
       </ul>
-      <div className="btns"><button type="button" className="btn secondary" onClick={onClose}>Fermer</button></div>
     </Sheet>
   );
 }

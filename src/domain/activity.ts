@@ -34,7 +34,7 @@ export interface WeekCompare {
 }
 
 /** This week so far against last week counted up to the same weekday. */
-export function compareWeeks(s: AppState, today: Day, metric: Metric): WeekCompare {
+export function compareWeeks(s: Pick<AppState, 'nights' | 'naps'>, today: Day, metric: Metric): WeekCompare {
   const idx = weekdayIdx(today);
   const monday = today - idx;
   const cur = cumulWeek(s, monday, metric);

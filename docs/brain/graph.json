@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-13",
+  "genere": "2026-12-14",
   "sources": [
     {
       "id": "S-origine",
@@ -2525,6 +2525,26 @@
       ],
       "citation": "quand je clique sur le profil de quelqu'un je veux arriver sur la page équivalente à celle qui se trouve sur mon profil quand je clique sur \"mon profil\" (sans voir leurs paramètres à eux evidemment)",
       "texte": "Remplace le graphique de la semaine et le détail des nuits en lecture seule. La semaine dernière de l'ami est chargée en plus pour la comparaison.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-111",
+      "titre": "Un ami invité rejoint le groupe dès sa première connexion, sans recoller le lien",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-14T21:20+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJCRKXUTs7VRZPpBVt9gFn65",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJCRKXUTs7VRZPpBVt9gFn65",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "app"
+      ],
+      "citation": "quand j'invite des gens pour la première fois, ils arrivent à se connecter mais ils font pas encore partie du groupe et ils doivent recoller le lien d'invitation.",
+      "texte": "Choix de Claude : le code d'invitation voyage avec l'e-mail de connexion, dans le lien magique (?invite=CODE) et sur le compte créé (user_metadata.invite, effacé une fois le groupe rejoint). La connexion finit souvent ailleurs que là où le lien a été ouvert (lien de l'e-mail ouvert par l'appli mail ou un autre navigateur, Safari au lieu de l'app de l'écran d'accueil), où le code gardé dans le navigateur n'existe pas. Sans SQL.",
       "remplace_par": []
     }
   ]

@@ -147,6 +147,13 @@
       "date": "2026-12-13",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
       "resume": "Page de groupe épurée, croix des tiroirs, Museo partout, fond sans étoiles, profil d'un ami comme « Mon profil »."
+    },
+    {
+      "id": "S-retirer-membre",
+      "titre": "Retirer un membre de mon groupe",
+      "date": "2026-12-14",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ2Ce2Fn59JYJhvzLShJxqoU",
+      "resume": "Le créateur d'un groupe peut en retirer un membre."
     }
   ],
   "entrees": [
@@ -2525,6 +2532,28 @@
       ],
       "citation": "quand je clique sur le profil de quelqu'un je veux arriver sur la page équivalente à celle qui se trouve sur mon profil quand je clique sur \"mon profil\" (sans voir leurs paramètres à eux evidemment)",
       "texte": "Remplace le graphique de la semaine et le détail des nuits en lecture seule. La semaine dernière de l'ami est chargée en plus pour la comparaison.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-111",
+      "titre": "Le créateur d'un groupe peut en retirer un membre",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-14T21:20+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-retirer-membre",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ2Ce2Fn59JYJhvzLShJxqoU",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ2Ce2Fn59JYJhvzLShJxqoU",
+      "remplace": [],
+      "precise": [
+        "E-060"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "ajoute la possibilité de supprimer un membre du groupe si j'ai créer le groupe",
+      "texte": "Choix de Claude (propositions) : réglages du groupe › « Retirer un membre » › liste des membres › confirmation. Le membre retiré ne voit plus le groupe ni son classement ; ses nuits et ses pdv ne changent pas. Le créateur ne peut pas se retirer. Le lien d'invitation reste le même : un membre retiré peut revenir avec l'ancien lien.",
       "remplace_par": []
     },
     {

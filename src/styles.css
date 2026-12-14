@@ -537,3 +537,9 @@ body * { font-stretch: 100% !important; }
 .sheet-x:hover { background: rgba(255,255,255,.16); }
 .sheet-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .sheet.gold-sheet .sheet-x { background: rgba(0,0,0,.08); }
+
+/* Retirer un membre (créateur du groupe, 14/12) */
+.kick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.kick-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 56px; border-bottom: var(--hairline) solid var(--line); }
+.kick-list .who { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.kick-list .who-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

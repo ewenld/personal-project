@@ -150,6 +150,11 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       const { error } = await sb.rpc('delete_group', { p_group: groupId });
       if (error) fail(error);
     },
+    /** Removes a member from a group you created (Ewen, 14/12). */
+    async removeMember(groupId: string, userId: string): Promise<void> {
+      const { error } = await sb.rpc('remove_member', { p_group: groupId, p_user: userId });
+      if (error) fail(error);
+    },
   };
 }
 

@@ -1,6 +1,6 @@
 // Friend groups live in Supabase (supabase/schema.sql). This test runs that SQL in an
 // in-memory Postgres (PGlite) and checks the group rules: members only, creator only for
-// rename and delete, invite links, and the migration of friendships made before groups.
+// rename, delete and removing a member, invite links, and the migration of friendships made before groups.
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { toFriendWeek, type FriendWeekRow } from '../data/social.ts';
@@ -110,6 +110,31 @@ describe('friend groups (SQL)', () => {
     await db.query('select public.delete_group($1)', [g]);
     await as(b);
     expect((await db.query('select * from public.my_groups($1)', [MON])).rows).toEqual([]);
+  });
+
+  it('lets only the creator remove a member, who then no longer sees the group', async () => {
+    const a = await newUser('Lina');
+    const b = await newUser('Sacha');
+    const c = await newUser('Yann');
+    await as(a);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Les dormeurs') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    for (const u of [b, c]) {
+      await as(u);
+      await db.query('select * from public.join_group($1)', [code]);
+    }
+    await as(b);
+    expect(await fails('select public.remove_member($1, $2)', [g, c])).toBe('Seul le créateur du groupe peut retirer un membre.');
+    await as(a);
+    expect(await fails('select public.remove_member($1, $2)', [g, a])).toBe('Tu ne peux pas te retirer de ton propre groupe.');
+    await db.query('select public.remove_member($1, $2)', [g, c]);
+    expect(await fails('select public.remove_member($1, $2)', [g, c])).toBe('Cette personne ne fait pas partie du groupe.');
+    expect((await db.query('select name from public.group_ladder($1, $2, $3)', [g, MON, MON])).rows)
+      .toEqual([{ name: 'Lina' }, { name: 'Sacha' }]);
+    expect(await fails('select public.friend_week($1, $2)', [c, MON])).toBe('Tu ne fais pas partie d\'un groupe avec cette personne.');
+    await as(c);
+    expect((await db.query('select * from public.my_groups($1)', [MON])).rows).toEqual([]);
+    expect(await fails('select * from public.group_ladder($1, $2, $3)', [g, MON, MON])).toBe('Tu ne fais pas partie de ce groupe.');
   });
 
   it('turns an old personal invite link into the inviter\'s group', async () => {

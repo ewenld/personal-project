@@ -395,7 +395,7 @@ create trigger profiles_check_bounds before insert or update on public.profiles
 
 -- ─────────────────────────── Groupes d'amis ───────────────────────────
 -- Un groupe a un nom, un créateur et un code d'invitation (lien ?invite=CODE).
--- Chaque groupe a son classement de la semaine. Seul le créateur peut le renommer ou le supprimer.
+-- Chaque groupe a son classement de la semaine. Seul le créateur peut le renommer, le supprimer ou en retirer un membre.
 -- Personne ne lit ces tables directement : tout passe par les fonctions plus bas,
 -- qui vérifient que tu es membre du groupe.
 
@@ -568,6 +568,21 @@ begin
   if not found then raise exception 'Seul le créateur du groupe peut le renommer.'; end if;
 end $$;
 
+-- Le créateur retire un membre du groupe (Ewen, 14/12). Le membre ne voit plus le groupe ni son classement ;
+-- ses nuits et ses pdv ne changent pas. Le créateur ne peut pas se retirer lui-même.
+create or replace function public.remove_member(p_group uuid, p_user uuid)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if not exists (select 1 from public.groups where id = p_group and creator = auth.uid()) then
+    raise exception 'Seul le créateur du groupe peut retirer un membre.';
+  end if;
+  if p_user = auth.uid() then raise exception 'Tu ne peux pas te retirer de ton propre groupe.'; end if;
+  delete from public.group_members where group_id = p_group and user_id = p_user;
+  if not found then raise exception 'Cette personne ne fait pas partie du groupe.'; end if;
+end $$;
+
 -- Le groupe et son classement disparaissent pour tous. Les nuits et les pdv ne changent pas.
 create or replace function public.delete_group(p_group uuid)
 returns void
@@ -614,11 +629,11 @@ revoke all on all functions in schema app_private from public, anon, authenticat
 revoke all on function public.save_night(int, text, text), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
   public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
-  public.rename_group(uuid, text), public.delete_group(uuid) from public, anon;
+  public.rename_group(uuid, text), public.delete_group(uuid), public.remove_member(uuid, uuid) from public, anon;
 grant execute on function public.save_night(int, text, text), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
   public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
-  public.rename_group(uuid, text), public.delete_group(uuid) to authenticated;
+  public.rename_group(uuid, text), public.delete_group(uuid), public.remove_member(uuid, uuid) to authenticated;
 
 -- ─────────────────────────── Rappels (06/12) ───────────────────────────
 -- Deux notifications, sur chaque téléphone où tu les as activées (Profil › Paramètres) :

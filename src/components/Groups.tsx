@@ -60,7 +60,7 @@ export function Page({ label, onBack, children, head, className = '' }: { label:
 
 /**
  * Full-screen page of a group (Ewen, 13/12): back arrow on the left; on the right the history (picks the week of
- * the ladder) and the settings of the group (invite, rename and delete for the creator). Under the name, only
+ * the ladder) and the settings of the group (invite, rename, remove a member and delete for the creator). Under the name, only
  * « Les résultats du classement chaque dimanche à 20h, heure de Paris ! » and the time left.
  */
 export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted }: {
@@ -86,6 +86,10 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
   const [friend, setFriend] = useState<LadderRow | null>(null);
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(false);
+  /** removing a member (creator only, Ewen 14/12): the list of members, then the one to confirm */
+  const [kick, setKick] = useState<'list' | LadderRow | null>(null);
+  /** bumped to load the ladder again once a member is removed */
+  const [reload, setReload] = useState(0);
   const countdown = useCountdown();
 
   useEffect(() => {
@@ -96,7 +100,7 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
     return () => {
       alive = false;
     };
-  }, [social, group.id, week, today]);
+  }, [social, group.id, week, today, reload]);
 
   const invite = async () => {
     const url = inviteLink(group.code);
@@ -138,8 +142,24 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
     }
   };
 
+  const removeMember = async (r: LadderRow) => {
+    try {
+      await social.removeMember(group.id, r.userId);
+      setKick(null);
+      setMenu(false);
+      setError(null);
+      setReload((n) => n + 1);
+      onChanged();
+    } catch (err) {
+      setKick(null);
+      setMenu(false);
+      setError((err as Error).message);
+    }
+  };
+
   const closeMenu = () => {
     setMenu(false);
+    setKick(null);
     setConfirmDelete(false);
     setShared(null);
   };
@@ -194,13 +214,43 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
           current={monday} shown={week} above onClose={() => setPicking(false)}
           onPick={(w) => { setWeek(w); setPicking(false); }} />
       )}
-      {menu && (
+      {menu && kick && (
+        <Sheet label="Retirer un membre" onClose={closeMenu} className="photo-sheet" above>
+          <h2>Retirer un membre</h2>
+          {kick === 'list' ? (
+            !rows ? <p className="note">Chargement…</p>
+              : rows.filter((r) => !r.isMe).length === 0 ? <p className="note">Personne d'autre n'a encore rejoint le groupe.</p>
+              : (
+                <ul className="kick-list">
+                  {rows.filter((r) => !r.isMe).map((r) => (
+                    <li key={r.userId}>
+                      <span className="who"><Avatar name={r.name} photo={r.photo} /><span className="who-name">{r.name}</span></span>
+                      <button type="button" className="btn danger small" onClick={() => setKick(r)}>Retirer</button>
+                    </li>
+                  ))}
+                </ul>
+              )
+          ) : (
+            <div className="confirm-del" role="alertdialog" aria-labelledby="kickQ">
+              <p id="kickQ"><strong>Retirer {kick.name} du groupe ?</strong> {kick.name} ne verra plus « {group.name} » ni son classement. Ses nuits et ses pdv ne changent pas.</p>
+              <div className="btns">
+                <button type="button" className="btn secondary" onClick={() => setKick('list')}>Annuler</button>
+                <button type="button" className="btn danger" onClick={() => removeMember(kick)}>Retirer</button>
+              </div>
+            </div>
+          )}
+        </Sheet>
+      )}
+      {menu && !kick && (
         <Sheet label={`Réglages de ${group.name}`} onClose={closeMenu} className="photo-sheet" above>
           <h2>{group.name}</h2>
           <button type="button" className="btn primary" onClick={invite}>Inviter dans ce groupe</button>
           {shared && <p className="note share-out">{shared}</p>}
           {group.isCreator && (
             <button type="button" className="btn secondary" onClick={() => { closeMenu(); setName(group.name); setRenaming(true); }}>Renommer le groupe</button>
+          )}
+          {group.isCreator && (
+            <button type="button" className="btn secondary" onClick={() => { setWeek(monday); setKick('list'); }}>Retirer un membre</button>
           )}
           {group.isCreator && (confirmDelete ? (
             <div className="confirm-del" role="alertdialog" aria-labelledby="delQ">

@@ -2552,8 +2552,8 @@
       "dans": [
         "app"
       ],
-      "citation": "ajoute la possibilité de supprimer un membre du groupe si j'ai créer le groupe",
-      "texte": "Choix de Claude (propositions) : réglages du groupe › « Retirer un membre » › liste des membres › confirmation. Le membre retiré ne voit plus le groupe ni son classement ; ses nuits et ses pdv ne changent pas. Le créateur ne peut pas se retirer. Le lien d'invitation reste le même : un membre retiré peut revenir avec l'ancien lien.",
+      "citation": "ajoute la possibilité de supprimer un membre du groupe si j'ai créer le groupe\n\nnon",
+      "texte": "Choix de Claude (propositions) : réglages du groupe › « Retirer un membre » › liste des membres › confirmation. Le membre retiré ne voit plus le groupe ni son classement ; ses nuits et ses pdv ne changent pas. Le créateur ne peut pas se retirer. Le lien d'invitation reste le même : un membre retiré peut revenir avec l'ancien lien.\n\nConfirmé par Ewen le 14/12/2026 à 21:42 (heure de Paris, message cmsg_01SKgmY4GsJ7fwwnrZNApegJRtWMpE2WPAjPt3bCZ2TqW3), à la question « je peux faire en sorte que le lien change quand tu retires quelqu'un ? » :\n\n\nLe lien d'invitation ne change donc pas quand le créateur retire un membre.",
       "remplace_par": []
     },
     {

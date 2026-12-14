@@ -88,7 +88,7 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 | Récap le dimanche à 20 h ([[E-055]]) | oui | non | oui | non |
 | Réglages allégés, sans « Tout effacer » ([[E-047]]) | oui | non | oui | – |
 | Groupes d'amis ([[E-058]] à [[E-060]]) | oui | non | oui | non |
-| Invité : groupe rejoint dès la 1re connexion, même par le lien de l'e-mail ([[E-111]]) | – | oui (PR invitation-premiere-connexion) | – | non |
+| Invité : groupe rejoint dès la 1re connexion, même par le lien de l'e-mail ([[E-112]]) | – | oui (PR invitation-premiere-connexion) | – | non |
 | Retours du 13/12 : groupe épuré, croix, Museo, sans étoiles, profil d'un ami ([[E-106]] à [[E-110]]) | oui | oui (PR retours-groupe-13-12) | – | non |
 | Écran d'une nuit Figma 02/12 ([[E-073]] à [[E-076]]) | oui | oui (PR écran-nuit) | – | non |
 | Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |

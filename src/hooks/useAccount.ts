@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { messageOf } from '../data/supabase.ts';
 import { createSupabaseRepository } from '../data/supabaseRepository.ts';
-import { clearPendingInvite, createSocial, pendingInvite, type Profile } from '../data/social.ts';
+import { accountInvite, clearPendingInvite, createSocial, inviteRedirect, pendingInvite, type Profile } from '../data/social.ts';
 import { squarePhoto } from '../data/photo.ts';
 
 export function useAccount(sb: SupabaseClient) {
@@ -35,28 +35,36 @@ export function useAccount(sb: SupabaseClient) {
     loadProfile();
   }, [loadProfile]);
 
-  // Once signed in with a name, accept the invite the person came with.
+  // Once signed in with a name, accept the invite the person came with. It is kept in this browser's
+  // storage, and also on the account itself (user_metadata.invite, written at sign-up): the sign-in
+  // often ends somewhere else than where the link was opened (magic link opened by the mail app, in
+  // another browser, or in Safari instead of the home-screen app), and there the storage is empty.
+  const fromAccount = accountInvite(session);
   useEffect(() => {
-    const code = pendingInvite();
+    const code = pendingInvite() ?? fromAccount;
     if (!social || !profile?.name || !code) return;
-    if (code === profile.inviteCode) {
+    const forget = () => {
       clearPendingInvite();
+      if (fromAccount) void sb.auth.updateUser({ data: { invite: null } });
+    };
+    if (code === profile.inviteCode) {
+      forget();
       return;
     }
     social.joinGroup(code).then(
       (g) => {
-        clearPendingInvite();
+        forget();
         setNotice(`Tu as rejoint le groupe « ${g.name} ». Retrouvez-vous dans le classement.`);
         setGroupsVersion((v) => v + 1);
       },
       (e: Error) => {
-        if (!/connexion/i.test(e.message)) clearPendingInvite();
+        if (!/connexion/i.test(e.message)) forget();
         setNotice(e.message);
       },
     );
-  }, [social, profile]);
+  }, [sb, social, profile, fromAccount]);
 
-  const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
+  const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
 
   return {
     sb,
@@ -73,7 +81,13 @@ export function useAccount(sb: SupabaseClient) {
     dismissNotice: () => setNotice(null),
     /** Sends the e-mail with the code and the link. Resolves with an error message or null. */
     async sendCode(email: string): Promise<string | null> {
-      const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo } });
+      // The invite travels with the e-mail: in the link (back to the app with ?invite=CODE) and on the
+      // new account (user_metadata, only set when the account is created).
+      const invite = pendingInvite();
+      const { error } = await sb.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: inviteRedirect(base, invite), data: invite ? { invite } : undefined },
+      });
       return error ? messageOf(error) : null;
     },
     async verifyCode(email: string, code: string): Promise<string | null> {

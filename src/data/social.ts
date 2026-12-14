@@ -195,6 +195,17 @@ export function takeInviteFromUrl(inUrl = false): void {
   }
 }
 
+/** Where the magic link of the e-mail leads: the app, with the invite the person came with. */
+export function inviteRedirect(base: string, invite: string | null): string {
+  return invite ? `${base}?invite=${encodeURIComponent(invite)}` : base;
+}
+
+/** The invite kept on the account when it was created (sign-up from an invite link), if not used yet. */
+export function accountInvite(session: { user: { user_metadata?: Record<string, unknown> } } | null | undefined): string | null {
+  const v = session?.user.user_metadata?.invite;
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
 export function pendingInvite(): string | null {
   try {
     return localStorage.getItem(INVITE_KEY);

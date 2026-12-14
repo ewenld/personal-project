@@ -2555,6 +2555,26 @@
       "citation": "ajoute la possibilité de supprimer un membre du groupe si j'ai créer le groupe\n\nnon",
       "texte": "Choix de Claude (propositions) : réglages du groupe › « Retirer un membre » › liste des membres › confirmation. Le membre retiré ne voit plus le groupe ni son classement ; ses nuits et ses pdv ne changent pas. Le créateur ne peut pas se retirer. Le lien d'invitation reste le même : un membre retiré peut revenir avec l'ancien lien.\n\nConfirmé par Ewen le 14/12/2026 à 21:42 (heure de Paris, message cmsg_01SKgmY4GsJ7fwwnrZNApegJRtWMpE2WPAjPt3bCZ2TqW3), à la question « je peux faire en sorte que le lien change quand tu retires quelqu'un ? » :\n\n\nLe lien d'invitation ne change donc pas quand le créateur retire un membre.",
       "remplace_par": []
+    },
+    {
+      "id": "E-112",
+      "titre": "Un ami invité rejoint le groupe dès sa première connexion, sans recoller le lien",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-14T21:20+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJCRKXUTs7VRZPpBVt9gFn65",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJCRKXUTs7VRZPpBVt9gFn65",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "app"
+      ],
+      "citation": "quand j'invite des gens pour la première fois, ils arrivent à se connecter mais ils font pas encore partie du groupe et ils doivent recoller le lien d'invitation.",
+      "texte": "Choix de Claude : le code d'invitation voyage avec l'e-mail de connexion, dans le lien magique (?invite=CODE) et sur le compte créé (user_metadata.invite, effacé une fois le groupe rejoint). La connexion finit souvent ailleurs que là où le lien a été ouvert (lien de l'e-mail ouvert par l'appli mail ou un autre navigateur, Safari au lieu de l'app de l'écran d'accueil), où le code gardé dans le navigateur n'existe pas. Sans SQL.",
+      "remplace_par": []
     }
   ]
 }

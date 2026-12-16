@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-14",
+  "genere": "2026-12-16",
   "sources": [
     {
       "id": "S-origine",
@@ -154,6 +154,13 @@
       "date": "2026-12-14",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ2Ce2Fn59JYJhvzLShJxqoU",
       "resume": "Le créateur d'un groupe peut en retirer un membre."
+    },
+    {
+      "id": "S-accueil-ami",
+      "titre": "Voir l'accueil d'un ami",
+      "date": "2026-12-16",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ8FodQSpQXJmmpkwb4s6SsL",
+      "resume": "Toucher un ami ouvre son accueil (ses nuits, ses semaines), son avatar ouvre son profil, bouton du bas pour sortir."
     }
   ],
   "entrees": [
@@ -2574,6 +2581,29 @@
       ],
       "citation": "quand j'invite des gens pour la première fois, ils arrivent à se connecter mais ils font pas encore partie du groupe et ils doivent recoller le lien d'invitation.",
       "texte": "Choix de Claude : le code d'invitation voyage avec l'e-mail de connexion, dans le lien magique (?invite=CODE) et sur le compte créé (user_metadata.invite, effacé une fois le groupe rejoint). La connexion finit souvent ailleurs que là où le lien a été ouvert (lien de l'e-mail ouvert par l'appli mail ou un autre navigateur, Safari au lieu de l'app de l'écran d'accueil), où le code gardé dans le navigateur n'existe pas. Sans SQL.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-113",
+      "titre": "Toucher un ami ouvre son accueil, puis son profil depuis son avatar, avec un bouton en bas pour sortir",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-16T08:13+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-accueil-ami",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ8FodQSpQXJmmpkwb4s6SsL",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ8FodQSpQXJmmpkwb4s6SsL",
+      "remplace": [],
+      "precise": [
+        "E-110"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "est-ce que tu peux faire en sorte que quand je lcique sur le profil d'un ami alors j'arrive sur sa page d'accueil (ou on voit ses nuits de la semaine puis j'ai la possibilité d'aller sur son profil voir son évolution semaine actuel sur semaine précédente avec son compte de nuit parfaite avec toujours un bouton en bas pour sortir de ce mode (on conserve le meme bouton que ce qu'il y a deja il est bien)",
+      "texte": "Puis, à 08:17 : « pas besoin du \"Voir le profil de Tom\" on peut cliquer sur son profil si on veut » ; à 08:18 : « ce serait cool de conserver l'icone qui permet de voir les semaines antérieur de tom » ; à 08:24 : « peux tu mettre ça en prod stp ».\n\nCe qui est fait : son accueil (« Les nuits de Tom », son graphique, ses pdv et sa moyenne, une barre ouvre sa nuit en lecture seule), l'icône historique pour ses semaines passées (« Revenir à cette semaine » comme sur la page d'un groupe), son avatar en haut à droite ouvre son profil (onglet Activité de [[E-110]]), et le bouton flottant du bas « Revenir à mon accueil » sur les deux écrans.\n\nChoix de Claude (proposition) : le bouton ramène sur ton accueil, pas sur le groupe d'où tu venais ; l'historique propose les mêmes semaines que le tien. Sans SQL (friend_week sert pour n'importe quelle semaine).",
       "remplace_par": []
     }
   ]

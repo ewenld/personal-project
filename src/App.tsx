@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Repository } from './data/repository.ts';
 import type { Account } from './hooks/useAccount.ts';
-import type { Group } from './data/social.ts';
+import type { Group, LadderRow } from './data/social.ts';
 import { useSleepApp } from './hooks/useSleepApp.ts';
 import { useBedtimeReminder } from './hooks/useBedtimeReminder.ts';
 import { morningText, reminderText } from './domain/reminder.ts';
@@ -21,6 +21,7 @@ import { WeeksSheet } from './components/WeeksSheet.tsx';
 import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
+import { FriendHome } from './components/FriendHome.tsx';
 
 type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup';
 
@@ -71,6 +72,8 @@ export function App({ repo, account, onboarding }: Props) {
   const [groupId, setGroupId] = useState<string | null>(null);
   const [groupsReload, setGroupsReload] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  /** the friend whose home is shown (Ewen, 16/12), in place of yours */
+  const [friend, setFriend] = useState<LadderRow | null>(null);
   const onGroupPage = panel === 'group' || panel === 'newGroup' || panel === 'profile';
   useEffect(() => {
     if (!social || monday === null || onGroupPage) return;
@@ -106,21 +109,32 @@ export function App({ repo, account, onboarding }: Props) {
   const showBoost = !past && derived.boost;
   const group = groups?.find((g) => g.id === groupId) ?? null;
 
-  const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); };
+  const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); setFriend(null); };
+  const simBar = app.simulate && (
+    <div className="sim">
+      <span>Simulation · {fmtLong(today)}</span>
+      <button className="sim-btn" onClick={() => { app.nextDay(); resetUi(); }}>Jour suivant →</button>
+      <button className="link" onClick={() => { app.toggleEvening(); resetUi(); }}>{app.evening ? 'Revenir au matin' : 'Passer à 20 h'}</button>
+      {state.simDays > 0 && <button className="link" onClick={() => { app.resetDay(); resetUi(); }}>Aujourd'hui</button>}
+      <button className="link" onClick={() => { app.loadDemo(); resetUi(); }}>Démo</button>
+      <button className="link" onClick={() => { app.wipe(); resetUi(); }}>Zéro</button>
+      <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
+    </div>
+  );
+
+  if (friend && social) {
+    return (
+      <>
+        {simBar}
+        <FriendHome key={friend.userId} social={social} friend={friend} monday={derived.monday} today={today} weeks={derived.weeks}
+          onExit={() => { setFriend(null); setPanel('none'); setViewWeek(null); }} />
+      </>
+    );
+  }
 
   return (
     <>
-      {app.simulate && (
-        <div className="sim">
-          <span>Simulation · {fmtLong(today)}</span>
-          <button className="sim-btn" onClick={() => { app.nextDay(); resetUi(); }}>Jour suivant →</button>
-          <button className="link" onClick={() => { app.toggleEvening(); resetUi(); }}>{app.evening ? 'Revenir au matin' : 'Passer à 20 h'}</button>
-          {state.simDays > 0 && <button className="link" onClick={() => { app.resetDay(); resetUi(); }}>Aujourd'hui</button>}
-          <button className="link" onClick={() => { app.loadDemo(); resetUi(); }}>Démo</button>
-          <button className="link" onClick={() => { app.wipe(); resetUi(); }}>Zéro</button>
-          <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
-        </div>
-      )}
+      {simBar}
       <main className="app">
         <button className="hist" onClick={() => setPanel('weeks')} aria-label="Semaines précédentes"><HistoryIcon /></button>
         <p className={`week-label${past ? ' past' : ''}`}>
@@ -236,6 +250,7 @@ export function App({ repo, account, onboarding }: Props) {
         {panel === 'group' && social && group && (
           <GroupPage key={group.id} social={social} group={group} monday={derived.monday} today={today} weeks={derived.weeks} onBack={close}
             onChanged={() => setGroupsReload((n) => n + 1)}
+            onOpenFriend={(r) => { setFriend(r); setPanel('none'); }}
             onDeleted={(name) => { setGroups((gs) => gs?.filter((g) => g.id !== group.id) ?? null); setNotice(`Groupe « ${name} » supprimé.`); close(); }} />
         )}
         {panel === 'newGroup' && social && (

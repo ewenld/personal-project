@@ -63,7 +63,7 @@ export function Page({ label, onBack, children, head, className = '' }: { label:
  * the ladder) and the settings of the group (invite, rename, remove a member and delete for the creator). Under the name, only
  * « Les résultats du classement chaque dimanche à 20h, heure de Paris ! » and the time left.
  */
-export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted }: {
+export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted, onOpenFriend }: {
   social: Social;
   group: Group;
   monday: Day;
@@ -74,6 +74,8 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
   /** the name changed */
   onChanged: () => void;
   onDeleted: (name: string) => void;
+  /** a member was touched: their home opens (Ewen, 16/12) */
+  onOpenFriend: (friend: LadderRow) => void;
 }) {
   const [week, setWeek] = useState(monday);
   const [rows, setRows] = useState<LadderRow[] | null>(null);
@@ -82,8 +84,6 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(group.name);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  /** the member whose profile is open */
-  const [friend, setFriend] = useState<LadderRow | null>(null);
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(false);
   /** removing a member (creator only, Ewen 14/12): the list of members, then the one to confirm */
@@ -164,9 +164,6 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
     setShared(null);
   };
 
-  // The group page stays mounted under the profile, so the ladder is not loaded again on the way back.
-  if (friend) return <FriendPage social={social} friend={friend} monday={monday} today={today} onBack={() => setFriend(null)} />;
-
   return (
     <Page label={group.name} onBack={picking ? () => setPicking(false) : menu ? closeMenu : onBack} className="group-page" head={<>
       <button type="button" className="hist page-hist" onClick={() => setPicking(true)} aria-label="Choisir la semaine"><HistoryIcon /></button>
@@ -200,7 +197,7 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
               {r.isMe ? (
                 <span className="who"><Avatar name={r.name} photo={r.photo} dot={r.nightToday} /><span className="who-name">{r.name}<span className="note"> (toi)</span></span></span>
               ) : (
-                <button type="button" className="who who-link" onClick={() => setFriend(r)} aria-label={`Voir le profil de ${r.name}`}>
+                <button type="button" className="who who-link" onClick={() => onOpenFriend(r)} aria-label={`Voir les nuits de ${r.name}`}>
                   <Avatar name={r.name} photo={r.photo} dot={r.nightToday} /><span className="who-name">{r.name}</span>
                 </button>
               )}
@@ -282,6 +279,7 @@ function useCountdown(): string {
 /**
  * Profile of a group member (Ewen, 13/12): the same page as your own profile, tab « Activité » only
  * (this week against last week, in pdv or hours, perfect nights and average), without their settings.
+ * Opened from their avatar on their home (FriendHome, Ewen 16/12); the back arrow returns to it.
  */
 export function FriendPage({ social, friend, monday, today, onBack }: {
   social: Social;
@@ -293,7 +291,7 @@ export function FriendPage({ social, friend, monday, today, onBack }: {
   const { week, stats, error } = useFriendWeek(social, friend.userId, monday, today);
   const name = week?.name ?? friend.name;
   return (
-    <Page label={`Profil de ${name}`} onBack={onBack} className="profile">
+    <Page label={`Profil de ${name}`} onBack={onBack} className="profile with-cta">
       <div className="prof-banner" aria-hidden="true" />
       <div className="prof-hero">
         <span className="prof-av"><Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} /></span>

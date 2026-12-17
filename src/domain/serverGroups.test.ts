@@ -218,6 +218,44 @@ describe('friend groups (SQL)', () => {
     expect((await db.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [zoe, MON])).rows[0].w.photo_v).toBe(123);
   });
 
+  it('gives each member the ornament of their avatar: a perfect night, a perfect week', async () => {
+    const ana = await newUser('Ana');
+    const ben = await newUser('Ben');
+    const cyd = await newUser('Cyd');
+    const W = MON + 74; // a Monday (day 0, 1 Jan 1970, is a Thursday) with no other nights
+    for (let d = W; d < W + 7; d++) await night(ana, d, '22:00', '08:00'); // perfect week
+    await night(ben, W + 2, '22:00', '08:00'); // one perfect night
+    await night(ben, W + 3, '23:00', '07:00');
+    for (let d = W + 3; d < W + 10; d++) await night(cyd, d, '23:00', '07:00'); // full week, never the whole window
+    await as(ana);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Badges') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    for (const u of [ben, cyd]) {
+      await as(u);
+      await db.query('select * from public.join_group($1)', [code]);
+    }
+    expect((await db.query('select name, badge from public.group_ladder($1, $2, $3) order by name', [g, W, W])).rows)
+      .toEqual([{ name: 'Ana', badge: 'week' }, { name: 'Ben', badge: 'night' }, { name: 'Cyd', badge: null }]);
+    const week = async (u: string) => (await db.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [u, MON])).rows[0].w;
+    expect(toFriendWeek(await week(ana)).badge).toBe('week');
+    expect(toFriendWeek(await week(cyd)).badge).toBeNull();
+    // 7 perfect nights in a row but across two weeks: only a perfect night.
+    const dan = await newUser('Dan');
+    for (let d = W + 3; d < W + 10; d++) await night(dan, d, '22:00', '08:00');
+    expect((await db.query('select app_private.badge_of($1) as b', [dan])).rows).toEqual([{ b: 'night' }]);
+  });
+
+  it('replaces a ladder without the badge column when the schema runs again', async () => {
+    // The version before 17/12 returned no badge: create or replace alone would fail on it.
+    await db.exec(`drop function public.group_ladder(uuid, int, int);
+      create function public.group_ladder(p_group uuid, p_monday int, p_today int)
+      returns table (user_id uuid, name text, pts int, is_me boolean, photo_v bigint, night_today boolean)
+      language sql as $$ select null::uuid, ''::text, 0, false, null::bigint, false $$;`);
+    await db.exec(sql('schema.sql'));
+    await db.exec(sql('schema.sql')); // and once more, with the badge column already there
+    expect((await db.query(`select count(*)::int as n from pg_proc where proname = 'group_ladder'`)).rows).toEqual([{ n: 1 }]);
+  });
+
   it('needs a signed-in user', async () => {
     await as(null);
     expect(await fails(`select public.create_group('x')`)).toBe('Connecte-toi d\'abord.');

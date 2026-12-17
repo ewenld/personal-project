@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../domain/types.ts';
 import { weekRange } from '../domain/time.ts';
 import { resultsCountdown } from '../domain/results.ts';
+import { badgeLabel } from '../domain/badge.ts';
 import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
 import { useFriendWeek } from '../hooks/useFriendWeek.ts';
 import { Activity } from './ProfilePage.tsx';
@@ -195,10 +196,10 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
             <li key={r.userId} className={[r.isMe ? 'me' : '', rankOf(rows, i) === 1 ? 'first' : ''].join(' ')}>
               <span className="rank">{rankOf(rows, i)}</span>
               {r.isMe ? (
-                <span className="who"><Avatar name={r.name} photo={r.photo} dot={r.nightToday} /><span className="who-name">{r.name}<span className="note"> (toi)</span></span></span>
+                <span className="who"><Avatar name={r.name} photo={r.photo} dot={r.nightToday} badge={r.badge} /><span className="who-name">{r.name}<span className="note"> (toi)</span></span></span>
               ) : (
                 <button type="button" className="who who-link" onClick={() => onOpenFriend(r)} aria-label={`Voir les nuits de ${r.name}`}>
-                  <Avatar name={r.name} photo={r.photo} dot={r.nightToday} /><span className="who-name">{r.name}</span>
+                  <Avatar name={r.name} photo={r.photo} dot={r.nightToday} badge={r.badge} /><span className="who-name">{r.name}</span>
                 </button>
               )}
               <span className="pts">{r.pts} pdv</span>
@@ -294,9 +295,10 @@ export function FriendPage({ social, friend, monday, today, onBack }: {
     <Page label={`Profil de ${name}`} onBack={onBack} className="profile with-cta">
       <div className="prof-banner" aria-hidden="true" />
       <div className="prof-hero">
-        <span className="prof-av"><Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} /></span>
+        <span className="prof-av"><Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} badge={friend.badge} /></span>
         <h1>{name}</h1>
         {stats && <p className="prof-pill">{stats.pts} pdv cette semaine</p>}
+        {friend.badge && <p className="badge-pill">{badgeLabel(friend.badge)}</p>}
       </div>
       <div className="prof-tabs" role="tablist">
         <button role="tab" aria-selected>Activité</button>

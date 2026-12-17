@@ -7,6 +7,7 @@ import { useBedtimeReminder } from './hooks/useBedtimeReminder.ts';
 import { morningText, reminderText } from './domain/reminder.ts';
 import { RULES } from './domain/scoring.ts';
 import { recapTarget, weekHasData } from './domain/state.ts';
+import { badgeOf } from './domain/badge.ts';
 import type { Day } from './domain/types.ts';
 import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
@@ -95,6 +96,7 @@ export function App({ repo, account, onboarding }: Props) {
   }
   if (!app.state || !app.derived) return <main className="app" />;
   const { state, derived, today } = app;
+  const myBadge = badgeOf(state.nights); // cheap: one pass over the nights
   if (onboarding) return <WindowStep bounds={state.bounds} onSave={app.setBounds} onDone={onboarding.onDone} />;
   const close = () => { setPanel('none'); setFlash(false); };
   const shown = viewWeek ?? derived.monday;
@@ -141,7 +143,7 @@ export function App({ repo, account, onboarding }: Props) {
           {past ? `Semaine du ${weekRange(shown)}` : `Semaine du ${fmtShort(shown)} au ${fmtShort(shown + 6)}`}
         </p>
         <button className="gear me-btn" onClick={() => setPanel('profile')} aria-label="Mon profil">
-          <Avatar name={account?.profile?.name ?? ''} photo={account?.profile?.photo} />
+          <Avatar name={account?.profile?.name ?? ''} photo={account?.profile?.photo} badge={myBadge} />
         </button>
 
         <div className="chart-zone">

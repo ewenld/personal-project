@@ -56,7 +56,7 @@ export function FriendHome({ social, friend, monday, today, weeks, onExit }: {
       <button className="hist" onClick={() => setPanel('weeks')} aria-label={`Semaines précédentes de ${name}`}><HistoryIcon /></button>
       <p className="week-label past">Les nuits de {name}</p>
       <button className="gear me-btn" onClick={() => setPanel('profile')} aria-label={`Voir le profil de ${name}`}>
-        <Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} />
+        <Avatar name={name} photo={week?.photo ?? friend.photo} dot={friend.nightToday} badge={friend.badge} />
       </button>
 
       <div className="chart-zone">

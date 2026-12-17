@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { AppState, Bounds, Day } from '../domain/types.ts';
 import type { WeekStats } from '../domain/scoring.ts';
 import { compareWeeks, type Metric } from '../domain/activity.ts';
 import { fmtDur } from '../domain/time.ts';
+import { badgeLabel, badgeOf } from '../domain/badge.ts';
 import { Avatar, CameraIcon } from './Avatar.tsx';
 import { BoundsFields, useBoundsDraft } from './BoundsFields.tsx';
 import { PhotoMenu } from './PhotoMenu.tsx';
@@ -44,20 +45,22 @@ export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClea
   const [photoMenu, setPhotoMenu] = useState(false);
   const name = account?.name ?? '';
   const loggedToday = !!state.nights[today];
+  const badge = useMemo(() => badgeOf(state.nights), [state.nights]);
   return (
     <Page label="Mon profil" onBack={photoMenu ? () => setPhotoMenu(false) : onBack} className="profile">
       <div className="prof-banner" aria-hidden="true" />
       <div className="prof-hero">
         {account ? (
           <button type="button" className="prof-av editable" onClick={() => setPhotoMenu(true)} aria-label="Photo de profil">
-            <Avatar name={name} photo={account.photo} dot={loggedToday} />
+            <Avatar name={name} photo={account.photo} dot={loggedToday} badge={badge} />
             <span className="cam"><CameraIcon /></span>
           </button>
         ) : (
-          <span className="prof-av"><Avatar name={name} dot={loggedToday} /></span>
+          <span className="prof-av"><Avatar name={name} dot={loggedToday} badge={badge} /></span>
         )}
         <h1>{name || 'Mon profil'}</h1>
         <p className="prof-pill">{stats.pts} pdv cette semaine</p>
+        {badge && <p className="badge-pill">{badgeLabel(badge)}</p>}
       </div>
       <div className="prof-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'activity'} onClick={() => setTab('activity')}>Activité</button>

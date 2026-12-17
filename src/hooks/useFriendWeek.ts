@@ -14,7 +14,7 @@ export function useFriendWeek(social: Social, friendId: string, monday: Day, tod
     setWeek(null);
     setError(null);
     Promise.all([social.friendWeek(friendId, monday), social.friendWeek(friendId, monday - 7)]).then(
-      ([cur, prev]) => alive && setWeek({ ...cur, nights: { ...prev.nights, ...cur.nights }, naps: { ...prev.naps, ...cur.naps } }),
+      ([cur, prev]) => alive && setWeek({ ...cur, nights: { ...prev.nights, ...cur.nights }, naps: { ...prev.naps, ...cur.naps }, bonuses: { ...prev.bonuses, ...cur.bonuses } }),
       (e: Error) => alive && setError(e.message),
     );
     return () => {
@@ -22,6 +22,6 @@ export function useFriendWeek(social: Social, friendId: string, monday: Day, tod
     };
   }, [social, friendId, monday]);
   /** this week only (`week` also holds last week, for the comparison) */
-  const stats = useMemo(() => (week ? weekStats(monday, today, week.nights, week.naps) : null), [week, monday, today]);
+  const stats = useMemo(() => (week ? weekStats(monday, today, week.nights, week.naps, week.bonuses) : null), [week, monday, today]);
   return { week, stats, error };
 }

@@ -256,6 +256,72 @@ describe('friend groups (SQL)', () => {
     expect((await db.query(`select count(*)::int as n from pg_proc where proname = 'group_ladder'`)).rows).toEqual([{ n: 1 }]);
   });
 
+  it('pays the zone bonus on Sunday 20h in Paris: top 10 % of each group, 100 / 80 / 50 / 30 pdv, once a week', async () => {
+    // A fresh base: the bonus looks at every group.
+    const fresh = new PGlite();
+    await fresh.exec(sql('test/auth-stub.sql'));
+    await fresh.exec(sql('schema.sql'));
+    const user = async (name: string) => {
+      const id = (await fresh.query<{ id: string }>('insert into auth.users default values returning id')).rows[0].id;
+      await fresh.query('update public.profiles set name = $1 where id = $2', [name, id]);
+      return id;
+    };
+    const login = (u: string) => fresh.query(`select set_config('request.jwt.claim.sub', $1, false)`, [u]);
+    const group = async (creator: string, members: string[]) => {
+      await login(creator);
+      const g = (await fresh.query<{ id: string }>(`select public.create_group('G') as id`)).rows[0].id;
+      const code = (await fresh.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+      for (const u of members) {
+        await login(u);
+        await fresh.query('select * from public.join_group($1)', [code]);
+      }
+      return g;
+    };
+    const W = MON + 4; // Monday 24 Nov 2025 (day 0 is a Thursday); Sunday W + 6 is in winter time (UTC+1)
+    const big: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const u = await user(`P${i}`);
+      // 08:00, 07:50, 07:40…: fewer pdv down the list, all different
+      if (i < 11) await fresh.query('select app_private.add_night($1, $2, $3, $4)', [u, W, '22:00', `0${Math.floor((480 - i * 10) / 60)}:${String((480 - i * 10) % 60).padStart(2, '0')}`]);
+      big.push(u);
+    }
+    const gBig = await group(big[0], big.slice(1));
+    // Small group: P1 (2nd of the big group) ties Zoé for the 1st place; Yan has no pdv.
+    const zoe = await user('Zoé');
+    const yan = await user('Yan');
+    await fresh.query('select app_private.add_night($1, $2, $3, $4)', [zoe, W, '22:00', '07:50']);
+    await group(zoe, [big[1], yan]);
+    // Alone in a group: no bonus.
+    const solo = await user('Solo');
+    await fresh.query('select app_private.add_night($1, $2, $3, $4)', [solo, W, '22:00', '08:00']);
+    await group(solo, []);
+
+    const due = async (iso: string) => (await fresh.query<{ n: number }>('select app_private.award_due($1) as n', [iso])).rows[0].n;
+    const sunday = new Date((W + 6) * 86400000).toISOString().slice(0, 10);
+    expect(await due(`${sunday}T18:59:00Z`)).toBe(0); // 19:59 in Paris: not yet
+    expect(await due(`${sunday}T19:05:00Z`)).toBe(3); // 20:05 in Paris
+    expect(await due(`${sunday}T20:05:00Z`)).toBe(0); // once only
+    const monday = new Date((W + 7) * 86400000).toISOString().slice(0, 10);
+    expect(await due(`${monday}T08:00:00Z`)).toBe(0); // Monday catch-up: already paid
+
+    const paid = await fresh.query<{ name: string; place: number; pts: number }>(
+      `select p.name, b.place, b.pts from public.zone_bonuses b join public.profiles p on p.id = b.user_id where b.week = $1 order by p.name`, [W]);
+    // Big group of 12: top 10 % = 2 places. P1 is 2nd there (80) and 1st ex aequo with Zoé (100): the best only.
+    expect(paid.rows).toEqual([{ name: 'P0', place: 1, pts: 100 }, { name: 'P1', place: 1, pts: 100 }, { name: 'Zoé', place: 1, pts: 100 }]);
+
+    // The bonus counts in the next week: in the ladder, in friend_week and readable by its owner only.
+    await login(big[0]);
+    const next = await fresh.query<{ name: string; pts: number }>('select name, pts from public.group_ladder($1, $2, $3) where pts > 0', [gBig, W + 7, W + 7]);
+    expect(next.rows).toEqual([{ name: 'P0', pts: 100 }, { name: 'P1', pts: 100 }]);
+    const fw = (await fresh.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [big[1], W + 7])).rows[0].w;
+    expect(toFriendWeek(fw, null, W + 7).bonuses).toEqual({ [W + 7]: 100 });
+    expect(weekStats(W + 7, W + 7, {}, {}, { [W + 7]: 100 })).toMatchObject({ pts: 100, bonus: 100, avg: null });
+    await fresh.query('set role authenticated');
+    expect((await fresh.query('select user_id from public.zone_bonuses')).rows).toEqual([{ user_id: big[0] }]);
+    await fresh.query('reset role');
+    await fresh.close();
+  }, 60000);
+
   it('needs a signed-in user', async () => {
     await as(null);
     expect(await fails(`select public.create_group('x')`)).toBe('Connecte-toi d\'abord.');

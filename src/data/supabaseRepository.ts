@@ -21,12 +21,13 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
   let queue: Promise<unknown> = Promise.resolve();
 
   async function fetchAll(): Promise<AppState> {
-    const [p, n, z] = await Promise.all([
+    const [p, n, z, b] = await Promise.all([
       sb.from('profiles').select('bounds_start, bounds_end, recap_seen').eq('id', userId).single(),
       sb.from('nights').select('day, bed, wake, bounds_start, bounds_end, res').order('day'),
       sb.from('naps').select('day, start_min, end_min, res').order('id'),
+      sb.from('zone_bonuses').select('week, pts'),
     ]);
-    const err = p.error ?? n.error ?? z.error;
+    const err = p.error ?? n.error ?? z.error ?? b.error;
     if (err || !p.data) throw new Error(messageOf(err));
     let recapSeen = p.data.recap_seen as number | null;
     if (recapSeen === null) {
@@ -38,10 +39,13 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
     for (const r of (n.data ?? []) as NightRow[]) nights[r.day] = toNight(r);
     const naps: AppState['naps'] = {};
     for (const r of (z.data ?? []) as NapRow[]) (naps[r.day] ??= []).push(toNap(r));
+    // Zone bonus earned on Sunday of week W counts in week W + 7.
+    const bonuses: Record<string, number> = {};
+    for (const r of (b.data ?? []) as { week: number; pts: number }[]) bonuses[r.week + 7] = r.pts;
     return {
       version: 2,
       bounds: { start: p.data.bounds_start, end: p.data.bounds_end },
-      nights, naps, recapSeen, simDays: 0,
+      nights, naps, bonuses, recapSeen, simDays: 0,
     };
   }
 

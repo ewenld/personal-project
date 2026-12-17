@@ -23,3 +23,24 @@ export function resultsCountdown(now: Date): string {
   const d = Math.floor(left / 1440);
   return `Encore ${d} jour${d > 1 ? 's' : ''}`;
 }
+
+/** pdv bonus by place in the zone (Ewen, 17/12: « 100 pdv pour le premier, 80% de ça pour le deuxième et 50% de ça
+ * le troisième et 30% de ça le 4e »). Same as award_zone_bonus in supabase/schema.sql. */
+export const ZONE_PTS = [100, 80, 50, 30];
+
+/** Bonus for a rank in the zone, 0 past the 4th place. */
+export const zonePts = (rank: number): number => ZONE_PTS[rank - 1] ?? 0;
+
+/**
+ * Zone bonus (Ewen, 17/12, like the leagues of Alan): the top 10 % of a group's ladder, rounded up so there is
+ * always at least the 1st, ties included, never past the 4th place. `ranks` are the ranks of the rows, best first
+ * (equal pdv share a rank) and `pts` their pdv: a member without any pdv this week is not in the zone, and a group
+ * of one has no zone. Returns how many rows, from the top, are in the zone. Same rule as award_zone_bonus (SQL).
+ */
+export function zoneEnd(ranks: number[], pts: number[]): number {
+  if (ranks.length < 2) return 0;
+  const k = Math.min(ZONE_PTS.length, Math.ceil(ranks.length * 0.1));
+  let i = 0;
+  while (i < ranks.length && ranks[i] <= k && pts[i] > 0) i++;
+  return i;
+}

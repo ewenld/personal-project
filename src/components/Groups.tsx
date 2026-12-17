@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../domain/types.ts';
 import { weekRange } from '../domain/time.ts';
-import { resultsCountdown } from '../domain/results.ts';
+import { resultsCountdown, zoneEnd, zonePts } from '../domain/results.ts';
 import { badgeLabel } from '../domain/badge.ts';
 import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
 import { useFriendWeek } from '../hooks/useFriendWeek.ts';
@@ -62,7 +62,8 @@ export function Page({ label, onBack, children, head, className = '' }: { label:
 /**
  * Full-screen page of a group (Ewen, 13/12): back arrow on the left; on the right the history (picks the week of
  * the ladder) and the settings of the group (invite, rename, remove a member and delete for the creator). Under the name, only
- * « Les résultats du classement chaque dimanche à 20h, heure de Paris ! » and the time left.
+ * « Des pdv bonus pour le top 10 % chaque dimanche à 20h ! » and the time left (Ewen, 17/12). In the ladder, the zone bonus
+ * (top 10 %) is set apart by a small wave, and « Tu es dans la zone bonus » shows above it when you are in it.
  */
 export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted, onOpenFriend }: {
   social: Social;
@@ -80,6 +81,8 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
 }) {
   const [week, setWeek] = useState(monday);
   const [rows, setRows] = useState<LadderRow[] | null>(null);
+  const zone = rows ? zoneEnd(rows.map((_, i) => rankOf(rows, i)), rows.map((r) => r.pts)) : 0;
+  const myIdx = rows ? rows.findIndex((r) => r.isMe) : -1;
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -179,9 +182,15 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
         <h1>{group.name}</h1>
       )}
       <div className="results-info">
-        <p className="ri-main">Les résultats du classement chaque dimanche à 20h, heure de Paris !</p>
+        <p className="ri-main">Des pdv bonus pour le top 10 % chaque dimanche à 20h !</p>
         {week === monday && <p className="ri-left">{countdown}</p>}
       </div>
+      {week === monday && rows && myIdx >= 0 && myIdx < zone && (
+        <p className="zone-banner">
+          <b>Tu es dans la zone bonus</b>
+          <span>Reste-y jusqu'à dimanche 20h pour gagner +{zonePts(rankOf(rows, myIdx))} pdv.</span>
+        </p>
+      )}
       {error && <p className="err">{error}</p>}
       {week !== monday && (
         <p className="week-pick">
@@ -193,7 +202,10 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
       {rows && (
         <ol className="ladder">
           {rows.map((r, i) => (
-            <li key={r.userId} className={[r.isMe ? 'me' : '', rankOf(rows, i) === 1 ? 'first' : ''].join(' ')}>
+            <Fragment key={r.userId}>
+            {i === zone && <li className="zone-line" aria-hidden="true"><span>Zone bonus</span></li>}
+            <li className={[r.isMe ? 'me' : '', rankOf(rows, i) === 1 ? 'first' : '', i < zone ? 'in-zone' : ''].join(' ')}
+              aria-label={i < zone ? 'Dans la zone bonus' : undefined}>
               <span className="rank">{rankOf(rows, i)}</span>
               {r.isMe ? (
                 <span className="who"><Avatar name={r.name} photo={r.photo} dot={r.nightToday} badge={r.badge} /><span className="who-name">{r.name}<span className="note"> (toi)</span></span></span>
@@ -204,6 +216,7 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
               )}
               <span className="pts">{r.pts} pdv</span>
             </li>
+            </Fragment>
           ))}
         </ol>
       )}

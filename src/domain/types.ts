@@ -83,6 +83,8 @@ export interface AppState {
   naps: Record<string, Nap[]>;
   /** Monday after the last week whose recap was seen (the recap of week W sets W + 7), or null */
   recapSeen: Day | null;
+  /** zone bonus pdv paid on Sunday 20h, keyed by the Monday of the week they count in (online only) */
+  bonuses?: Record<string, number>;
   /** days added to today's date, used to simulate several days in a row (dev only) */
   simDays: number;
 }

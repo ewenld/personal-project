@@ -98,7 +98,7 @@ export function useSleepApp(repo: Repository) {
     retryLoad: () => setLoads((n) => n + 1),
     dismissSyncError: () => setSyncError(null),
     derived,
-    statsOf: (monday: Day) => (state ? weekStats(monday, today, state.nights, state.naps) : null),
+    statsOf: (monday: Day) => (state ? weekStats(monday, today, state.nights, state.naps, state.bonuses) : null),
     addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),

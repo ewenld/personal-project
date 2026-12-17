@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { minutesToResults, resultsCountdown } from './results.ts';
+import { minutesToResults, resultsCountdown, zoneEnd, zonePts } from './results.ts';
 
 // 14/12/2026 is a Monday; Paris is UTC+1 in December.
 const at = (iso: string) => new Date(iso);
@@ -19,5 +19,25 @@ describe('résultats du dimanche 20 h, heure de Paris', () => {
   });
   it('annonce les résultats du dimanche 20 h à minuit', () => {
     expect(resultsCountdown(at('2026-12-20T20:00:00Z'))).toBe('Les résultats sont tombés !');
+  });
+});
+
+describe('zone bonus : top 10 % du classement', () => {
+  const z = (ranks: number[]) => zoneEnd(ranks, ranks.map(() => 10));
+  it('garde au moins le 1er, pas de zone à un seul membre', () => {
+    expect(z([1, 2, 3, 4])).toBe(1);
+    expect(z([1])).toBe(0);
+    expect(z([])).toBe(0);
+  });
+  it('arrondit le top 10 % au-dessus, sans dépasser la 4e place', () => {
+    expect(z([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe(2);
+    expect(z(Array.from({ length: 60 }, (_, i) => i + 1))).toBe(4);
+  });
+  it('compte les ex aequo, pas ceux qui n\'ont aucun pdv', () => {
+    expect(z([1, 1, 3, 4])).toBe(2);
+    expect(zoneEnd([1, 1], [0, 0])).toBe(0);
+  });
+  it('donne 100, 80, 50 puis 30 pdv selon la place', () => {
+    expect([1, 2, 3, 4, 5].map(zonePts)).toEqual([100, 80, 50, 30, 0]);
   });
 });

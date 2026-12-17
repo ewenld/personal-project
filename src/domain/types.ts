@@ -85,6 +85,19 @@ export interface AppState {
   recapSeen: Day | null;
   /** zone bonus pdv paid on Sunday 20h, keyed by the Monday of the week they count in (online only) */
   bonuses?: Record<string, number>;
+  /** rewards bought with pdv in the shop, oldest first */
+  purchases?: Purchase[];
   /** days added to today's date, used to simulate several days in a row (dev only) */
   simDays: number;
+}
+
+/** A reward bought in the shop (Ewen, 17/12). Pdv spent leave the counter, not the weekly ladder. */
+export interface Purchase {
+  item: string;
+  /** pdv paid */
+  price: number;
+  /** day it was bought */
+  day: Day;
+  /** online: id of the row in public.purchases */
+  id?: number;
 }

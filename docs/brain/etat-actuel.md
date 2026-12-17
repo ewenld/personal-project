@@ -25,6 +25,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Les bonus +50 et +10 se cumulent ([[E-013]], [[E-096]]).
 - On ne saisit que la nuit du jour, une fois, sans correction ([[E-014]]). Heures arrondies à 10 min ([[E-017]]).
 - Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).
+- Compteur de pdv en haut de l'accueil (cœur violet) = tous les pdv gagnés moins ceux échangés au shop ; il ouvre le shop, avec pour l'instant un « Bon pour un cookie » à 1000 pdv. Échanger ne touche ni les pdv de la semaine ni le classement (proposition) ([[E-117]]).
 
 ## Régularité (« similitude » dans le PRD et le code)
 

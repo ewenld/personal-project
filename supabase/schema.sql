@@ -901,3 +901,62 @@ begin
   create extension if not exists pg_cron with schema pg_catalog;
   perform cron.schedule('zone-bonus', '5 * * * 0,1', 'select app_private.award_due()');
 end $$;
+
+-- ─────────────────────────── Shop de pdv (Ewen, 17/12) ───────────────────────────
+-- Compteur de pdv en haut de l'accueil = tous les pdv gagnés (nuits, siestes, zone bonus) moins ceux échangés au shop.
+-- Un seul article pour l'instant : « Bon pour un cookie » à 1000 pdv. Mêmes articles et prix que SHOP_ITEMS (src/domain/shop.ts).
+-- Échanger ne retire rien aux pdv de la semaine ni au classement : les achats ne sont lus que par le compteur.
+create table if not exists public.purchases (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  item text not null,
+  price int not null check (price > 0),
+  day int not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists purchases_user on public.purchases (user_id);
+alter table public.purchases enable row level security;
+drop policy if exists "achats : lecture des siens" on public.purchases;
+create policy "achats : lecture des siens" on public.purchases
+  for select to authenticated using (user_id = (select auth.uid()));
+revoke all on public.purchases from anon, authenticated;
+grant select on public.purchases to authenticated;
+
+create or replace function app_private.shop_price(p_item text) returns int
+language sql immutable as $$
+  select case p_item when 'cookie' then 1000 end
+$$;
+
+-- Solde d'une personne : pdv gagnés depuis le début moins pdv échangés.
+create or replace function app_private.pdv_balance(p_user uuid) returns int
+language sql stable as $$
+  select (coalesce((select sum(n.pts) from public.nights n where n.user_id = p_user), 0)
+        + coalesce((select sum(z.pts) from public.naps z where z.user_id = p_user), 0)
+        + coalesce((select sum(b.pts) from public.zone_bonuses b where b.user_id = p_user), 0)
+        - coalesce((select sum(p.price) from public.purchases p where p.user_id = p_user), 0))::int
+$$;
+
+-- Échange des pdv contre un article. Le solde est vérifié ici : l'app ne peut pas dépenser des pdv qu'elle n'a pas.
+create or replace function public.buy_item(p_item text, p_day int)
+returns public.purchases
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  cost int := app_private.shop_price(p_item);
+  left_pts int;
+  bought public.purchases;
+begin
+  if me is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if cost is null then raise exception 'Cet article n''existe plus.'; end if;
+  perform app_private.check_today(p_day);
+  -- Deux échanges en même temps ne dépensent pas deux fois les mêmes pdv.
+  perform pg_advisory_xact_lock(hashtext('buy:' || me::text));
+  left_pts := app_private.pdv_balance(me);
+  if left_pts < cost then raise exception 'Il te manque % pdv.', cost - left_pts; end if;
+  insert into public.purchases (user_id, item, price, day) values (me, p_item, cost, p_day) returning * into bought;
+  return bought;
+end $$;
+
+revoke all on function app_private.shop_price(text), app_private.pdv_balance(uuid) from public, anon, authenticated;
+revoke all on function public.buy_item(text, int) from public, anon;
+grant execute on function public.buy_item(text, int) to authenticated;

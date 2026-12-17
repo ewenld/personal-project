@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AppState, Nap, NapResult, Night, NightResult } from '../domain/types.ts';
+import type { AppState, Nap, NapResult, Night, NightResult, Purchase } from '../domain/types.ts';
 import { dayNum, fmtHM, mondayOf } from '../domain/time.ts';
 import type { Repository } from './repository.ts';
 import { messageOf } from './supabase.ts';
@@ -21,13 +21,14 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
   let queue: Promise<unknown> = Promise.resolve();
 
   async function fetchAll(): Promise<AppState> {
-    const [p, n, z, b] = await Promise.all([
+    const [p, n, z, b, s] = await Promise.all([
       sb.from('profiles').select('bounds_start, bounds_end, recap_seen').eq('id', userId).single(),
       sb.from('nights').select('day, bed, wake, bounds_start, bounds_end, res').order('day'),
       sb.from('naps').select('day, start_min, end_min, res').order('id'),
       sb.from('zone_bonuses').select('week, pts'),
+      sb.from('purchases').select('id, item, price, day').order('id'),
     ]);
-    const err = p.error ?? n.error ?? z.error ?? b.error;
+    const err = p.error ?? n.error ?? z.error ?? b.error ?? s.error;
     if (err || !p.data) throw new Error(messageOf(err));
     let recapSeen = p.data.recap_seen as number | null;
     if (recapSeen === null) {
@@ -46,6 +47,7 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
       version: 2,
       bounds: { start: p.data.bounds_start, end: p.data.bounds_end },
       nights, naps, bonuses, recapSeen, simDays: 0,
+      purchases: (s.data ?? []) as Purchase[],
     };
   }
 
@@ -84,7 +86,17 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
       naps[day] = saved;
     }
 
-    synced = { ...next, nights, naps };
+    // Shop (Ewen, 17/12): new purchases go through buy_item, which checks the balance on the server.
+    const purchases = [...(next.purchases ?? [])];
+    for (let i = 0; i < purchases.length; i++) {
+      if (purchases[i].id !== undefined) continue;
+      const { data, error } = await sb.rpc('buy_item', { p_item: purchases[i].item, p_day: purchases[i].day });
+      if (error) throw new Error(messageOf(error));
+      const r = data as Purchase;
+      purchases[i] = { id: r.id, item: r.item, price: r.price, day: r.day };
+    }
+
+    synced = { ...next, nights, naps, purchases };
     return synced;
   }
 

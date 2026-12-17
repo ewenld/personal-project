@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Bounds, Day } from '../domain/types.ts';
 import { boostBadge, weekStats } from '../domain/scoring.ts';
 import * as S from '../domain/state.ts';
+import { buy } from '../domain/shop.ts';
 import { dayNum, mondayOf } from '../domain/time.ts';
 import type { Repository } from '../data/repository.ts';
 
@@ -102,6 +103,8 @@ export function useSleepApp(repo: Repository) {
     addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),
+    /** Trades pdv for a shop item (Ewen, 17/12); returns the error message, or null. */
+    buy: (itemId: string) => (state ? apply(buy(state, itemId, today)) : 'Chargement…'),
     evening,
     /** simulation: switch between morning and 20:00 */
     toggleEvening: () => setSimEvening(!evening),

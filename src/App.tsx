@@ -23,8 +23,9 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
+import { PdvPill, ShopPage } from './components/Shop.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup';
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup' | 'shop';
 
 interface Props {
   repo: Repository;
@@ -139,6 +140,7 @@ export function App({ repo, account, onboarding }: Props) {
       {simBar}
       <main className="app">
         <button className="hist" onClick={() => setPanel('weeks')} aria-label="Semaines précédentes"><HistoryIcon /></button>
+        <PdvPill state={state} onOpen={() => setPanel('shop')} />
         <p className={`week-label${past ? ' past' : ''}`}>
           {past ? `Semaine du ${weekRange(shown)}` : `Semaine du ${fmtShort(shown)} au ${fmtShort(shown + 6)}`}
         </p>
@@ -264,6 +266,7 @@ export function App({ repo, account, onboarding }: Props) {
               social.groups(derived.monday).then((g) => { setGroups(g); setPanel('group'); }, (e: Error) => setGroupsError(e.message));
             }} />
         )}
+        {panel === 'shop' && <ShopPage state={state} onBuy={app.buy} onBack={close} />}
         {panel === 'weeks' && (
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />

@@ -256,7 +256,7 @@ describe('friend groups (SQL)', () => {
     expect((await db.query(`select count(*)::int as n from pg_proc where proname = 'group_ladder'`)).rows).toEqual([{ n: 1 }]);
   });
 
-  it('pays the zone bonus on Sunday 20h in Paris: top 10 % of each group, 100 / 80 / 50 / 30 pdv, once a week', async () => {
+  it('pays the zone bonus on Sunday 20h in Paris: top 20 % of each group, 100 / 80 / 50 / 30 pdv, once a week', async () => {
     // A fresh base: the bonus looks at every group.
     const fresh = new PGlite();
     await fresh.exec(sql('test/auth-stub.sql'));
@@ -299,20 +299,20 @@ describe('friend groups (SQL)', () => {
     const due = async (iso: string) => (await fresh.query<{ n: number }>('select app_private.award_due($1) as n', [iso])).rows[0].n;
     const sunday = new Date((W + 6) * 86400000).toISOString().slice(0, 10);
     expect(await due(`${sunday}T18:59:00Z`)).toBe(0); // 19:59 in Paris: not yet
-    expect(await due(`${sunday}T19:05:00Z`)).toBe(3); // 20:05 in Paris
+    expect(await due(`${sunday}T19:05:00Z`)).toBe(4); // 20:05 in Paris
     expect(await due(`${sunday}T20:05:00Z`)).toBe(0); // once only
     const monday = new Date((W + 7) * 86400000).toISOString().slice(0, 10);
     expect(await due(`${monday}T08:00:00Z`)).toBe(0); // Monday catch-up: already paid
 
     const paid = await fresh.query<{ name: string; place: number; pts: number }>(
       `select p.name, b.place, b.pts from public.zone_bonuses b join public.profiles p on p.id = b.user_id where b.week = $1 order by p.name`, [W]);
-    // Big group of 12: top 10 % = 2 places. P1 is 2nd there (80) and 1st ex aequo with Zoé (100): the best only.
-    expect(paid.rows).toEqual([{ name: 'P0', place: 1, pts: 100 }, { name: 'P1', place: 1, pts: 100 }, { name: 'Zoé', place: 1, pts: 100 }]);
+    // Big group of 12: top 20 % = 3 places (P2, 3rd: 50). P1 is 2nd there (80) and 1st ex aequo with Zoé (100): the best only.
+    expect(paid.rows).toEqual([{ name: 'P0', place: 1, pts: 100 }, { name: 'P1', place: 1, pts: 100 }, { name: 'P2', place: 3, pts: 50 }, { name: 'Zoé', place: 1, pts: 100 }]);
 
     // The bonus counts in the next week: in the ladder, in friend_week and readable by its owner only.
     await login(big[0]);
     const next = await fresh.query<{ name: string; pts: number }>('select name, pts from public.group_ladder($1, $2, $3) where pts > 0', [gBig, W + 7, W + 7]);
-    expect(next.rows).toEqual([{ name: 'P0', pts: 100 }, { name: 'P1', pts: 100 }]);
+    expect(next.rows).toEqual([{ name: 'P0', pts: 100 }, { name: 'P1', pts: 100 }, { name: 'P2', pts: 50 }]);
     const fw = (await fresh.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [big[1], W + 7])).rows[0].w;
     expect(toFriendWeek(fw, null, W + 7).bonuses).toEqual({ [W + 7]: 100 });
     expect(weekStats(W + 7, W + 7, {}, {}, { [W + 7]: 100 })).toMatchObject({ pts: 100, bonus: 100, avg: null });

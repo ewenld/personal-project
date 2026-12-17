@@ -93,7 +93,7 @@ export function SleepChart({ monday, today, nights, naps, bounds, onPick, onAdd 
         } else if (d < today) {
           shape = (
             <rect x={x + 0.5} y={G.top + 0.5} width={G.bw - 1} height={G.h - 1} rx={r - 0.5} fill="none" stroke="var(--grid)" strokeDasharray="3 3">
-              <title>{label} : nuit non saisie, comptée 0 h</title>
+              <title>{label} : nuit non saisie, hors moyenne</title>
             </rect>
           );
         } else {

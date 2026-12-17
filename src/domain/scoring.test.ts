@@ -203,11 +203,16 @@ describe('naps', () => {
 });
 
 describe('week stats', () => {
-  it('averages over the days gone by, a night not saved counts 0 h', () => {
+  it('averages over the saved nights only: a missed night does not weigh in it', () => {
     const s = withNights([['22:00', '08:00'], null, ['22:00', '07:00']]);
-    // seen on Thursday before saving: Monday, Tuesday, Wednesday count
+    // seen on Thursday before saving: Monday and Wednesday count, the missed Tuesday does not
     const st = weekStats(MON, MON + 3, s.nights, s.naps);
-    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([3, '6h20', 150 + 113]);
+    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([2, '9h30', 150 + 113]);
+    // Ewen's example: 7 h slept, then a missed night = 7 h on average
+    const t = withNights([['00:00', '07:00'], null]);
+    expect(fmtDur(weekStats(MON, MON + 2, t.nights, t.naps).avg!)).toBe('7h');
+    // no saved night yet
+    expect(weekStats(MON, MON + 2, {}, {}).avg).toBeNull();
   });
 
   it('counts today once its night is saved, and adds naps to the points', () => {

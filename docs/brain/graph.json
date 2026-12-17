@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-16",
+  "genere": "2026-12-17",
   "sources": [
     {
       "id": "S-origine",
@@ -2604,6 +2604,26 @@
       ],
       "citation": "est-ce que tu peux faire en sorte que quand je lcique sur le profil d'un ami alors j'arrive sur sa page d'accueil (ou on voit ses nuits de la semaine puis j'ai la possibilité d'aller sur son profil voir son évolution semaine actuel sur semaine précédente avec son compte de nuit parfaite avec toujours un bouton en bas pour sortir de ce mode (on conserve le meme bouton que ce qu'il y a deja il est bien)",
       "texte": "Puis, à 08:17 : « pas besoin du \"Voir le profil de Tom\" on peut cliquer sur son profil si on veut » ; à 08:18 : « ce serait cool de conserver l'icone qui permet de voir les semaines antérieur de tom » ; à 08:24 : « peux tu mettre ça en prod stp ».\n\nCe qui est fait : son accueil (« Les nuits de Tom », son graphique, ses pdv et sa moyenne, une barre ouvre sa nuit en lecture seule), l'icône historique pour ses semaines passées (« Revenir à cette semaine » comme sur la page d'un groupe), son avatar en haut à droite ouvre son profil (onglet Activité de [[E-110]]), et le bouton flottant du bas « Revenir à mon accueil » sur les deux écrans.\n\nChoix de Claude (proposition) : le bouton ramène sur ton accueil, pas sur le groupe d'où tu venais ; l'historique propose les mêmes semaines que le tien. Sans SQL (friend_week sert pour n'importe quelle semaine).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-114",
+      "titre": "Ornement autour de l'avatar après une nuit parfaite ou une semaine parfaite",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-17T08:39+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQcBa531FYmuY46EgXJQJyh",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Partons sur le deuxième proposition",
+      "texte": "L'idée vient d'Ewen à 08:18 : « avoir un badge spécial autour du profil pour ceux qui ont déjà réalisé une nuiot parfaite ou une semaine parfaite ». À 08:34 : « j'ai du mal à différencier un jour parfait et une semaine parfaite alors que l'un est bcp plus difficile que l'autre », puis à 08:36 : « il faut que ça soit un détail cet ornement c'est pas le centre de app ». Trois pistes ont été dessinées sur une page à part ; il a choisi la deuxième, puis l'a allégée : à 08:40 « enlève l'icône lune sur l'ordement nuit parfaite et enlève le 7/7 », à 08:41 « rendre un chouïa plus discret … les 7 points autour », et à 08:43 « Est-ce que tu peux mettre en ligne la partie sur les ornements? ».\n\nCe qui est fait : après au moins une nuit parfaite, un fin contour doré autour de l'avatar ; après au moins une semaine parfaite (7 nuits à 100 % de la fenêtre, du lundi au dimanche), un contour plus épais, six petits points et une petite étoile en haut (sept repères, un par nuit). Visible dans le classement, sur l'accueil et le profil d'un ami, sur ton avatar en haut à droite et sur ton profil, avec une pastille « Nuit parfaite réussie » ou « Semaine parfaite réussie ».\n\nChoix de Claude (proposition) : la pastille sous le pseudo du profil ; pas d'ornement dans les petites piles d'avatars des cartes de groupes. Calcul côté serveur pour les amis (app_private.badge_of, colonne badge de group_ladder et de friend_week), même règle que src/domain/badge.ts pour toi.",
       "remplace_par": []
     }
   ]

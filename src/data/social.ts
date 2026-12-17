@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
 import { messageOf } from './supabase.ts';
 import { toNap, toNight, type NapRow, type NightRow } from './supabaseRepository.ts';
+import type { Badge } from '../domain/badge.ts';
 
 export interface Profile {
   name: string | null;
@@ -36,6 +37,8 @@ export interface LadderRow extends Member {
   isMe: boolean;
   /** the night of the day was saved (green dot) */
   nightToday: boolean;
+  /** ornament around the avatar: a perfect night or a perfect week already done */
+  badge: Badge | null;
 }
 
 /** A friend's profile: pseudo and the nights and naps of one week, for their chart. */
@@ -46,6 +49,8 @@ export interface FriendWeek {
   bounds: Bounds;
   nights: Record<string, Night>;
   naps: Record<string, Nap[]>;
+  /** ornament around the avatar (all their nights, not only this week's) */
+  badge: Badge | null;
 }
 
 export interface FriendWeekRow {
@@ -55,6 +60,7 @@ export interface FriendWeekRow {
   bounds_end: number;
   nights: NightRow[];
   naps: NapRow[];
+  badge?: Badge | null;
 }
 
 /** Address of the profile photo of `userId`, or null without a photo. Photos live in the public bucket « avatars »
@@ -67,7 +73,7 @@ export function toFriendWeek(r: FriendWeekRow, photo: string | null = null): Fri
   for (const n of r.nights) nights[n.day] = toNight(n);
   const naps: FriendWeek['naps'] = {};
   for (const z of r.naps) (naps[z.day] ??= []).push(toNap(z));
-  return { name: r.name, photo, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps };
+  return { name: r.name, photo, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps, badge: r.badge ?? null };
 }
 
 /** Profile, friend groups and their ladders, online only. */
@@ -118,8 +124,9 @@ export function createSocial(sb: SupabaseClient, userId: string) {
     async ladder(groupId: string, monday: Day, today: Day): Promise<LadderRow[]> {
       const { data, error } = await sb.rpc('group_ladder', { p_group: groupId, p_monday: monday, p_today: today });
       if (error) return fail(error);
-      return (data as { user_id: string; name: string; pts: number; is_me: boolean; photo_v: number | null; night_today: boolean }[]).map((r) => ({
-        ...member(r), pts: r.pts, isMe: r.is_me, nightToday: r.night_today,
+      type Row = { user_id: string; name: string; pts: number; is_me: boolean; photo_v: number | null; night_today: boolean; badge: Badge | null };
+      return (data as Row[]).map((r) => ({
+        ...member(r), pts: r.pts, isMe: r.is_me, nightToday: r.night_today, badge: r.badge ?? null,
       }));
     },
     /** Pseudo and week starting on `monday` of someone who shares a group with you. */

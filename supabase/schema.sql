@@ -468,19 +468,40 @@ language sql stable security definer set search_path = '' as $$
   order by g.created_at, g.id;
 $$;
 
+-- Ornement autour de l'avatar (Ewen, 17/12) : 'week' après au moins une semaine parfaite (7 nuits à 100 %
+-- de la fenêtre, du lundi au dimanche), 'night' après au moins une nuit parfaite, sinon null.
+-- Même règle que badgeOf (src/domain/badge.ts).
+create or replace function app_private.badge_of(p_user uuid) returns text
+language sql stable as $$
+  select case
+    when exists (select 1 from public.nights n
+                 where n.user_id = p_user and (n.res->>'inWin')::float8 >= (n.res->>'winLen')::float8
+                 group by app_private.monday_of(n.day) having count(*) = 7) then 'week'
+    when exists (select 1 from public.nights n where n.user_id = p_user and (n.res->>'perfect')::boolean) then 'night'
+  end
+$$;
+
 -- Classement d'un groupe pour la semaine qui commence le lundi p_monday.
--- Le pseudo, la photo, le total de pdv et si la nuit du jour p_today est saisie (pastille verte) ;
--- les nuits d'un membre se lisent avec friend_week.
+-- Le pseudo, la photo, le total de pdv, si la nuit du jour p_today est saisie (pastille verte) et l'ornement
+-- de l'avatar ; les nuits d'un membre se lisent avec friend_week.
 drop function if exists public.group_ladder(uuid, int);
+-- La colonne badge (17/12) change le type de retour : il faut supprimer l'ancienne version avant de la recréer.
+do $$ begin
+  if exists (select 1 from pg_proc where oid = to_regprocedure('public.group_ladder(uuid, int, int)')
+             and not 'badge' = any(coalesce(proargnames, '{}'))) then
+    drop function public.group_ladder(uuid, int, int);
+  end if;
+end $$;
 create or replace function public.group_ladder(p_group uuid, p_monday int, p_today int)
-returns table (user_id uuid, name text, pts int, is_me boolean, photo_v bigint, night_today boolean)
+returns table (user_id uuid, name text, pts int, is_me boolean, photo_v bigint, night_today boolean, badge text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
   if not app_private.is_member(p_group, auth.uid()) then raise exception 'Tu ne fais pas partie de ce groupe.'; end if;
   return query
     select m.user_id, coalesce(p.name, 'Sans pseudo'), app_private.week_pts(m.user_id, p_monday), m.user_id = auth.uid(),
-      p.photo_v, exists (select 1 from public.nights n where n.user_id = m.user_id and n.day = p_today)
+      p.photo_v, exists (select 1 from public.nights n where n.user_id = m.user_id and n.day = p_today),
+      app_private.badge_of(m.user_id)
     from public.group_members m join public.profiles p on p.id = m.user_id
     where m.group_id = p_group
     order by 3 desc, 2;
@@ -513,6 +534,7 @@ begin
     'photo_v', p.photo_v,
     'bounds_start', p.bounds_start,
     'bounds_end', p.bounds_end,
+    'badge', app_private.badge_of(p_friend),
     'nights', coalesce((
       select jsonb_agg(jsonb_build_object('day', n.day, 'bed', n.bed, 'wake', n.wake,
         'bounds_start', n.bounds_start, 'bounds_end', n.bounds_end, 'res', n.res) order by n.day)

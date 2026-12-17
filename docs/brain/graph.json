@@ -866,7 +866,7 @@
       "id": "E-034",
       "titre": "Moyenne de la semaine à la place du total d'heures, nuit non saisie = 0 h",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-29T17:19+01:00",
       "sujet": "semaine",
       "auteur": "Ewen",
@@ -883,7 +883,9 @@
       ],
       "citation": "a la place du temps de sommeil total on affiche la moyenne sur la semaine\n…\n1. Pour l'instant une nuit non saisie compte comme 0h",
       "texte": "Demande à 17:12 (chat), précision à 17:19.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-115"
+      ]
     },
     {
       "id": "E-035",
@@ -2624,6 +2626,29 @@
       ],
       "citation": "Partons sur le deuxième proposition",
       "texte": "L'idée vient d'Ewen à 08:18 : « avoir un badge spécial autour du profil pour ceux qui ont déjà réalisé une nuiot parfaite ou une semaine parfaite ». À 08:34 : « j'ai du mal à différencier un jour parfait et une semaine parfaite alors que l'un est bcp plus difficile que l'autre », puis à 08:36 : « il faut que ça soit un détail cet ornement c'est pas le centre de app ». Trois pistes ont été dessinées sur une page à part ; il a choisi la deuxième, puis l'a allégée : à 08:40 « enlève l'icône lune sur l'ordement nuit parfaite et enlève le 7/7 », à 08:41 « rendre un chouïa plus discret … les 7 points autour », et à 08:43 « Est-ce que tu peux mettre en ligne la partie sur les ornements? ».\n\nCe qui est fait : après au moins une nuit parfaite, un fin contour doré autour de l'avatar ; après au moins une semaine parfaite (7 nuits à 100 % de la fenêtre, du lundi au dimanche), un contour plus épais, six petits points et une petite étoile en haut (sept repères, un par nuit). Visible dans le classement, sur l'accueil et le profil d'un ami, sur ton avatar en haut à droite et sur ton profil, avec une pastille « Nuit parfaite réussie » ou « Semaine parfaite réussie ».\n\nChoix de Claude (proposition) : la pastille sous le pseudo du profil ; pas d'ornement dans les petites piles d'avatars des cartes de groupes. Calcul côté serveur pour les amis (app_private.badge_of, colonne badge de group_ladder et de friend_week), même règle que src/domain/badge.ts pour toi.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-115",
+      "titre": "Une nuit manquée ne pèse pas dans la moyenne de la semaine",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-17T08:09+01:00",
+      "sujet": "semaine",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ85THALfU6WFzFvRj8wpwmy",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [
+        "E-034"
+      ],
+      "precise": [],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Et aussi nouvelle règle, si une personne a manqué une nuit elle ne pèse pas dans sa moyenne genre si elle a dormi 7h et pas denuit alors sa moyenne est de 7h",
+      "texte": "Mise en ligne demandée à 13:47 (« Oui stp », à la question « Tu veux que je mette la moyenne en ligne aussi ? »).\n\nCe qui est fait : sous le graphique, les pdv de la semaine et la moyenne par nuit, calculée sur les nuits saisies seulement, jusqu'à aujourd'hui. Remplace « une nuit non saisie compte 0 h » de [[E-034]]. Même calcul partout : ton accueil, ton profil, le récap du dimanche, l'accueil et le profil d'un ami. Une nuit non saisie reste ratée pour les points ([[E-015]]).\n\nChoix de Claude (proposition) : la moyenne des siestes se calcule sur les mêmes nuits saisies. Sans SQL (la moyenne est calculée dans l'app).",
       "remplace_par": []
     }
   ]

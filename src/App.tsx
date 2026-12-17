@@ -68,6 +68,7 @@ export function App({ repo, account, onboarding }: Props) {
   // Your groups and your rank in each this week, refreshed when your pdv change or a group page closes.
   const social = account?.social ?? null;
   const monday = app.derived?.monday ?? null;
+  const today = app.today;
   const myPts = monday !== null ? app.statsOf(monday)?.pts : undefined;
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupsError, setGroupsError] = useState<string | null>(null);
@@ -81,11 +82,17 @@ export function App({ repo, account, onboarding }: Props) {
     if (!social || monday === null || onGroupPage) return;
     let alive = true;
     const t = setTimeout(() => social.groups(monday).then(
-      (g) => { if (alive) { setGroups(g); setGroupsError(null); } },
+      (g) => {
+        if (!alive) return;
+        setGroups(g);
+        setGroupsError(null);
+        // Group pages then open at once (Ewen, 17/12: « ça met du temps à charger »).
+        social.prefetchLadders(g.map((x) => x.id), monday, today);
+      },
       (e: Error) => alive && setGroupsError(e.message),
     ), 300);
     return () => { alive = false; clearTimeout(t); };
-  }, [social, monday, myPts, onGroupPage, groupsReload, account?.groupsVersion]);
+  }, [social, monday, today, myPts, onGroupPage, groupsReload, account?.groupsVersion]);
 
   if (app.loadError) {
     return (
@@ -96,7 +103,7 @@ export function App({ repo, account, onboarding }: Props) {
     );
   }
   if (!app.state || !app.derived) return <main className="app" />;
-  const { state, derived, today } = app;
+  const { state, derived } = app;
   const myBadge = badgeOf(state.nights); // cheap: one pass over the nights
   if (onboarding) return <WindowStep bounds={state.bounds} onSave={app.setBounds} onDone={onboarding.onDone} />;
   const close = () => { setPanel('none'); setFlash(false); };

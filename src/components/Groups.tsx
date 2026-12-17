@@ -80,7 +80,7 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
   onOpenFriend: (friend: LadderRow) => void;
 }) {
   const [week, setWeek] = useState(monday);
-  const [rows, setRows] = useState<LadderRow[] | null>(null);
+  const [rows, setRows] = useState<LadderRow[] | null>(() => social.cachedLadder(group.id, monday, today));
   const zone = rows ? zoneEnd(rows.map((_, i) => rankOf(rows, i)), rows.map((r) => r.pts)) : 0;
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState<string | null>(null);
@@ -97,7 +97,8 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
 
   useEffect(() => {
     let alive = true;
-    setRows(null);
+    // The ladder already loaded (home screen, earlier visit) shows at once; the fresh one replaces it.
+    setRows(social.cachedLadder(group.id, week, today));
     setError(null);
     social.ladder(group.id, week, today).then((r) => alive && setRows(r), (e: Error) => alive && setError(e.message));
     return () => {

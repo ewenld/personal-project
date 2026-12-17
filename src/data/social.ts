@@ -89,7 +89,10 @@ export function createSocial(sb: SupabaseClient, userId: string) {
   const photoUrl: PhotoUrl = (id, v) => (v ? `${sb.storage.from(AVATARS).getPublicUrl(`${id}.jpg`).data.publicUrl}?v=${v}` : null);
   const member = (r: { user_id: string; name: string; photo_v: number | null }): Member =>
     ({ userId: r.user_id, name: r.name, photo: photoUrl(r.user_id, r.photo_v) });
-  return {
+  /** Last ladder loaded per group and week: a group's page shows it at once, then refreshes it (Ewen, 17/12). */
+  const ladders = new Map<string, LadderRow[]>();
+  const ladderKey = (groupId: string, monday: Day, today: Day) => `${groupId}|${monday}|${today}`;
+  const social = {
     async profile(): Promise<Profile> {
       const { data, error } = await sb.from('profiles').select('name, invite_code, photo_v').eq('id', userId).single();
       if (error || !data) return fail(error);
@@ -130,9 +133,23 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       const { data, error } = await sb.rpc('group_ladder', { p_group: groupId, p_monday: monday, p_today: today });
       if (error) return fail(error);
       type Row = { user_id: string; name: string; pts: number; is_me: boolean; photo_v: number | null; night_today: boolean; badge: Badge | null };
-      return (data as Row[]).map((r) => ({
+      const rows = (data as Row[]).map((r) => ({
         ...member(r), pts: r.pts, isMe: r.is_me, nightToday: r.night_today, badge: r.badge ?? null,
       }));
+      ladders.set(ladderKey(groupId, monday, today), rows);
+      return rows;
+    },
+    /** The ladder last loaded for this group and week, if any (shown while the fresh one loads). */
+    cachedLadder(groupId: string, monday: Day, today: Day): LadderRow[] | null {
+      return ladders.get(ladderKey(groupId, monday, today)) ?? null;
+    },
+    /** Loads the ladders of these groups for the week ahead of time, and their photos, so their pages open at once. */
+    prefetchLadders(groupIds: string[], monday: Day, today: Day): void {
+      for (const id of groupIds) {
+        social.ladder(id, monday, today).then((rows) => {
+          for (const r of rows) if (r.photo) new Image().src = r.photo;
+        }, () => undefined);
+      }
     },
     /** Pseudo and week starting on `monday` of someone who shares a group with you. */
     async friendWeek(friendId: string, monday: Day): Promise<FriendWeek> {
@@ -168,6 +185,7 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       if (error) fail(error);
     },
   };
+  return social;
 }
 
 export type Social = ReturnType<typeof createSocial>;

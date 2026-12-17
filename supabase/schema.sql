@@ -420,11 +420,85 @@ alter table public.group_members enable row level security;
 revoke all on public.groups, public.group_members from anon, authenticated;
 
 -- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes).
+-- ─────────────────────────── Zone bonus (Ewen, 17/12) ───────────────────────────
+-- Chaque dimanche à 20h (heure de Paris), le top 10 % de chaque groupe (arrondi au-dessus, donc au moins le 1er,
+-- ex aequo compris) gagne des pdv bonus selon sa place : 1er 100, 2e 80, 3e 50, 4e 30 (pas au-delà de la 4e place).
+-- Il faut au moins 1 pdv dans la semaine et au moins 2 membres dans le groupe. Dans plusieurs groupes, on garde le meilleur bonus (une fois par semaine).
+-- Le bonus de la semaine `week` compte dans les pdv de la semaine suivante (week + 7).
+-- Même règle que zoneEnd / ZONE_PTS (src/domain/results.ts).
+create table if not exists public.zone_bonuses (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  week int not null,
+  group_id uuid references public.groups (id) on delete set null,
+  place int not null check (place between 1 and 4),
+  pts int not null check (pts > 0),
+  created_at timestamptz not null default now(),
+  primary key (user_id, week)
+);
+-- Semaines déjà versées : chaque semaine n'est versée qu'une fois.
+create table if not exists app_private.zone_weeks (
+  week int primary key,
+  done_at timestamptz not null default now()
+);
+alter table public.zone_bonuses enable row level security;
+drop policy if exists "zone bonus : lecture des siens" on public.zone_bonuses;
+create policy "zone bonus : lecture des siens" on public.zone_bonuses
+  for select to authenticated using (user_id = (select auth.uid()));
+revoke all on public.zone_bonuses from anon, authenticated;
+grant select on public.zone_bonuses to authenticated;
+
+-- Bonus versé dans la semaine qui commence le lundi p_monday (gagné le dimanche d'avant).
+create or replace function app_private.bonus_in(p_user uuid, p_monday int) returns int
+language sql stable as $$
+  select coalesce((select b.pts from public.zone_bonuses b where b.user_id = p_user and b.week = p_monday - 7), 0)
+$$;
+
+-- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes + zone bonus versé ce lundi).
 create or replace function app_private.week_pts(p_user uuid, p_monday int) returns int
 language sql stable as $$
   select (coalesce((select sum(n.pts) from public.nights n where n.user_id = p_user and n.day between p_monday and p_monday + 6), 0)
-        + coalesce((select sum(z.pts) from public.naps z where z.user_id = p_user and z.day between p_monday and p_monday + 6), 0))::int
+        + coalesce((select sum(z.pts) from public.naps z where z.user_id = p_user and z.day between p_monday and p_monday + 6), 0)
+        + app_private.bonus_in(p_user, p_monday))::int
 $$;
+
+-- Verse la zone bonus de la semaine qui commence le lundi p_monday, une seule fois. Rend le nombre de personnes payées.
+create or replace function app_private.award_zone_bonus(p_monday int) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  insert into app_private.zone_weeks (week) values (p_monday) on conflict do nothing;
+  if not found then return 0; end if;
+  insert into public.zone_bonuses (user_id, week, group_id, place, pts)
+  select distinct on (r.user_id) r.user_id, p_monday, r.group_id, r.place, (array[100, 80, 50, 30])[r.place]
+  from (
+    select m.group_id, m.user_id, w.pts,
+      rank() over (partition by m.group_id order by w.pts desc)::int as place,
+      count(*) over (partition by m.group_id) as members
+    from public.group_members m
+    cross join lateral (select app_private.week_pts(m.user_id, p_monday) as pts) w
+  ) r
+  where r.place <= least(4, ceil(r.members * 0.1)) and r.pts > 0 and r.members >= 2
+  order by r.user_id, r.place, r.group_id;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Appelée chaque heure le dimanche et le lundi (pg_cron, plus bas) : verse la semaine en cours dès dimanche 20h
+-- à Paris, et le lundi rattrape la semaine d'avant si l'appel du dimanche a manqué.
+create or replace function app_private.award_due(p_now timestamptz default now()) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  loc timestamp := p_now at time zone 'Europe/Paris';
+  d int := loc::date - date '1970-01-01';
+  m int := app_private.monday_of(d);
+begin
+  if app_private.weekday_idx(d) = 6 and extract(hour from loc) >= 20 then
+    return app_private.award_zone_bonus(m);
+  elsif app_private.weekday_idx(d) = 0 then
+    return app_private.award_zone_bonus(m - 7);
+  end if;
+  return 0;
+end $$;
 
 create or replace function app_private.is_member(p_group uuid, p_user uuid) returns boolean
 language sql stable as $$
@@ -535,6 +609,7 @@ begin
     'bounds_start', p.bounds_start,
     'bounds_end', p.bounds_end,
     'badge', app_private.badge_of(p_friend),
+    'bonus', app_private.bonus_in(p_friend, p_monday),
     'nights', coalesce((
       select jsonb_agg(jsonb_build_object('day', n.day, 'bed', n.bed, 'wake', n.wake,
         'bounds_start', n.bounds_start, 'bounds_end', n.bounds_end, 'res', n.res) order by n.day)
@@ -815,4 +890,14 @@ begin
   execute format($c$select cron.schedule('rappel-coucher', '* * * * *', %L)$c$,
     format($j$select net.http_post(url := %L, body := '{}'::jsonb, headers := %L::jsonb)$j$, url,
       jsonb_build_object('Content-Type', 'application/json', 'apikey', pub)::text));
+end $$;
+
+-- Zone bonus : chaque heure le dimanche et le lundi (UTC), award_due verse ce qui est dû (une fois par semaine).
+do $$
+begin
+  if not exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    return;
+  end if;
+  create extension if not exists pg_cron with schema pg_catalog;
+  perform cron.schedule('zone-bonus', '5 * * * 0,1', 'select app_private.award_due()');
 end $$;

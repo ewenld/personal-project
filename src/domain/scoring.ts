@@ -137,6 +137,8 @@ export interface WeekStats {
   perfect: number;
   /** nights with the whole window slept */
   full: number;
+  /** zone bonus pdv paid into this week (already in `pts`) */
+  bonus: number;
   /** nights counted in the average: the saved ones (Ewen, 17/12) */
   count: number;
   /** average sleep per saved night (a missed night does not weigh in it); null before the first saved night */
@@ -150,9 +152,11 @@ export interface WeekStats {
  * The average counts only the saved nights up to today (Ewen, 17/12: « si une personne a manqué une nuit
  * elle ne pèse pas dans sa moyenne »): 7 h slept and a missed night = 7 h. Naps are averaged over the same nights.
  */
-export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<string, Nap[]>): WeekStats {
+export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<string, Nap[]>,
+  bonuses?: Record<string, number>): WeekStats {
+  const bonus = bonuses?.[monday] ?? 0;
   let count = 0;
-  let pts = 0, nightMin = 0, napMin = 0, perfect = 0, full = 0;
+  let pts = bonus, nightMin = 0, napMin = 0, perfect = 0, full = 0;
   for (let d = monday; d < monday + 7; d++) {
     const n = nights[d];
     if (n && d <= today) count++;
@@ -168,7 +172,7 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
     }
   }
   return {
-    pts, nightMin, napMin, perfect, full, count,
+    pts, bonus, nightMin, napMin, perfect, full, count,
     avg: count ? nightMin / count : null,
     napAvg: count ? napMin / count : 0,
     isPerfect: perfectWeek(monday, nights),

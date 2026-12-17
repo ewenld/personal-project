@@ -32,14 +32,14 @@ export const ZONE_PTS = [100, 80, 50, 30];
 export const zonePts = (rank: number): number => ZONE_PTS[rank - 1] ?? 0;
 
 /**
- * Zone bonus (Ewen, 17/12, like the leagues of Alan): the top 10 % of a group's ladder, rounded up so there is
+ * Zone bonus (Ewen, 17/12, like the leagues of Alan): the top 20 % of a group's ladder, rounded up so there is
  * always at least the 1st, ties included, never past the 4th place. `ranks` are the ranks of the rows, best first
  * (equal pdv share a rank) and `pts` their pdv: a member without any pdv this week is not in the zone, and a group
  * of one has no zone. Returns how many rows, from the top, are in the zone. Same rule as award_zone_bonus (SQL).
  */
 export function zoneEnd(ranks: number[], pts: number[]): number {
   if (ranks.length < 2) return 0;
-  const k = Math.min(ZONE_PTS.length, Math.ceil(ranks.length * 0.1));
+  const k = Math.min(ZONE_PTS.length, Math.ceil(ranks.length * 0.2));
   let i = 0;
   while (i < ranks.length && ranks[i] <= k && pts[i] > 0) i++;
   return i;

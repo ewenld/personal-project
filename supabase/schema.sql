@@ -421,7 +421,7 @@ revoke all on public.groups, public.group_members from anon, authenticated;
 
 -- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes).
 -- ─────────────────────────── Zone bonus (Ewen, 17/12) ───────────────────────────
--- Chaque dimanche à 20h (heure de Paris), le top 10 % de chaque groupe (arrondi au-dessus, donc au moins le 1er,
+-- Chaque dimanche à 20h (heure de Paris), le top 20 % de chaque groupe (arrondi au-dessus, donc au moins le 1er,
 -- ex aequo compris) gagne des pdv bonus selon sa place : 1er 100, 2e 80, 3e 50, 4e 30 (pas au-delà de la 4e place).
 -- Il faut au moins 1 pdv dans la semaine et au moins 2 membres dans le groupe. Dans plusieurs groupes, on garde le meilleur bonus (une fois par semaine).
 -- Le bonus de la semaine `week` compte dans les pdv de la semaine suivante (week + 7).
@@ -477,7 +477,7 @@ begin
     from public.group_members m
     cross join lateral (select app_private.week_pts(m.user_id, p_monday) as pts) w
   ) r
-  where r.place <= least(4, ceil(r.members * 0.1)) and r.pts > 0 and r.members >= 2
+  where r.place <= least(4, ceil(r.members * 0.2)) and r.pts > 0 and r.members >= 2
   order by r.user_id, r.place, r.group_id;
   get diagnostics n = row_count;
   return n;

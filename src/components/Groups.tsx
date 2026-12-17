@@ -62,8 +62,8 @@ export function Page({ label, onBack, children, head, className = '' }: { label:
 /**
  * Full-screen page of a group (Ewen, 13/12): back arrow on the left; on the right the history (picks the week of
  * the ladder) and the settings of the group (invite, rename, remove a member and delete for the creator). Under the name, only
- * « Des pdv bonus pour le top 10 % chaque dimanche à 20h ! » and the time left (Ewen, 17/12). In the ladder, the zone bonus
- * (top 10 %) is set apart by a small wave. No banner above it (Ewen, 17/12 14:33).
+ * « Des pdv bonus pour le top 20 % chaque dimanche à 20h ! » and the time left (Ewen, 17/12). In the ladder, the zone bonus
+ * (top 20 %) is set apart by a small wave. No banner above it (Ewen, 17/12 14:33).
  */
 export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted, onOpenFriend }: {
   social: Social;
@@ -181,7 +181,7 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
         <h1>{group.name}</h1>
       )}
       <div className="results-info">
-        <p className="ri-main">Des pdv bonus pour le top 10 % chaque dimanche à 20h !</p>
+        <p className="ri-main">Des pdv bonus pour le top 20 % chaque dimanche à 20h !</p>
         {week === monday && <p className="ri-left">{countdown}</p>}
       </div>
       {error && <p className="err">{error}</p>}

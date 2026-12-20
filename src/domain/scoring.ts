@@ -56,22 +56,39 @@ export function perfectWeek(monday: Day, nights: Nights): boolean {
   return true;
 }
 
+/** Nights of the week with the whole window slept. */
+export function perfectCount(monday: Day, nights: Nights): number {
+  let k = 0;
+  for (let d = monday; d < monday + 7; d++) if (fullNight(nights[d])) k++;
+  return k;
+}
+
 /**
- * After a perfect week, × 2 on the Sunday→Monday night (saved on Monday morning)
+ * The week earns the x2 boost (Ewen, 20/12: « s'il fait N+1 nuit parfaite alors il a le boost x2 lundi pro »):
+ * at least one perfect night more than the week before (N+1). Proposals of Claude: a perfect week (7/7) always
+ * earns it; with no week before (or an empty one), 1 perfect night is enough. Same rule as boost_earned (SQL).
+ */
+export function boostEarned(monday: Day, nights: Nights): boolean {
+  if (perfectWeek(monday, nights)) return true;
+  return perfectCount(monday, nights) >= perfectCount(monday - 7, nights) + 1;
+}
+
+/**
+ * After a week that earned the boost, × 2 on the Sunday→Monday night (saved on Monday morning)
  * and on the Monday naps. `kind` is kept for readability: both fall on the Monday.
  */
 export function boostFor(day: Day, _kind: 'night' | 'nap', nights: Nights): boolean {
   if (weekdayIdx(day) !== 0) return false;
-  return perfectWeek(day - 7, nights);
+  return boostEarned(day - 7, nights);
 }
 
 /**
- * The « x2 boost » badge: from Sunday 20:00 when the week is perfect so far
+ * The « x2 boost » badge: from Sunday 20:00 when the week has earned the boost so far
  * (the night that starts will count double), then all Monday.
  */
 export function boostBadge(today: Day, evening: boolean, nights: Nights): boolean {
   if (boostFor(today, 'night', nights)) return true;
-  return weekdayIdx(today) === 6 && evening && perfectWeek(mondayOf(today), nights);
+  return weekdayIdx(today) === 6 && evening && boostEarned(mondayOf(today), nights);
 }
 
 /** Points of a night, frozen when the night is saved. `nights` holds the nights already saved. */
@@ -145,6 +162,10 @@ export interface WeekStats {
   avg: number | null;
   napAvg: number;
   isPerfect: boolean;
+  /** the week earned the x2 boost of the next Monday (N+1 perfect nights, or a perfect week) */
+  boost: boolean;
+  /** perfect nights of the week before (for the recap) */
+  prevFull: number;
 }
 
 /**
@@ -176,6 +197,8 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
     avg: count ? nightMin / count : null,
     napAvg: count ? napMin / count : 0,
     isPerfect: perfectWeek(monday, nights),
+    boost: boostEarned(monday, nights),
+    prevFull: perfectCount(monday - 7, nights),
   };
 }
 

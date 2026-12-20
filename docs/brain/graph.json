@@ -2735,6 +2735,30 @@
       "citation": "enlève les ronds en backgruond\n\npas besoin du bouton partager encore\n−256 pdv de moins que la semaine d'avant\nPas besoind e mettre le \"-\" devant\n\nok déjà peux tu mettre en ligne le recap",
       "texte": "Ewen a envoyé deux captures du récap hebdo d'Alan (20/12 18:19), puis sur le prototype :\n\n\nCe qui est fait : toujours le dimanche à partir de 20 h. Écran 1 (en ligne, avec un groupe d'au moins 2 membres) : « Tu as fini #N sur X dans <groupe> », extrait du classement (toi et tes voisins), ▲/▼ places gagnées ou perdues depuis la semaine d'avant, phrase d'encouragement (+ zone bonus), « Voir le classement complet », bouton « Voir ma semaine ». Écran 2 : « Tu as gagné X pdv cette semaine », 4 tuiles, message de Slip (boost x2 si semaine parfaite), « Terminer ». Remplace les 3 étapes.\n\nChoix de Claude (proposition) : premier groupe affiché, pastilles pour les autres ; sans groupe ou hors ligne, écran 2 seul ; tuiles = nuits parfaites, moyenne par nuit, écart de pdv avec la semaine d'avant, siestes.",
       "remplace_par": []
+    },
+    {
+      "id": "E-119",
+      "titre": "Boost x2 pour une nuit parfaite de plus que la semaine d'avant (N+1)",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-20T18:54+01:00",
+      "sujet": "points",
+      "auteur": "Ewen",
+      "source": "S-recap-alan",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJM1yYxmncHe1f4ApaeRhbVH",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJGwxrA4yabC9Rac5bXnhdKz",
+      "remplace": [],
+      "precise": [
+        "E-039",
+        "E-057"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Plutot que de mettre ça, disons que la règle est que s'il fait N+1 nuit parfaite alors il. a le boost x2 lundi pro",
+      "texte": "Puis « oui » (19:06) pour la mettre en ligne.\n\nRègle : N = nuits parfaites (toute la fenêtre dormie) de la semaine d'avant. Au moins N+1 cette semaine → x2 sur la nuit dimanche → lundi et les siestes du lundi, comme avant ([[E-057]]). `boostEarned` (scoring.ts) et `app_private.boost_earned` (schema.sql).\n\nChoix de Claude (proposition) : une semaine parfaite (7/7) donne toujours le boost, même après une autre semaine parfaite ; sans semaine d'avant (ou vide), 1 nuit parfaite suffit. Message du récap : « 3 nuits parfaites cette semaine, contre 2 la semaine d'avant : bravo ! » ou « Fais-en au moins N+1 d'ici dimanche prochain… ».",
+      "remplace_par": []
     }
   ]
 }

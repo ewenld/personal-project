@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Bounds, Day } from '../domain/types.ts';
 import type { WeekStats } from '../domain/scoring.ts';
-import { fmtBorne, fmtDur, fmtMin } from '../domain/time.ts';
+import { fmtDur, fmtMin } from '../domain/time.ts';
 import { fmtPts } from '../domain/shop.ts';
 import { zoneEnd, zonePts } from '../domain/results.ts';
 import { rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
@@ -29,7 +29,7 @@ interface Ladders { now: LadderRow[]; prev: LadderRow[] | null }
  * Without a group with friends (or offline), only the second screen. Choices of Claude to validate: the first group
  * is shown, chips switch to the others; the 4 tiles; no share button for now (Ewen: « pas besoin du bouton partager encore »).
  */
-export function WeekRecap({ monday, stats: s, before: p, bounds, social, groups, onEnd }: Props) {
+export function WeekRecap({ monday, stats: s, before: p, social, groups, onEnd }: Props) {
   const withFriends = (groups ?? []).filter((g) => g.members > 1);
   const steps = social && withFriends.length ? 2 : 1;
   const [step, setStep] = useState(1);
@@ -52,7 +52,7 @@ export function WeekRecap({ monday, stats: s, before: p, bounds, social, groups,
       <div className="rc-body">
         {screen === 1 && social
           ? <LadderScreen social={social} groups={withFriends} monday={monday} />
-          : <WeekScreen s={s} p={p} bounds={bounds} />}
+          : <WeekScreen s={s} p={p} />}
       </div>
       <div className="rc-foot">
         {screen === 1
@@ -149,20 +149,24 @@ function LadderScreen({ social, groups, monday }: { social: Social; groups: Grou
   );
 }
 
-function WeekScreen({ s, p, bounds }: { s: WeekStats; p: WeekStats | null; bounds: Bounds }) {
+function WeekScreen({ s, p }: { s: WeekStats; p: WeekStats | null }) {
   const d = p ? s.pts - p.pts : 0;
   const nights = (n: number) => `nuit${n > 1 ? 's' : ''} parfaite${n > 1 ? 's' : ''}`;
   const tiles: [string, string, string][] = [
-    ['✨', `${s.perfect}/7`, nights(s.perfect)],
+    ['✨', `${s.full}/7`, nights(s.full)],
     ['🌙', fmtDur(s.avg ?? 0), 'en moyenne par nuit'],
     p
       ? ['📈', d > 0 ? `+${fmtPts(d)}` : d < 0 ? fmtPts(-d) : '=', d > 0 ? "pdv de plus que la semaine d'avant" : d < 0 ? "pdv de moins que la semaine d'avant" : "autant que la semaine d'avant"]
       : ['📈', '1re', 'semaine sur Slip'],
     ['😴', s.napMin ? fmtMin(s.napMin) : '0 min', 'de sieste'],
   ];
+  // Boost x2 (Ewen, 20/12) : une nuit parfaite de plus que la semaine d'avant (N+1), ou une semaine parfaite.
+  const target = Math.min(7, s.full + 1);
   const note = s.isPerfect
     ? 'Semaine parfaite ! Tes 7 nuits ont rempli toute ta fenêtre. Ta nuit de dimanche à lundi et tes siestes de lundi comptent double, en plus du x1,25.'
-    : `${s.full} nuit${s.full > 1 ? 's' : ''} sur 7 ${s.full > 1 ? 'ont' : 'a'} rempli toute ta fenêtre. Dors de ${fmtBorne(bounds.start)} à ${fmtBorne(bounds.end)} les 7 nuits de cette semaine pour décrocher le boost x2 lundi prochain.`;
+    : s.boost
+      ? `${s.full} ${nights(s.full)} cette semaine, contre ${s.prevFull} la semaine d'avant : bravo ! Ta nuit de dimanche à lundi et tes siestes de lundi comptent double.`
+      : `${s.full ? `${s.full} ${nights(s.full)}` : 'Aucune nuit parfaite'} cette semaine. Fais-en au moins ${target} d'ici dimanche prochain pour décrocher le boost x2 le lundi suivant.`;
   return (
     <>
       <section className="rc-hero">
@@ -179,7 +183,7 @@ function WeekScreen({ s, p, bounds }: { s: WeekStats; p: WeekStats | null; bound
         <span className="rc-from" aria-hidden="true"><PdvHeart /></span>
         <div>
           <p>{note}</p>
-          {s.isPerfect && <p className="rc-boost">Boost x2 débloqué pour lundi</p>}
+          {s.boost && <p className="rc-boost">Boost x2 débloqué pour lundi</p>}
         </div>
       </section>
     </>

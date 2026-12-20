@@ -18,7 +18,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 | Régularité avec la veille ≥ 80 % | +10 pdv | [[E-096]] (remplace [[E-005]]) |
 | Nuit parfaite : toute la fenêtre dormie (coucher au plus tard à la borne du soir, lever au plus tôt à celle du matin), dépasser est permis, sans condition de régularité, dès la première nuit | +50 pdv | [[E-095]] (remplace [[E-021]]) |
 | Retour dans les rails : nuit ≥ 80 % de la fenêtre après une nuit ratée | × 1,25 sur le total, bonus compris | [[E-006]], [[E-013]], [[E-069]] |
-| Semaine parfaite : 7 nuits à 100 % de la fenêtre, sans condition de régularité | × 2 sur la nuit dimanche → lundi et les siestes du lundi, cumulable avec × 1,25 | [[E-039]], [[E-057]] |
+| Boost : au moins une nuit parfaite de plus que la semaine d'avant (N+1), ou semaine parfaite (7 nuits à 100 % de la fenêtre) | × 2 sur la nuit dimanche → lundi et les siestes du lundi, cumulable avec × 1,25 | [[E-119]], [[E-039]], [[E-057]] |
 
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
@@ -42,7 +42,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 
 - Sous le graphique : pdv de la semaine et moyenne par nuit, sur les nuits saisies seulement : une nuit manquée ne pèse pas dans la moyenne ([[E-115]], remplace [[E-034]]) ; les siestes à côté, « 6h + 2 min de sieste » ([[E-035]]).
 - Récap en 2 écrans façon Alan (ta place dans un groupe, puis ta semaine), une fois par semaine, le dimanche à partir de 20 h (sinon à l'ouverture suivante) ([[E-118]], [[E-055]]). Historique des semaines en lecture seule, sans pdv ([[E-038]]).
-- Le × 2 porte sur la nuit dimanche → lundi (saisie le lundi matin) et les siestes du lundi ([[E-057]], remplace [[E-040]]). Badge « x2 boost » dès le dimanche 20 h si la semaine est parfaite, sans phrase d'explication ([[E-056]]).
+- Le × 2 porte sur la nuit dimanche → lundi (saisie le lundi matin) et les siestes du lundi ([[E-057]], remplace [[E-040]]). Badge « x2 boost » dès le dimanche 20 h si la semaine a gagné le boost ([[E-119]]), sans phrase d'explication ([[E-056]]).
 
 ## Siestes
 

@@ -181,13 +181,27 @@ language sql stable as $$
   select bool_and(app_private.full_night(p_user, d)) from generate_series(p_monday, p_monday + 6) d
 $$;
 
--- Après une semaine parfaite : × 2 sur la nuit dimanche → lundi (saisie lundi matin)
+-- Nuits de la semaine avec toute la fenêtre dormie.
+create or replace function app_private.perfect_count(p_user uuid, p_monday int) returns int
+language sql stable as $$
+  select count(*)::int from generate_series(p_monday, p_monday + 6) d where app_private.full_night(p_user, d)
+$$;
+
+-- La semaine gagne le boost x2 (Ewen, 20/12 : « s'il fait N+1 nuit parfaite alors il a le boost x2 lundi pro ») :
+-- au moins une nuit parfaite de plus que la semaine d'avant ; une semaine parfaite le gagne toujours. Comme boostEarned.
+create or replace function app_private.boost_earned(p_user uuid, p_monday int) returns boolean
+language sql stable as $$
+  select app_private.perfect_week(p_user, p_monday)
+    or app_private.perfect_count(p_user, p_monday) >= app_private.perfect_count(p_user, p_monday - 7) + 1
+$$;
+
+-- Après une semaine qui a gagné le boost : × 2 sur la nuit dimanche → lundi (saisie lundi matin)
 -- et sur les siestes du lundi. p_kind est gardé pour la lisibilité : les deux tombent le lundi.
 create or replace function app_private.boost_for(p_user uuid, p_day int, p_kind text) returns boolean
 language sql stable as $$
   select case
     when app_private.weekday_idx(p_day) <> 0 then false
-    else app_private.perfect_week(p_user, p_day - 7)
+    else app_private.boost_earned(p_user, p_day - 7)
   end
 $$;
 

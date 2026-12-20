@@ -1,7 +1,7 @@
 // Run with `npm test` (Vitest, globals enabled).
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
-import { boostBadge, boostFor, evaluateNap, fmtClock, nightTip, sleepPts, windowSpan, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
+import { boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, nightTip, sleepPts, windowSpan, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
 import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapDue, setBounds } from './state.ts';
 import { avgText, dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
@@ -172,8 +172,29 @@ describe('perfect week boost', () => {
     expect(boostBadge(MON + 6, true, s.nights)).toBe(true);
     expect(boostBadge(MON + 7, false, s.nights)).toBe(true);
     expect(boostBadge(MON + 8, true, s.nights)).toBe(false);
-    const notPerfect = withNights(PERFECT_WEEK.slice(0, 6).concat([['23:00', '08:00']]));
-    expect(boostBadge(MON + 6, true, notPerfect.nights)).toBe(false);
+    // 6 perfect nights after a week of 7: no boost (N+1 not reached, not a perfect week).
+    const notPerfect = withNights([...PERFECT_WEEK, ...PERFECT_WEEK.slice(0, 6), ['23:00', '08:00']]);
+    expect(boostBadge(MON + 13, true, notPerfect.nights)).toBe(false);
+  });
+
+  it('gives the boost for one perfect night more than the week before (N+1, Ewen 20/12)', () => {
+    const short: [string, string] = ['23:00', '08:00'];
+    // Week 1: 2 perfect nights. Week 2: 3 → boost on the next Monday. Week 3: 3 again → no boost.
+    const w1 = [PERFECT_WEEK[0], PERFECT_WEEK[1], short, short, short, short, short];
+    const w2 = [PERFECT_WEEK[0], PERFECT_WEEK[1], PERFECT_WEEK[2], short, short, short, short];
+    const s = withNights([...w1, ...w2, ...w2, short]);
+    expect(perfectCount(MON + 7, s.nights)).toBe(3);
+    expect(boostEarned(MON, s.nights)).toBe(true); // nothing before: 1 is enough
+    expect(boostEarned(MON + 7, s.nights)).toBe(true);
+    expect(boostEarned(MON + 14, s.nights)).toBe(false);
+    expect(boostFor(MON + 14, 'night', s.nights)).toBe(true);
+    expect(boostFor(MON + 21, 'night', s.nights)).toBe(false);
+    expect(boostBadge(MON + 13, true, s.nights)).toBe(true);
+  });
+
+  it('always gives the boost for a perfect week, even after another one', () => {
+    const s = withNights([...PERFECT_WEEK, ...PERFECT_WEEK]);
+    expect(boostEarned(MON + 7, s.nights)).toBe(true);
   });
 
   it('doubles Monday naps', () => {

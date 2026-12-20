@@ -588,3 +588,44 @@ body * { font-stretch: 100% !important; }
 .voucher .si-emoji { width: 44px; height: 44px; font-size: 26px; }
 .voucher div { display: flex; flex-direction: column; gap: 2px; }
 .voucher b { font: 800 15px/20px var(--font-ds); }
+
+/* Récap de la semaine façon Alan (Ewen, 20/12) : couleurs et police de Slip, rien d'Alan. Fonds unis (« enlève les ronds »). */
+.recap.rc { padding: calc(14px + env(safe-area-inset-top, 0px)) var(--space-4) 0; gap: 14px; font-family: var(--font-ds); background: radial-gradient(90% 40% at 50% 0%, #3a2fb0 0%, rgba(58,47,176,0) 100%), linear-gradient(180deg, var(--sky-mid), var(--sky-deep)); z-index: 6; }
+.rc-progress { height: 4px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; flex: none; }
+.rc-progress span { display: block; height: 100%; border-radius: inherit; background: #8f8cff; transition: width .3s; }
+.rc-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; flex: none; }
+.rc-head p { margin: 0; color: var(--ink-muted); font-size: 17px; font-weight: 600; }
+.rc-back { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--panel); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.rc-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rc-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
+.rc-hero { text-align: center; padding: 22px 16px 20px; border-radius: 22px; background: var(--panel); border: 1px solid var(--panel-line); }
+.rc-hero p { margin: 0; }
+.rc-k { font-size: 17px; color: var(--ink); }
+.recap .rc-big { font: 900 76px/1.05 var(--font-ds); color: #fff; letter-spacing: -.02em; margin: 6px 0 4px; text-transform: none; font-stretch: 100%; }
+.recap .rc-big.rc-pdv { background: linear-gradient(180deg, #c9c4ff, #6f63ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rc-sub { font-size: 17px; color: var(--ink-muted); }
+.rc-chips { display: flex; gap: 8px; overflow-x: auto; margin-top: -4px; }
+.rc-chip { flex: none; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: 600 14px/20px var(--font-ds); cursor: pointer; }
+.rc-chip.on { background: #5f5cf0; border-color: #5f5cf0; color: #fff; }
+.rc-card { border-radius: 22px; background: var(--panel); border: 1px solid var(--panel-line); padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+.recap .rc-card h2 { margin: 0 0 4px; font: 800 18px/24px var(--font-ds); text-transform: none; }
+.rc-ladder { list-style: none; margin: 0 -8px; padding: 0; }
+.rc-ladder li { margin: 0; padding: 8px; }
+.rc-ladder .who-name { overflow: hidden; text-overflow: ellipsis; }
+.rc-delta { font: 800 13px/1 var(--font-ds); margin-left: 4px; white-space: nowrap; }
+.rc-delta.up { color: #4fd58a; }
+.rc-delta.down { color: #ff6b6b; }
+.recap .rc-msg { margin: 8px 0 4px; font-size: 16px; line-height: 23px; }
+.rc-link { margin-top: 4px; min-height: 46px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: #c7c4ff; font: 700 16px var(--font-ds); cursor: pointer; }
+.rc-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rc-tile { border-radius: 18px; background: var(--panel); border: 1px solid var(--panel-line); padding: 14px; display: flex; flex-direction: column; gap: 2px; min-height: 108px; }
+.rc-ic { font-size: 26px; line-height: 32px; margin-bottom: 8px; }
+.rc-tile b { font: 800 22px/28px var(--font-ds); }
+.rc-tile span:last-child { color: var(--ink-muted); font-size: 15px; line-height: 20px; }
+.rc-note { flex-direction: row; gap: 12px; align-items: flex-start; }
+.recap .rc-note p { margin: 0; font-size: 16px; line-height: 23px; }
+.rc-from { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2f2760; display: grid; place-items: center; }
+.rc-from .coin { width: 28px; height: 28px; }
+.recap .rc-boost { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--gold); color: #252020; font-weight: 800; font-size: 14px; }
+.rc-foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--space-4)) 0; padding: 12px var(--space-4) calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(20,11,38,0), var(--sky-deep) 40%); }
+.rc-foot .btn { width: 100%; margin: 0; min-height: 56px; }

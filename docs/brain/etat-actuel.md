@@ -41,7 +41,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 ## Semaine
 
 - Sous le graphique : pdv de la semaine et moyenne par nuit, sur les nuits saisies seulement : une nuit manquée ne pèse pas dans la moyenne ([[E-115]], remplace [[E-034]]) ; les siestes à côté, « 6h + 2 min de sieste » ([[E-035]]).
-- Récap en 3 étapes, une fois par semaine, le dimanche à partir de 20 h (sinon à l'ouverture suivante) ([[E-037]], [[E-055]]). Historique des semaines en lecture seule, sans pdv ([[E-038]]).
+- Récap en 2 écrans façon Alan (ta place dans un groupe, puis ta semaine), une fois par semaine, le dimanche à partir de 20 h (sinon à l'ouverture suivante) ([[E-118]], [[E-055]]). Historique des semaines en lecture seule, sans pdv ([[E-038]]).
 - Le × 2 porte sur la nuit dimanche → lundi (saisie le lundi matin) et les siestes du lundi ([[E-057]], remplace [[E-040]]). Badge « x2 boost » dès le dimanche 20 h si la semaine est parfaite, sans phrase d'explication ([[E-056]]).
 
 ## Siestes

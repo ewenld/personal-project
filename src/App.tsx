@@ -288,7 +288,7 @@ export function App({ repo, account, onboarding }: Props) {
         {showRecap && recapWeek !== null && (
           <WeekRecap key={recapWeek} monday={recapWeek} stats={app.statsOf(recapWeek)!}
             before={weekHasData(state, recapWeek - 7) ? app.statsOf(recapWeek - 7) : null}
-            bounds={state.bounds}
+            bounds={state.bounds} social={social} groups={groups}
             onEnd={() => { setForceRecap(false); app.markRecapSeen(recapWeek); }} />
         )}
       </main>

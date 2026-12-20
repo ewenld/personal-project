@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Bounds, Day } from '../domain/types.ts';
 import type { WeekStats } from '../domain/scoring.ts';
-import { fmtBorne, fmtDur, fmtMin, weekRange } from '../domain/time.ts';
-import { BoostPill } from './ActionCard.tsx';
+import { fmtBorne, fmtDur, fmtMin } from '../domain/time.ts';
+import { fmtPts } from '../domain/shop.ts';
+import { zoneEnd, zonePts } from '../domain/results.ts';
+import { rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
+import { Avatar } from './Avatar.tsx';
+import { PdvHeart } from './Shop.tsx';
 
 interface Props {
   monday: Day;
@@ -10,103 +14,174 @@ interface Props {
   /** the week before, or null if it has no data */
   before: WeekStats | null;
   bounds: Bounds;
+  /** online only: your groups, for the first screen (your place in the ladder) */
+  social?: Social | null;
+  groups?: Group[] | null;
   onEnd: () => void;
 }
 
-function Row({ label, a, b, fmt }: { label: string; a: number; b: number; fmt: (x: number) => string }) {
-  const d = a - b;
-  const dTxt = d === 0 ? '=' : `${d > 0 ? '+' : '−'} ${fmt(Math.abs(d))}`;
+interface Ladders { now: LadderRow[]; prev: LadderRow[] | null }
+
+/**
+ * Recap of the week, every Sunday from 20:00, like the weekly recap of Alan (Ewen, 20/12, two screenshots):
+ * (1) your place in a group's ladder: you, the friends just above and below, the places won or lost since last week;
+ * (2) your pdv of the week in big, 4 tiles and a message from Slip (the x2 boost is told there).
+ * Without a group with friends (or offline), only the second screen. Choices of Claude to validate: the first group
+ * is shown, chips switch to the others; the 4 tiles; no share button for now (Ewen: « pas besoin du bouton partager encore »).
+ */
+export function WeekRecap({ monday, stats: s, before: p, bounds, social, groups, onEnd }: Props) {
+  const withFriends = (groups ?? []).filter((g) => g.members > 1);
+  const steps = social && withFriends.length ? 2 : 1;
+  const [step, setStep] = useState(1);
+  const screen = steps === 1 ? 2 : step;
+
   return (
-    <tr>
-      <th scope="row">{label}</th>
-      <td>{fmt(b)}</td>
-      <td className={d > 0 ? 'up' : ''}>{fmt(a)} <span className="delta">{dTxt}</span></td>
-    </tr>
+    <div className="recap rc" role="dialog" aria-modal="true" aria-label="Ton récap de la semaine">
+      <div className="rc-progress" role="progressbar" aria-label={`Étape ${Math.min(step, steps)} sur ${steps}`}
+        aria-valuemin={1} aria-valuemax={steps} aria-valuenow={Math.min(step, steps)}>
+        <span style={{ width: `${(Math.min(step, steps) / steps) * 100}%` }} />
+      </div>
+      <div className="rc-head">
+        {screen === 2 && steps === 2 && (
+          <button type="button" className="rc-back" onClick={() => setStep(1)} aria-label="Retour">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+        )}
+        <p>Ton récap de la semaine</p>
+      </div>
+      <div className="rc-body">
+        {screen === 1 && social
+          ? <LadderScreen social={social} groups={withFriends} monday={monday} />
+          : <WeekScreen s={s} p={p} bounds={bounds} />}
+      </div>
+      <div className="rc-foot">
+        {screen === 1
+          ? <button type="button" className="btn primary" onClick={() => setStep(2)} autoFocus>Voir ma semaine</button>
+          : <button type="button" className="btn primary" onClick={onEnd} autoFocus>Terminer</button>}
+      </div>
+    </div>
   );
 }
 
-/** Recap shown once per new week, in 3 steps: the week, the comparison, the boost. */
-export function WeekRecap({ monday, stats: s, before: p, bounds, onEnd }: Props) {
-  const [step, setStep] = useState(1);
-  const gold = step === 3 && s.isPerfect;
+function LadderScreen({ social, groups, monday }: { social: Social; groups: Group[]; monday: Day }) {
+  const [groupId, setGroupId] = useState(groups[0].id);
+  const [full, setFull] = useState(false);
+  const [data, setData] = useState<Record<string, Ladders>>({});
+  const [error, setError] = useState<string | null>(null);
+  const g = groups.find((x) => x.id === groupId) ?? groups[0];
 
-  let body;
-  if (step === 1) {
-    body = (
-      <>
-        <p className="kicker">Ta semaine du {weekRange(monday)}</p>
-        <p className="big">{s.pts} <small>pdv gagnés</small></p>
-        <dl className="fb-stats">
-          <div><dt>Sommeil total</dt><dd>{fmtDur(s.nightMin)}</dd>{s.napMin > 0 && <dt>+ {fmtMin(s.napMin)} de sieste</dt>}</div>
-          <div><dt>Moyenne par nuit</dt><dd>{fmtDur(s.avg ?? 0)}</dd>{s.napAvg >= 1 && <dt>+ {fmtMin(s.napAvg)} de sieste</dt>}</div>
-          <div><dt>Nuits parfaites</dt><dd>{s.perfect} sur 7</dd></div>
-        </dl>
-      </>
+  useEffect(() => {
+    if (data[g.id]) return;
+    let alive = true;
+    // The whole week (to Sunday), and the week before for the places won or lost.
+    Promise.all([
+      social.ladder(g.id, monday, monday + 6),
+      social.ladder(g.id, monday - 7, monday - 1).catch(() => null),
+    ]).then(
+      ([now, prev]) => alive && setData((d) => ({ ...d, [g.id]: { now, prev } })),
+      (e: Error) => alive && setError(e.message),
     );
-  } else if (step === 2) {
-    body = !p ? (
-      <>
-        <p className="kicker">Comparaison</p>
-        <h2>C'était ta première semaine</h2>
-        <p>La comparaison avec la semaine précédente arrive dès la semaine prochaine.</p>
-      </>
-    ) : (
-      <>
-        <p className="kicker">Comparaison</p>
-        <h2>{s.pts >= p.pts ? "Mieux que la semaine d'avant" : "Un peu moins bien que la semaine d'avant"}</h2>
-        <p>
-          {s.pts > p.pts ? `+${s.pts - p.pts} pdv par rapport à la semaine d'avant.`
-            : s.pts < p.pts ? `${p.pts - s.pts} pdv de moins que la semaine d'avant.`
-            : "Autant de pdv que la semaine d'avant."}
-        </p>
-        <table className="cmp">
-          <thead><tr><th /><th scope="col">{weekRange(monday - 7)}</th><th scope="col">{weekRange(monday)}</th></tr></thead>
-          <tbody>
-            <Row label="Points de vie" a={s.pts} b={p.pts} fmt={(x) => `${x} pdv`} />
-            <Row label="Sommeil total" a={s.nightMin} b={p.nightMin} fmt={fmtDur} />
-            <Row label="Moyenne par nuit" a={s.avg ?? 0} b={p.avg ?? 0} fmt={fmtDur} />
-            <Row label="Siestes" a={s.napMin} b={p.napMin} fmt={fmtMin} />
-            <Row label="Nuits parfaites" a={s.perfect} b={p.perfect} fmt={String} />
-          </tbody>
-        </table>
-      </>
-    );
-  } else {
-    body = s.isPerfect ? (
-      <>
-        <p className="kicker">Semaine parfaite</p>
-        <p className="big">× 2</p>
-        <h2>Boost débloqué pour lundi</h2>
-        <p>
-          Tes 7 nuits ont rempli toute ta fenêtre, de {fmtBorne(bounds.start)} à {fmtBorne(bounds.end)}. Ta nuit de dimanche
-          à lundi et tes siestes de lundi comptent double, en plus du × 1,25.
-        </p>
-        <p><BoostPill /> s'affichera à côté de chaque pdv gagné grâce au boost.</p>
-      </>
-    ) : (
-      <>
-        <p className="kicker">Boost</p>
-        <h2>Pas de boost cette fois</h2>
-        <p>{s.full} nuit{s.full > 1 ? 's' : ''} sur 7 {s.full > 1 ? 'ont' : 'a'} rempli toute ta fenêtre.</p>
-        <p className="callout">
-          Dors de {fmtBorne(bounds.start)} à {fmtBorne(bounds.end)} les 7 nuits de cette semaine pour gagner un <strong>boost × 2</strong> lundi prochain.
-        </p>
-      </>
-    );
+    return () => { alive = false; };
+  }, [social, g.id, monday, data]);
+
+  const lad = data[g.id];
+  const chips = groups.length > 1 && (
+    <div className="rc-chips" role="group" aria-label="Choisir le groupe">
+      {groups.map((x) => (
+        <button key={x.id} type="button" className={`rc-chip${x.id === g.id ? ' on' : ''}`} aria-pressed={x.id === g.id}
+          onClick={() => { setGroupId(x.id); setFull(false); }}>{x.name}</button>
+      ))}
+    </div>
+  );
+  if (!lad) {
+    return <>{chips}<section className="rc-card">{error ? <p className="err">{error}</p> : <p className="note">Chargement…</p>}</section></>;
   }
 
+  const rows = lad.now;
+  const i = Math.max(0, rows.findIndex((r) => r.isMe));
+  const rank = rankOf(rows, i);
+  const j = lad.prev ? lad.prev.findIndex((r) => r.isMe) : -1;
+  const prevHasPts = !!lad.prev && lad.prev.some((r) => r.pts > 0);
+  const delta = lad.prev && j >= 0 && prevHasPts ? rankOf(lad.prev, j) - rank : null;
+  const zone = zoneEnd(rows.map((_, k) => rankOf(rows, k)), rows.map((r) => r.pts));
+  const from = full ? 0 : Math.max(0, Math.min(i - 1, rows.length - 3));
+  const shown = full ? rows : rows.slice(from, from + 3);
+  const pl = (n: number) => `${n} place${n > 1 ? 's' : ''}`;
+  let msg = rank === 1 ? 'Tu finis premier du groupe, bravo !'
+    : delta !== null && delta > 0 ? `Tu as gagné ${pl(delta)}, continue comme ça !`
+    : delta !== null && delta < 0 ? `Tu as perdu ${pl(-delta)}, la semaine prochaine sera ta revanche !`
+    : delta === 0 ? 'Même place que la semaine dernière. Quelques nuits de plus dans ta fenêtre et tu montes !'
+    : 'La semaine prochaine, on vise plus haut !';
+  if (i < zone) msg += ` Tu finis dans la zone bonus : +${zonePts(rank)} pdv pour toi.`;
+
   return (
-    <div className={`recap${gold ? ' is-gold' : ''}`} role="dialog" aria-modal="true" aria-label="Récap de ta semaine">
-      <div className="dots" aria-label={`Étape ${step} sur 3`}>
-        {[1, 2, 3].map((i) => <span key={i} className={i <= step ? 'on' : ''} />)}
+    <>
+      <section className="rc-hero">
+        <p className="rc-k">Tu as fini</p>
+        <p className="rc-big">#{rank}</p>
+        <p className="rc-sub">sur {rows.length} dans {g.name}</p>
+      </section>
+      {chips}
+      <section className="rc-card">
+        <h2>{g.name}</h2>
+        <ol className="ladder rc-ladder">
+          {shown.map((r) => {
+            const k = rows.indexOf(r);
+            return (
+              <li key={r.userId} className={[r.isMe ? 'me' : '', rankOf(rows, k) === 1 ? 'first' : ''].join(' ')}>
+                <span className="rank">{rankOf(rows, k)}</span>
+                <span className="who">
+                  <Avatar name={r.name} photo={r.photo} badge={r.badge} />
+                  <span className="who-name">{r.name}</span>
+                  {r.isMe && delta ? <span className={`rc-delta ${delta > 0 ? 'up' : 'down'}`}>{delta > 0 ? `▲ +${delta}` : `▼ −${-delta}`}</span> : null}
+                </span>
+                <span className="pts">{fmtPts(r.pts)}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="rc-msg">{msg}</p>
+        {rows.length > 3 && (
+          <button type="button" className="rc-link" onClick={() => setFull(!full)}>{full ? 'Voir moins' : 'Voir le classement complet'}</button>
+        )}
+      </section>
+    </>
+  );
+}
+
+function WeekScreen({ s, p, bounds }: { s: WeekStats; p: WeekStats | null; bounds: Bounds }) {
+  const d = p ? s.pts - p.pts : 0;
+  const nights = (n: number) => `nuit${n > 1 ? 's' : ''} parfaite${n > 1 ? 's' : ''}`;
+  const tiles: [string, string, string][] = [
+    ['✨', `${s.perfect}/7`, nights(s.perfect)],
+    ['🌙', fmtDur(s.avg ?? 0), 'en moyenne par nuit'],
+    p
+      ? ['📈', d > 0 ? `+${fmtPts(d)}` : d < 0 ? fmtPts(-d) : '=', d > 0 ? "pdv de plus que la semaine d'avant" : d < 0 ? "pdv de moins que la semaine d'avant" : "autant que la semaine d'avant"]
+      : ['📈', '1re', 'semaine sur Slip'],
+    ['😴', s.napMin ? fmtMin(s.napMin) : '0 min', 'de sieste'],
+  ];
+  const note = s.isPerfect
+    ? 'Semaine parfaite ! Tes 7 nuits ont rempli toute ta fenêtre. Ta nuit de dimanche à lundi et tes siestes de lundi comptent double, en plus du x1,25.'
+    : `${s.full} nuit${s.full > 1 ? 's' : ''} sur 7 ${s.full > 1 ? 'ont' : 'a'} rempli toute ta fenêtre. Dors de ${fmtBorne(bounds.start)} à ${fmtBorne(bounds.end)} les 7 nuits de cette semaine pour décrocher le boost x2 lundi prochain.`;
+  return (
+    <>
+      <section className="rc-hero">
+        <p className="rc-k">Tu as gagné</p>
+        <p className="rc-big rc-pdv">{fmtPts(s.pts)}</p>
+        <p className="rc-sub">pdv cette semaine</p>
+      </section>
+      <div className="rc-tiles">
+        {tiles.map(([ic, n, l]) => (
+          <div key={l} className="rc-tile"><span className="rc-ic" aria-hidden="true">{ic}</span><b>{n}</b><span>{l}</span></div>
+        ))}
       </div>
-      {body}
-      <div className="btns">
-        {step > 1 && <button type="button" className="btn secondary" onClick={() => setStep(step - 1)}>Retour</button>}
-        {step < 3
-          ? <button type="button" className="btn primary" onClick={() => setStep(step + 1)} autoFocus>Suivant</button>
-          : <button type="button" className="btn primary" onClick={onEnd} autoFocus>C'est parti</button>}
-      </div>
-    </div>
+      <section className="rc-card rc-note">
+        <span className="rc-from" aria-hidden="true"><PdvHeart /></span>
+        <div>
+          <p>{note}</p>
+          {s.isPerfect && <p className="rc-boost">Boost x2 débloqué pour lundi</p>}
+        </div>
+      </section>
+    </>
   );
 }

@@ -112,4 +112,21 @@ describe('bedtime reminder (SQL)', () => {
     expect(r.rows[0].public_key).toBe('PUB1');
     expect((await db.query('select public.push_public_key() as k')).rows).toEqual([{ k: 'PUB1' }]);
   });
+
+  it('sends « résultats de la semaine » on Sunday at 20:00, once, only with a night this week (p_recap)', async () => {
+    const u = await newUser(23 * 60);
+    await subscribe(u, 'https://push.example/recap', 'Europe/Paris');
+    const empty = await newUser(23 * 60);
+    await subscribe(empty, 'https://push.example/recap-empty', 'Europe/Paris');
+    await db.query('select app_private.add_night($1, $2, $3, $4)', [u, dayOf('2026-12-16'), '22:00', '07:50']);
+    const recap = async (now: string, withRecap = true) =>
+      (await db.query<{ endpoint: string; kind: string }>(
+        `select endpoint, kind from public.rappels_a_envoyer($1::timestamptz, $2) where kind = 'recap'`, [now, withRecap])).rows.map((r) => r.endpoint);
+    // Sunday 20 December, Paris is UTC+1: 20:00 in Paris = 19:00 UTC.
+    expect(await recap('2026-12-20T18:59:00Z')).toEqual([]);
+    expect(await recap('2026-12-20T19:00:00Z', false)).toEqual([]); // an old Edge function never gets it
+    expect(await recap('2026-12-20T19:02:00Z')).toEqual(['https://push.example/recap']);
+    expect(await recap('2026-12-20T19:05:00Z')).toEqual([]); // once
+    expect(await recap('2026-12-19T19:02:00Z')).toEqual([]); // Saturday
+  });
 });

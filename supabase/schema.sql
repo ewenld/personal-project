@@ -768,6 +768,8 @@ alter table public.push_subscriptions add column if not exists evening boolean n
 alter table public.push_subscriptions add column if not exists morning boolean not null default true;
 -- date (heure locale) du dernier « Bien dormi ? » envoyé : un seul par matin
 alter table public.push_subscriptions add column if not exists morning_on date;
+-- date (heure locale) du dernier « résultats de la semaine » envoyé (dimanche 20 h) : un seul par dimanche
+alter table public.push_subscriptions add column if not exists recap_on date;
 create index if not exists push_subscriptions_user on public.push_subscriptions (user_id);
 alter table public.push_subscriptions enable row level security;
 revoke all on public.push_subscriptions from anon, authenticated;
@@ -834,7 +836,9 @@ end $$;
 -- par soir ou par matin : la ligne est marquée tout de suite, pour qu'un second appel ne l'envoie pas deux fois.
 -- Le matin, rien si la nuit du jour (jour du réveil) est déjà saisie.
 drop function if exists public.rappels_a_envoyer(timestamptz);
-create or replace function public.rappels_a_envoyer(p_now timestamptz default now())
+-- p_recap : la fonction Edge qui sait écrire la notif du récap passe true (une ancienne version, sans ce texte,
+-- n'en reçoit donc jamais).
+create or replace function public.rappels_a_envoyer(p_now timestamptz default now(), p_recap boolean default false)
 returns table (endpoint text, p256dh text, auth text, kind text, bed int, wake int, name text)
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -867,6 +871,28 @@ begin
   where s.endpoint = due.e and s.morning_on is distinct from due.d
     and not exists (select 1 from public.nights n where n.user_id = due.u and n.day = due.d - date '1970-01-01')
   returning s.endpoint, s.p256dh, s.auth, 'matin'::text, due.b, due.w, due.n;
+
+  -- Le dimanche à 20 h (heure du téléphone), « regarde tes résultats de la semaine » (Ewen, 20/12), quand le récap
+  -- s'ouvre dans l'app. Choix de Claude : aux téléphones qui ont le rappel du soir ou du matin, et seulement si au moins
+  -- une nuit a été saisie cette semaine (sinon l'app n'a pas de récap à montrer).
+  if p_recap then
+    return query
+    with due as (
+      select s.endpoint as e, p.bounds_start as b, p.bounds_end as w, p.name as n,
+        (p_now at time zone s.tz)::date as d, s.user_id as u
+      from public.push_subscriptions s join public.profiles p on p.id = s.user_id
+      where (s.evening or s.morning)
+        and extract(isodow from (p_now at time zone s.tz)) = 7
+        and (extract(hour from (p_now at time zone s.tz)) * 60 + extract(minute from (p_now at time zone s.tz))) between 1200 and 1214
+      for update of s skip locked
+    )
+    update public.push_subscriptions s set recap_on = due.d
+    from due
+    where s.endpoint = due.e and s.recap_on is distinct from due.d
+      and exists (select 1 from public.nights n where n.user_id = due.u
+                  and n.day between (due.d - date '1970-01-01') - 6 and (due.d - date '1970-01-01'))
+    returning s.endpoint, s.p256dh, s.auth, 'recap'::text, due.b, due.w, due.n;
+  end if;
 end $$;
 
 -- Fonction Edge seulement : oublie un abonnement que le téléphone a supprimé (réponse 404 ou 410).
@@ -876,11 +902,11 @@ language sql security definer set search_path = '' as $$
 $$;
 
 revoke all on function public.save_push(text, text, text, text, boolean, boolean), public.drop_push(text), public.push_public_key(),
-  public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz), public.forget_push(text) from public, anon, authenticated;
+  public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz, boolean), public.forget_push(text) from public, anon, authenticated;
 grant execute on function public.save_push(text, text, text, text, boolean, boolean), public.drop_push(text), public.push_public_key() to authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant execute on function public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz), public.forget_push(text) to service_role;
+    grant execute on function public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz, boolean), public.forget_push(text) to service_role;
   end if;
 end $$;
 revoke all on function app_private.minutes_since(timestamp, int) from public, anon, authenticated;

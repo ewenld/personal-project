@@ -7,6 +7,7 @@ import { NameStep, SignIn } from './components/SignIn.tsx';
 import { OpenInBrowser } from './components/OpenInBrowser.tsx';
 import { useInstallPrompt } from './hooks/useInstallPrompt.ts';
 import { useEffect, useRef, useState } from 'react';
+import { AdminPage, isAdminUrl } from './components/AdminPage.tsx';
 
 const localRepo = createLocalRepository();
 
@@ -31,6 +32,8 @@ function Online({ sb }: { sb: SupabaseClient }) {
   const named = !!account.profile?.name;
   const signedOut = session !== undefined && !session;
   const [stayInApp, setStayInApp] = useState(false);
+  // Back office (Ewen, 20/12): the app's address with ?admin, once signed in.
+  const [admin, setAdmin] = useState(isAdminUrl);
   const leaveApp = install.inApp && !stayInApp && signedOut;
   const installFirst = install.inBrowserOnPhone && !install.inApp && signedOut;
   const { ask, open } = install;
@@ -62,6 +65,9 @@ function Online({ sb }: { sb: SupabaseClient }) {
   if (!account.profile.name) {
     return <NameStep onSave={async (n) => { const err = await account.rename(n); if (!err) setNewcomer(true); return err; }} onSignOut={account.signOut}
       photo={account.profile.photo} onPickPhoto={account.setPhoto} onRemovePhoto={account.removePhoto} />;
+  }
+  if (admin) {
+    return <AdminPage sb={sb} onExit={() => { window.history.replaceState(null, '', import.meta.env.BASE_URL); setAdmin(false); }} />;
   }
   return <App key={account.session.user.id} repo={account.repo} account={account}
     onboarding={newcomer ? { onDone: () => setNewcomer(false) } : undefined} />;

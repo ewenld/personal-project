@@ -36,6 +36,12 @@ export function FriendHome({ social, friend, monday, today, weeks, onExit }: {
   const [error, setError] = useState<string | null>(null);
   const past = shown !== monday;
 
+  // Back office (Ewen, 20/12): which profile each player looks at.
+  useEffect(() => social.logView(friend.userId, 'home'), [social, friend.userId]);
+  useEffect(() => {
+    if (panel === 'profile') social.logView(friend.userId, 'profile');
+  }, [social, friend.userId, panel]);
+
   useEffect(() => {
     let alive = true;
     setWeek(null);

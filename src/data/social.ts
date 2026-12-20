@@ -158,6 +158,10 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       const row = data as FriendWeekRow;
       return toFriendWeek(row, photoUrl(friendId, row.photo_v), monday);
     },
+    /** Notes that you opened a friend's home or profile, for the back office (Ewen, 20/12). Never fails. */
+    logView(friendId: string, kind: 'home' | 'profile'): void {
+      void sb.rpc('log_profile_view', { p_friend: friendId, p_kind: kind }).then(() => undefined, () => undefined);
+    },
     /** Creates a group you are the creator of; resolves with its id. */
     async createGroup(name: string): Promise<string> {
       const { data, error } = await sb.rpc('create_group', { p_name: name });

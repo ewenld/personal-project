@@ -1,5 +1,6 @@
 // Slip : fonction Edge « rappel-coucher ». pg_cron l'appelle chaque minute (voir supabase/schema.sql,
-// « Rappels »). Elle envoie les notifications du soir (coucher dans 20 min) et du matin (« Bien dormi ? »).
+// « Rappels »). Elle envoie les notifications du soir (coucher dans 20 min), du matin (« Bien dormi ? »)
+// et du dimanche 20 h (résultats de la semaine).
 // À coller telle quelle dans Supabase › Edge Functions › Deploy a new function › Via Editor,
 // sous le nom « rappel-coucher », avec « Verify JWT » désactivé (pg_cron n'envoie pas de connexion).
 // Un appel en trop ne fait rien de mal : chaque téléphone reçoit au plus un rappel par soir.
@@ -38,11 +39,15 @@ const MATIN = [
   (n: string) => ({ title: n ? `Holaaa ${n} 🥰🥰` : 'Holaaa 🥰🥰', body: 'Alors, t’as dormi combien de temps cette nuit ?' }),
 ];
 
-type Rappel = { kind: 'soir' | 'matin'; bed: number; name?: string | null };
+type Rappel = { kind: 'soir' | 'matin' | 'recap'; bed: number; name?: string | null };
 /** Le contenu de la notification. path = ce que l'app ouvre quand on la touche. */
 function message({ kind, bed, name }: Rappel, now = new Date()) {
   const n = (name ?? '').trim();
   if (kind === 'matin') return { ...MATIN[Math.floor(now.getTime() / 86400000) % MATIN.length](n), path: '?nuit=1' };
+  // Dimanche 20 h (Ewen, 20/12 : « regarde tes résultats de la semaine ») : ouvrir l'app montre le récap.
+  if (kind === 'recap') {
+    return { title: n ? `${n}, tes résultats de la semaine sont là 🏆` : 'Tes résultats de la semaine sont là 🏆', body: 'Regarde ta place au classement et tes pdv de la semaine.', path: '' };
+  }
   return {
     title: 'Bientôt l’heure de dormir 🌙',
     body: `Ton coucher est prévu à ${heure(bed)}, dans 20 min. Pose ton téléphone et prépare-toi.`,
@@ -56,14 +61,14 @@ Deno.serve(async () => {
       contactInformation: 'https://ewenld.github.io/personal-project/',
       vapidKeys: await vapidKeys(),
     });
-    const { data: due, error } = await db.rpc('rappels_a_envoyer');
+    const { data: due, error } = await db.rpc('rappels_a_envoyer', { p_recap: true });
     if (error) throw error;
     let sent = 0, gone = 0, failed = 0;
     for (const s of due ?? []) {
       try {
         await server.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } })
           .pushTextMessage(JSON.stringify(message(s)), {
-            ttl: s.kind === 'matin' ? 3 * 3600 : 20 * 60, urgency: webpush.Urgency.High, topic: `rappel-${s.kind}`,
+            ttl: s.kind === 'soir' ? 20 * 60 : 3 * 3600, urgency: webpush.Urgency.High, topic: `rappel-${s.kind}`,
           });
         sent++;
       } catch (e) {

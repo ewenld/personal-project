@@ -2759,6 +2759,28 @@
       "citation": "Plutot que de mettre ça, disons que la règle est que s'il fait N+1 nuit parfaite alors il. a le boost x2 lundi pro",
       "texte": "Puis « oui » (19:06) pour la mettre en ligne.\n\nRègle : N = nuits parfaites (toute la fenêtre dormie) de la semaine d'avant. Au moins N+1 cette semaine → x2 sur la nuit dimanche → lundi et les siestes du lundi, comme avant ([[E-057]]). `boostEarned` (scoring.ts) et `app_private.boost_earned` (schema.sql).\n\nChoix de Claude (proposition) : une semaine parfaite (7/7) donne toujours le boost, même après une autre semaine parfaite ; sans semaine d'avant (ou vide), 1 nuit parfaite suffit. Message du récap : « 3 nuits parfaites cette semaine, contre 2 la semaine d'avant : bravo ! » ou « Fais-en au moins N+1 d'ici dimanche prochain… ».",
       "remplace_par": []
+    },
+    {
+      "id": "E-120",
+      "titre": "Notification le dimanche à 20 h pour voir les résultats de la semaine",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-20T19:17+01:00",
+      "sujet": "rappels",
+      "auteur": "Ewen",
+      "source": "S-recap-alan",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJUWisZ1TPVEML8JhgQ3GHz3",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJGwxrA4yabC9Rac5bXnhdKz",
+      "remplace": [],
+      "precise": [
+        "E-118"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "peut - on avoir une notif à 20h en mode \"regarde tes resultats de la semaine ?\"",
+      "texte": "Ce qui est fait : `rappels_a_envoyer(p_now, p_recap)` renvoie `recap` le dimanche entre 20:00 et 20:14 (heure du téléphone), une fois (`recap_on`). La fonction Edge écrit « <pseudo>, tes résultats de la semaine sont là 🏆 / Regarde ta place au classement et tes pdv de la semaine. » ; la toucher ouvre l'app, qui montre le récap ([[E-118]]).\n\nChoix de Claude (proposition) : envoyée aux téléphones qui ont le rappel du soir ou du matin, seulement si une nuit a été saisie dans la semaine ; pas d'interrupteur à part. La fonction Edge doit être redéployée pour l'envoyer (l'ancienne ne la demande pas).",
+      "remplace_par": []
     }
   ]
 }

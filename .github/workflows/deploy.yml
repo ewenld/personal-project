@@ -181,7 +181,18 @@ jobs:
         if: steps.regle.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/dispatches" -f ref=main -f "inputs[seulement_publier]=true"
+        run: |
+          if ! sortie=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/dispatches" -f ref=main -f "inputs[seulement_publier]=true" 2>&1); then
+            echo "$sortie"
+            # Avant la fusion de la PR qui crée cette version de test, le workflow de main ne connaît pas encore
+            # « seulement_publier » : la version de test est rangée, elle sera publiée au prochain déploiement.
+            if echo "$sortie" | grep -q "Unexpected inputs"; then
+              echo "::warning::Le workflow de main ne sait pas encore republier le site seul : version de test publiée au prochain déploiement de main."
+              exit 0
+            fi
+            exit 1
+          fi
+          echo "Publication du site demandée."
 
   # Publie la branche pages-site entière (vraie app + version de test) sur GitHub Pages.
   deploy:

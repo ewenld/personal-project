@@ -116,9 +116,13 @@ function Board({ s }: { s: Stats }) {
 /** Who looked at whom, one table per day (Paris time), newest first, with a filter on the player (Ewen, 21/12). */
 function ViewsByDay({ views }: { views: View[] }) {
   const [who, setWho] = useState('');
+  // Day shown: the most recent by default, or '' for every day (Ewen, 21/12: « un filtre par jour »).
+  const [day, setDay] = useState<string | null>(null);
   if (views.length === 0) return <p className="admin-muted">Personne n'a encore ouvert le profil d'un ami.</p>;
   const players = [...new Set(views.flatMap((v) => [v.viewer, v.viewed]))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const shown = who ? views.filter((v) => v.viewer === who || v.viewed === who) : views;
+  const dates = [...new Set(views.map((v) => v.date))];
+  const pickedDay = day ?? dates[0];
+  const shown = views.filter((v) => (!who || v.viewer === who || v.viewed === who) && (!pickedDay || v.date === pickedDay));
   const days: [string, View[]][] = [];
   for (const v of shown) {
     const last = days[days.length - 1];
@@ -127,13 +131,23 @@ function ViewsByDay({ views }: { views: View[] }) {
   }
   return (
     <>
-      <label className="admin-filter">
-        Joueur{' '}
-        <select value={who} onChange={(e) => setWho(e.target.value)}>
-          <option value="">Tous</option>
-          {players.map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
-      </label>
+      <div className="admin-filters">
+        <label className="admin-filter">
+          Jour{' '}
+          <select value={pickedDay} onChange={(e) => setDay(e.target.value)}>
+            {dates.map((d) => <option key={d} value={d}>{dayTitle(d)}</option>)}
+            <option value="">Tous les jours</option>
+          </select>
+        </label>
+        <label className="admin-filter">
+          Joueur{' '}
+          <select value={who} onChange={(e) => setWho(e.target.value)}>
+            <option value="">Tous</option>
+            {players.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
+      </div>
+      {days.length === 0 && <p className="admin-muted">Rien ce jour-là pour ce joueur.</p>}
       {days.map(([date, rows]) => (
         <div key={date} className="admin-day-block">
           <h3>{dayTitle(date)} <span className="admin-muted">· {rows.reduce((t, r) => t + r.n, 0)} consultation{rows.reduce((t, r) => t + r.n, 0) > 1 ? 's' : ''}</span></h3>

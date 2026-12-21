@@ -662,3 +662,4 @@ body * { font-stretch: 100% !important; }
 .admin h3 { margin: 16px 0 4px; font-size: 15px; line-height: 20px; }
 .admin-filter { display: block; font-size: 14px; margin-bottom: 4px; }
 .admin-filter select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid #c9c9cf; background: #fff; color: #1d1d1f; }
+.admin-filters { display: flex; gap: 16px; flex-wrap: wrap; }

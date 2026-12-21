@@ -70,6 +70,19 @@ jobs:
             -f supabase/schema.sql \
             -c "notify pgrst, 'reload schema';"
           echo "schema.sql relancé et API rechargée."
+      # La base de test suit aussi main (sinon elle garderait le SQL de la dernière PR essayée).
+      # Une erreur ici ne bloque pas la vraie app.
+      - name: Relancer schema.sql sur la base de TEST
+        continue-on-error: true
+        env:
+          SUPABASE_TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_TEST_DB_URL" ]; then echo "Pas de base de test réglée."; exit 0; fi
+          psql "$SUPABASE_TEST_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
+            -c "set client_min_messages to warning;" \
+            -f supabase/schema.sql \
+            -c "notify pgrst, 'reload schema';"
+          echo "schema.sql relancé sur la base de test."
 
   # Range la vraie app à la racine de la branche pages-site (le dossier test/ est gardé).
   site:

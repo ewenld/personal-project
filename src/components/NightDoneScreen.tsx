@@ -75,7 +75,7 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
           <p className="nd-bonus-title">Bonus</p>
           {!r.isFirst && <p>Régularité avec hier <b>+{r.simBonus}</b></p>}
           {r.buff && <p>Retour dans les rails <b>x1,25</b></p>}
-          {r.boost && <p>Boost semaine parfaite <b>x2</b></p>}
+          {r.boost && <p>Boost <b>x2</b></p>}
         </div>
       )}
       {naps.length > 0 && (

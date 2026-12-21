@@ -173,7 +173,6 @@ export function App({ repo, account, onboarding }: Props) {
 
         <section className="stat">
           <p className={`main${flash ? ' flash' : ''}`}>{st.pts} pdv {past ? 'cette semaine-là' : 'cette semaine'}</p>
-          {st.bonus > 0 && <p className="bonus-note">dont +{st.bonus} pdv de la zone bonus</p>}
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>

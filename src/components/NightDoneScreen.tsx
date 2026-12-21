@@ -26,7 +26,8 @@ interface Props {
 export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true, friendName, onClose }: Props) {
   const r = night.res;
   const b = night.bounds;
-  const warm = r.perfect || r.boost;
+  // Écran orange pour une nuit parfaite seulement (Ewen, 21/12 : « L'écran jaune n'est que pour les nuit parfaite »).
+  const warm = r.perfect;
   const tip = showTip && !friendName ? nightTip(r, bounds) : '';
   const { from, to } = windowSpan(night, b);
   const napMin = naps.reduce((t, p) => t + p.res.dur, 0);

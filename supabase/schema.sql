@@ -1052,14 +1052,15 @@ begin
     'avg_group_size', (select round(avg(c), 1) from (select count(*) c from public.group_members group by group_id) s),
     'cookies', (select count(*) from public.purchases where item = 'cookie'),
     'views_7d', (select count(*) from public.profile_views where created_at >= now() - interval '7 days'),
-    -- Qui regarde qui, sur 30 jours : une ligne par paire, la plus récente en haut.
+    -- Qui regarde qui, jour par jour (heure de Paris) sur 90 jours (Ewen, 21/12 : « une historique plus grand … par jour
+    -- de qui a vu qui ») : une ligne par jour et par paire, les jours les plus récents en haut.
     'views', coalesce((
-      select jsonb_agg(jsonb_build_object('viewer', coalesce(a.name, 'Sans pseudo'), 'viewed', coalesce(b.name, 'Sans pseudo'),
-               'n', v.n, 'homes', v.homes, 'profiles', v.profiles, 'last', v.last) order by v.last desc)
-      from (select viewer, viewed, count(*) n, count(*) filter (where kind = 'home') homes,
-                   count(*) filter (where kind = 'profile') profiles, max(created_at) last
-            from public.profile_views where created_at >= now() - interval '30 days'
-            group by viewer, viewed order by max(created_at) desc limit 100) v
+      select jsonb_agg(jsonb_build_object('date', v.date, 'viewer', coalesce(a.name, 'Sans pseudo'), 'viewed', coalesce(b.name, 'Sans pseudo'),
+               'n', v.n, 'homes', v.homes, 'profiles', v.profiles, 'last', v.last) order by v.date desc, v.last desc)
+      from (select (created_at at time zone 'Europe/Paris')::date as date, viewer, viewed, count(*) n,
+                   count(*) filter (where kind = 'home') homes, count(*) filter (where kind = 'profile') profiles, max(created_at) last
+            from public.profile_views where created_at >= now() - interval '90 days'
+            group by 1, viewer, viewed order by 1 desc, max(created_at) desc limit 1000) v
       join public.profiles a on a.id = v.viewer join public.profiles b on b.id = v.viewed), '[]'::jsonb),
     -- Les plus regardés sur 30 jours.
     'most_viewed', coalesce((

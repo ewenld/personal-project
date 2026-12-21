@@ -93,4 +93,14 @@ describe('back office (SQL)', () => {
     ]);
     expect(s.most_viewed).toEqual([{ name: 'Bob', n: 3, viewers: 1 }, { name: 'Ana', n: 1, viewers: 1 }]);
   });
+
+  it('splits who looks at whom by day (Paris), newest day first, over 90 days', async () => {
+    const at = (days: number) => `now() - interval '${days} days'`;
+    await db.query(`insert into public.profile_views (viewer, viewed, kind, created_at) values ($1, $2, 'home', ${at(2)}), ($1, $2, 'profile', ${at(2)}), ($2, $1, 'home', ${at(60)}), ($2, $1, 'home', ${at(100)})`, [ana, bob]);
+    await as(ewen);
+    const s = (await db.query<{ s: { views: { date: string; viewer: string; viewed: string; n: number }[] } }>('select public.admin_stats($1) s', [today])).rows[0].s;
+    const v = s.views;
+    expect(v.map((x) => `${x.viewer}>${x.viewed}:${x.n}`)).toEqual(['Bob>Ana:1', 'Ana>Bob:3', 'Ana>Bob:2', 'Bob>Ana:1']);
+    expect(v[2].date < v[1].date && v[3].date < v[2].date).toBe(true);
+  });
 });

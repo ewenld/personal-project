@@ -2,9 +2,10 @@ import type { AppState } from '../domain/types.ts';
 import { migrateV1 } from '../domain/state.ts';
 import { dayNum } from '../domain/time.ts';
 import type { Repository } from './repository.ts';
+import { STORAGE_PREFIX } from '../config';
 
-const KEY = 'sommeil-9h/v2';
-const OLD_KEY = 'sommeil-9h/v1';
+const KEY = `${STORAGE_PREFIX}/v2`;
+const OLD_KEY = `${STORAGE_PREFIX}/v1`;
 
 /** Stores everything in the browser. Falls back to memory if storage is blocked. */
 export function createLocalRepository(): Repository {

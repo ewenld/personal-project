@@ -7,9 +7,10 @@ import {
 } from '../data/push.ts';
 import { detectPlatform } from './useInstallPrompt.ts';
 import { reminderStatus, type ReminderStatus } from '../domain/reminder.ts';
+import { STORAGE_PREFIX } from '../config';
 
-const OFFER_KEY = 'sommeil-9h/reminder-offer-seen';
-const PREFS_KEY = 'sommeil-9h/reminders';
+const OFFER_KEY = `${STORAGE_PREFIX}/reminder-offer-seen`;
+const PREFS_KEY = `${STORAGE_PREFIX}/reminders`;
 const BOTH: ReminderPrefs = { evening: true, morning: true };
 
 function readPrefs(): ReminderPrefs {

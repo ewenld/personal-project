@@ -3,9 +3,10 @@
 // Facebook…) and Android, with arrows pointing at the right button. We decide when; it decides how.
 import { useCallback, useState } from 'react';
 import { inAppBrowser, installPlatform, shouldAskInstall } from '../domain/install.ts';
+import { STORAGE_PREFIX } from '../config';
 
 // v2: everyone sees the new prompt once, even after the first screen (PR 7).
-const SEEN_KEY = 'sommeil-9h/install-asked-v2';
+const SEEN_KEY = `${STORAGE_PREFIX}/install-asked-v2`;
 
 interface AddToHomeScreenInstance {
   show: (locale?: string) => unknown;

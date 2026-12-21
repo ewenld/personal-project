@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-20",
+  "genere": "2026-12-21",
   "sources": [
     {
       "id": "S-origine",
@@ -2787,6 +2787,28 @@
       ],
       "citation": "est-ce que tu peux me créer un back office avec querlques stats sdur l'app\nGenre les 5-6 stats que tu penses pertinentes et j'aimerai aussi voir quel profil est-ce que un joueur consulte",
       "texte": "Page à l'adresse de l'app avec `?admin`, après connexion. Fonctions `admin_stats`, `is_admin`, `log_profile_view` et table `profile_views` dans schema.sql.\n\nChoix de Claude (proposition) : les 6 stats sont joueurs (et nouveaux), actifs sur 7 jours, rétention d'une semaine à l'autre, durée moyenne d'une nuit, part de nuits parfaites (et ratées), groupes ; plus un graphique des nuits saisies par jour sur 14 jours. Une consultation = ouvrir l'accueil d'un ami (depuis le classement) ou son profil (avatar), seulement entre membres d'un même groupe, comptée à partir de cette mise à jour. Accès : le premier compte créé (app_private.admins), personne d'autre ne lit la table.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-121",
+      "titre": "Écran orange d'une nuit pour une nuit parfaite seulement, plus pour le boost",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-21T13:28+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-recap-alan",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJHQD2qbpVXBxabSru7U2uHq",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJGwxrA4yabC9Rac5bXnhdKz",
+      "remplace": [],
+      "precise": [
+        "E-074"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "par contre pourquoi la nuit d'emma est jaune alors qu'elle a pas fait de nuit parfaite cette nuit.\n\nL'écran jaune n'est que pour les nuit parfaite",
+      "texte": "Avant ([[E-074]]) : orange si nuit parfaite OU boost x2. Depuis la règle N+1 ([[E-119]]) le boost est plus fréquent. Maintenant : orange seulement pour une nuit parfaite ; le boost reste visible par la ligne « Boost x2 » des bonus.",
       "remplace_par": []
     }
   ]

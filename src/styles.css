@@ -663,3 +663,19 @@ body * { font-stretch: 100% !important; }
 .admin-filter { display: block; font-size: 14px; margin-bottom: 4px; }
 .admin-filter select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid #c9c9cf; background: #fff; color: #1d1d1f; }
 .admin-filters { display: flex; gap: 16px; flex-wrap: wrap; }
+
+/* Étiquette de la version de test (voir main.tsx). */
+.test-tag {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ff7a1a;
+  color: #fff;
+  font: 800 10px/14px 'Nunito Sans', system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}

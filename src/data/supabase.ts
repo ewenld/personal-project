@@ -1,10 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { ONLINE, SUPABASE_KEY, SUPABASE_URL } from '../config';
+import { ONLINE, SUPABASE_KEY, SUPABASE_URL, STORAGE_PREFIX } from '../config';
 
 /** The one Supabase client of the app, or null in offline mode. */
 export const supabase: SupabaseClient | null = ONLINE
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'sommeil-9h/auth' },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: `${STORAGE_PREFIX}/auth` },
     })
   : null;
 

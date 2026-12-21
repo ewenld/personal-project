@@ -3,6 +3,7 @@ import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
 import { messageOf } from './supabase.ts';
 import { toNap, toNight, type NapRow, type NightRow } from './supabaseRepository.ts';
 import type { Badge } from '../domain/badge.ts';
+import { STORAGE_PREFIX } from '../config';
 
 export interface Profile {
   name: string | null;
@@ -195,7 +196,7 @@ export function createSocial(sb: SupabaseClient, userId: string) {
 export type Social = ReturnType<typeof createSocial>;
 
 const AVATARS = 'avatars';
-const INVITE_KEY = 'sommeil-9h/invite';
+const INVITE_KEY = `${STORAGE_PREFIX}/invite`;
 
 /** The invite link of a group: the app's address with its code. */
 export const inviteLink = (code: string): string =>

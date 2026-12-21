@@ -1,22 +1,33 @@
 name: Test and deploy
 
+# Le site GitHub Pages contient deux apps (voir docs/environnement-test.md) :
+#   - la vraie app, à la racine (…/personal-project/), publiée à chaque fusion sur main ;
+#   - la version de test, dans …/personal-project/test/, publiée à chaque push sur une PR,
+#     branchée sur la base Supabase de test.
+# Les deux sont rangées dans la branche « pages-site » (générée, ne pas la modifier à la main),
+# puis le job « deploy » publie cette branche entière sur Pages.
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      seulement_publier:
+        description: Republier la branche pages-site telle quelle (sans reconstruire ni toucher la base)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: deploy-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.seulement_publier }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    if: ${{ !inputs.seulement_publier }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,17 +39,20 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
+          name: prod
           path: dist
+          include-hidden-files: true
 
-  # Relance supabase/schema.sql sur la base Supabase, puis recharge l'API (notify pgrst),
+  # Relance supabase/schema.sql sur la VRAIE base Supabase, puis recharge l'API (notify pgrst),
   # avant de publier l'app : la base est toujours à jour quand la nouvelle version arrive.
   # Le fichier se relance sans risque (il ne supprime aucune donnée). Tout se fait en une
   # transaction : en cas d'erreur, rien n'est changé dans la base et l'app n'est pas publiée.
   # Sans le secret SUPABASE_DB_URL, l'étape est sautée (avec un avertissement).
   database:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.seulement_publier
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -57,13 +71,137 @@ jobs:
             -c "notify pgrst, 'reload schema';"
           echo "schema.sql relancé et API rechargée."
 
-  deploy:
-    if: github.ref == 'refs/heads/main'
+  # Range la vraie app à la racine de la branche pages-site (le dossier test/ est gardé).
+  site:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.seulement_publier
     needs: [build, database]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: prod
+          path: prod
+      - name: Mettre la vraie app dans pages-site
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          for essai in 1 2 3 4 5; do
+            rm -rf site && mkdir site && cd site
+            git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            avant=""
+            if git fetch -q --depth 1 origin pages-site 2>/dev/null; then avant=$(git rev-parse FETCH_HEAD); git checkout -q FETCH_HEAD; fi
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name test -exec rm -rf {} +
+            cp -a ../prod/. .
+            touch .nojekyll
+            git checkout -q --orphan nouveau && git add -A && git commit -q -m "Vraie app : ${GITHUB_SHA}"
+            if git push -q --force-with-lease="pages-site:${avant}" origin HEAD:pages-site; then exit 0; fi
+            cd .. && sleep $((essai * 5))
+          done
+          echo "::error::Impossible de mettre à jour pages-site." && exit 1
+
+  # Version de test : à chaque push sur une PR, base de test mise à jour avec le schema.sql de la PR,
+  # puis l'app de la PR est rangée dans pages-site/test/ et le site republié.
+  # Rien ne se passe tant que la base de test n'est pas réglée (voir docs/environnement-test.md).
+  test-deploy:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      SUPABASE_TEST_URL: ${{ vars.SUPABASE_TEST_URL }}
+      SUPABASE_TEST_KEY: ${{ vars.SUPABASE_TEST_KEY }}
+    steps:
+      - name: Vérifier que la base de test est réglée
+        id: regle
+        run: |
+          if [ -z "$SUPABASE_TEST_URL" ] || [ -z "$SUPABASE_TEST_KEY" ]; then
+            echo "::warning::Variables SUPABASE_TEST_URL / SUPABASE_TEST_KEY absentes : version de test non publiée. Voir docs/environnement-test.md."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.regle.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.regle.outputs.ok == 'true'
+        with:
+          node-version: 22
+      - name: Relancer schema.sql sur la base de TEST
+        if: steps.regle.outputs.ok == 'true'
+        env:
+          SUPABASE_TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_TEST_DB_URL" ]; then
+            echo "::warning::Secret SUPABASE_TEST_DB_URL absent : schema.sql n'a pas été relancé sur la base de test."
+            exit 0
+          fi
+          psql "$SUPABASE_TEST_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
+            -c "set client_min_messages to warning;" \
+            -f supabase/schema.sql \
+            -c "notify pgrst, 'reload schema';"
+          echo "schema.sql relancé sur la base de test."
+      - name: Construire la version de test
+        if: steps.regle.outputs.ok == 'true'
+        run: npm install && npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/test/
+          VITE_APP_ENV: test
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_TEST_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_KEY }}
+          VITE_SHOW_SIMULATION: 'false'
+      - name: Mettre la version de test dans pages-site/test
+        if: steps.regle.outputs.ok == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          for essai in 1 2 3 4 5; do
+            rm -rf "$RUNNER_TEMP/site" && mkdir "$RUNNER_TEMP/site" && cd "$RUNNER_TEMP/site"
+            git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            avant=""
+            if git fetch -q --depth 1 origin pages-site 2>/dev/null; then avant=$(git rev-parse FETCH_HEAD); git checkout -q FETCH_HEAD; fi
+            rm -rf test && cp -a "$GITHUB_WORKSPACE/dist" test
+            echo "PR ${PR} (${{ github.event.pull_request.head.sha }})" > test/version.txt
+            touch .nojekyll
+            git checkout -q --orphan nouveau && git add -A && git commit -q -m "Version de test : PR ${PR}"
+            if git push -q --force-with-lease="pages-site:${avant}" origin HEAD:pages-site; then break; fi
+            if [ "$essai" = 5 ]; then echo "::error::Impossible de mettre à jour pages-site." && exit 1; fi
+            sleep $((essai * 5))
+          done
+          echo "Version de test de la PR ${PR} rangée dans pages-site/test."
+      - name: Republier le site
+        if: steps.regle.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/dispatches" -f ref=main -f "inputs[seulement_publier]=true"
+
+  # Publie la branche pages-site entière (vraie app + version de test) sur GitHub Pages.
+  deploy:
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (inputs.seulement_publier || needs.site.result == 'success') }}
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: pages-site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4

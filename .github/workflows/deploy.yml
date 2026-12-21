@@ -113,8 +113,10 @@ jobs:
       contents: write
       actions: write
     env:
-      SUPABASE_TEST_URL: ${{ vars.SUPABASE_TEST_URL }}
-      SUPABASE_TEST_KEY: ${{ vars.SUPABASE_TEST_KEY }}
+      # Projet Supabase de test « slip-test » (adresse et clé publiques, comme celles de la vraie base dans src/config.ts).
+      # Une variable de repo du même nom, si elle existe, les remplace.
+      SUPABASE_TEST_URL: ${{ vars.SUPABASE_TEST_URL || 'https://fqnpqcwiajzxphsbigtg.supabase.co' }}
+      SUPABASE_TEST_KEY: ${{ vars.SUPABASE_TEST_KEY || 'sb_publishable_51S-611ZUWr4zp1mwDwaDA_iNs0slFd' }}
     steps:
       - name: Vérifier que la base de test est réglée
         id: regle
@@ -151,8 +153,8 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/test/
           VITE_APP_ENV: test
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_TEST_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_KEY }}
+          VITE_SUPABASE_URL: ${{ env.SUPABASE_TEST_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_TEST_KEY }}
           VITE_SHOW_SIMULATION: 'false'
       - name: Mettre la version de test dans pages-site/test
         if: steps.regle.outputs.ok == 'true'

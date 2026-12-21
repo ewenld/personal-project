@@ -33,16 +33,11 @@ n'y partent pas : les fonctions Edge ne sont que sur la vraie base.
    de côté (s'il contient `@`, `#`, `/`, `:` ou `?`, en générer un autre). **Region** : la même que
    la vraie base. **Create new project**, attendre 1 à 2 minutes.
 
-### 2. Donner l'adresse et la clé publique à Claude
+### 2. Adresse et clé publique
 
-1. Dans le projet `slip-test`, bouton **Connect** en haut › onglet **App Frameworks** (ou
-   **Project Settings › API Keys**).
-2. Copier l'**URL du projet** (`https://xxxx.supabase.co`) et la **publishable key**
-   (`sb_publishable_…`).
-3. Les coller dans le fil avec Claude : les deux sont publiques (elles sont déjà dans l'app).
-
-(Ou les ajouter toi-même : https://github.com/ewenld/personal-project/settings/variables/actions ›
-**New repository variable**, nom `SUPABASE_TEST_URL` puis `SUPABASE_TEST_KEY`.)
+Faits : le projet `slip-test` (https://fqnpqcwiajzxphsbigtg.supabase.co) et sa clé publishable sont
+écrits dans `.github/workflows/deploy.yml` (job `test-deploy`). Ils sont publics, comme ceux de la
+vraie base. Pour changer de projet de test : les modifier là.
 
 ### 3. Donner à GitHub l'accès à la base de test (secret, à ne pas coller dans le fil)
 
@@ -79,8 +74,6 @@ Ensuite, à chaque nouvelle PR, rouvre simplement « Slip test » : elle se met 
 
 - L'adresse de test affiche une page 404 : aucune PR n'a encore été publiée depuis le réglage.
   Demander à Claude de repousser la PR, ou relancer le dernier passage dans l'onglet Actions.
-- Avertissement jaune « Variables SUPABASE_TEST_URL / SUPABASE_TEST_KEY absentes » dans l'onglet
-  Actions : l'étape 2 n'est pas faite.
 - Erreur rouge à l'étape « Relancer schema.sql sur la base de TEST » : voir les erreurs listées
   dans `docs/supabase-automatique.md` (mêmes causes, secret `SUPABASE_TEST_DB_URL`).
 - Le site entier (vraie app comprise) est republié depuis la branche `pages-site`, générée par

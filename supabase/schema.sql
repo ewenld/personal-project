@@ -974,3 +974,99 @@ end $$;
 revoke all on function app_private.shop_price(text), app_private.pdv_balance(uuid) from public, anon, authenticated;
 revoke all on function public.buy_item(text, int) from public, anon;
 grant execute on function public.buy_item(text, int) to authenticated;
+
+-- ─────────────────────────── Back office (Ewen, 20/12) ───────────────────────────
+-- « un back office avec quelques stats sur l'app » + « voir quel profil est-ce que un joueur consulte ».
+-- Page ?admin de l'app, lue seulement par les comptes de app_private.admins.
+
+-- Qui regarde qui : une ligne à chaque fois qu'on ouvre l'accueil d'un ami (kind = 'home', depuis le classement)
+-- ou son profil (kind = 'profile', en touchant son avatar). Personne ne lit cette table directement.
+create table if not exists public.profile_views (
+  id bigint generated always as identity primary key,
+  viewer uuid not null references auth.users (id) on delete cascade,
+  viewed uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('home', 'profile')),
+  created_at timestamptz not null default now(),
+  check (viewer <> viewed)
+);
+create index if not exists profile_views_at on public.profile_views (created_at);
+alter table public.profile_views enable row level security;
+revoke all on public.profile_views from anon, authenticated;
+
+create or replace function public.log_profile_view(p_friend uuid, p_kind text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or p_friend = auth.uid() then return; end if;
+  if p_kind not in ('home', 'profile') then raise exception 'Type de consultation inconnu.'; end if;
+  if not app_private.share_group(auth.uid(), p_friend) then return; end if;
+  insert into public.profile_views (viewer, viewed, kind) values (auth.uid(), p_friend, p_kind);
+end $$;
+revoke all on function public.log_profile_view(uuid, text) from public, anon;
+grant execute on function public.log_profile_view(uuid, text) to authenticated;
+
+-- Comptes qui voient le back office. Au premier passage du script, le tout premier compte créé (celui d'Ewen)
+-- y est mis. Pour en ajouter un : insert into app_private.admins select id from auth.users where email = '…';
+create table if not exists app_private.admins (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+insert into app_private.admins (user_id)
+  select id from auth.users where not exists (select 1 from app_private.admins) order by created_at limit 1;
+
+create or replace function public.is_admin()
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from app_private.admins where user_id = auth.uid())
+$$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- Les stats du back office, pour le jour p_today (jour de l'app d'Ewen). « Joueur » = compte avec un pseudo.
+create or replace function public.admin_stats(p_today int)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  last7 int := p_today - 6;
+begin
+  if not public.is_admin() then raise exception 'Réservé au back office.'; end if;
+  return jsonb_build_object(
+    'players', (select count(*) from public.profiles where name is not null),
+    'new_7d', (select count(*) from public.profiles where name is not null and created_at >= now() - interval '7 days'),
+    'active_today', (select count(distinct user_id) from public.nights where day = p_today),
+    'active_7d', (select count(distinct user_id) from public.nights where day between last7 and p_today),
+    -- Rétention : parmi ceux qui ont saisi au moins une nuit les 7 jours d'avant, combien en ont saisi une ces 7 jours.
+    'prev_active', (select count(distinct user_id) from public.nights where day between p_today - 13 and p_today - 7),
+    'kept', (select count(distinct a.user_id) from public.nights a
+             where a.day between p_today - 13 and p_today - 7
+               and exists (select 1 from public.nights b where b.user_id = a.user_id and b.day between last7 and p_today)),
+    'nights_by_day', (select jsonb_agg(jsonb_build_object('day', d,
+                        'n', (select count(*) from public.nights n where n.day = d)) order by d)
+                      from generate_series(p_today - 13, p_today) d),
+    'nights_7d', (select count(*) from public.nights where day between last7 and p_today),
+    'avg_dur_7d', (select round(avg((res->>'dur')::numeric)) from public.nights where day between last7 and p_today),
+    'perfect_7d', (select count(*) from public.nights where day between last7 and p_today and (res->>'perfect')::boolean),
+    'ratee_7d', (select count(*) from public.nights where day between last7 and p_today and (res->>'ratee')::boolean),
+    'naps_7d', (select count(*) from public.naps where day between last7 and p_today),
+    'groups', (select count(*) from public.groups),
+    'groups_2plus', (select count(*) from public.groups g where (select count(*) from public.group_members m where m.group_id = g.id) >= 2),
+    'avg_group_size', (select round(avg(c), 1) from (select count(*) c from public.group_members group by group_id) s),
+    'cookies', (select count(*) from public.purchases where item = 'cookie'),
+    'views_7d', (select count(*) from public.profile_views where created_at >= now() - interval '7 days'),
+    -- Qui regarde qui, sur 30 jours : une ligne par paire, la plus récente en haut.
+    'views', coalesce((
+      select jsonb_agg(jsonb_build_object('viewer', coalesce(a.name, 'Sans pseudo'), 'viewed', coalesce(b.name, 'Sans pseudo'),
+               'n', v.n, 'homes', v.homes, 'profiles', v.profiles, 'last', v.last) order by v.last desc)
+      from (select viewer, viewed, count(*) n, count(*) filter (where kind = 'home') homes,
+                   count(*) filter (where kind = 'profile') profiles, max(created_at) last
+            from public.profile_views where created_at >= now() - interval '30 days'
+            group by viewer, viewed order by max(created_at) desc limit 100) v
+      join public.profiles a on a.id = v.viewer join public.profiles b on b.id = v.viewed), '[]'::jsonb),
+    -- Les plus regardés sur 30 jours.
+    'most_viewed', coalesce((
+      select jsonb_agg(jsonb_build_object('name', coalesce(p.name, 'Sans pseudo'), 'n', t.n, 'viewers', t.viewers) order by t.n desc)
+      from (select viewed, count(*) n, count(distinct viewer) viewers from public.profile_views
+            where created_at >= now() - interval '30 days' group by viewed order by count(*) desc limit 5) t
+      join public.profiles p on p.id = t.viewed), '[]'::jsonb));
+end $$;
+revoke all on function public.admin_stats(int) from public, anon;
+grant execute on function public.admin_stats(int) to authenticated;

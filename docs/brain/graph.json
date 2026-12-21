@@ -175,6 +175,13 @@
       "date": "2026-12-20",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJGwxrA4yabC9Rac5bXnhdKz",
       "resume": "Récap en 2 écrans : ta place dans un groupe, puis tes pdv et 4 tuiles."
+    },
+    {
+      "id": "S-back-office",
+      "titre": "Créer un back office de stats",
+      "date": "2026-12-20",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQ3ocsVBK7ShDdLGV9YUvjv",
+      "resume": "Page ?admin avec 6 stats, nuits par jour et qui regarde quel profil."
     }
   ],
   "entrees": [
@@ -2758,6 +2765,28 @@
       ],
       "citation": "Plutot que de mettre ça, disons que la règle est que s'il fait N+1 nuit parfaite alors il. a le boost x2 lundi pro",
       "texte": "Puis « oui » (19:06) pour la mettre en ligne.\n\nRègle : N = nuits parfaites (toute la fenêtre dormie) de la semaine d'avant. Au moins N+1 cette semaine → x2 sur la nuit dimanche → lundi et les siestes du lundi, comme avant ([[E-057]]). `boostEarned` (scoring.ts) et `app_private.boost_earned` (schema.sql).\n\nChoix de Claude (proposition) : une semaine parfaite (7/7) donne toujours le boost, même après une autre semaine parfaite ; sans semaine d'avant (ou vide), 1 nuit parfaite suffit. Message du récap : « 3 nuits parfaites cette semaine, contre 2 la semaine d'avant : bravo ! » ou « Fais-en au moins N+1 d'ici dimanche prochain… ».",
+      "remplace_par": []
+    },
+    {
+      "id": "E-120",
+      "titre": "Back office de stats et consultations de profil",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-20T19:21+01:00",
+      "sujet": "technique",
+      "auteur": "Ewen",
+      "source": "S-back-office",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQ3ocsVBK7ShDdLGV9YUvjv",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJQ3ocsVBK7ShDdLGV9YUvjv",
+      "remplace": [],
+      "precise": [
+        "E-113"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "est-ce que tu peux me créer un back office avec querlques stats sdur l'app\nGenre les 5-6 stats que tu penses pertinentes et j'aimerai aussi voir quel profil est-ce que un joueur consulte",
+      "texte": "Page à l'adresse de l'app avec `?admin`, après connexion. Fonctions `admin_stats`, `is_admin`, `log_profile_view` et table `profile_views` dans schema.sql.\n\nChoix de Claude (proposition) : les 6 stats sont joueurs (et nouveaux), actifs sur 7 jours, rétention d'une semaine à l'autre, durée moyenne d'une nuit, part de nuits parfaites (et ratées), groupes ; plus un graphique des nuits saisies par jour sur 14 jours. Une consultation = ouvrir l'accueil d'un ami (depuis le classement) ou son profil (avatar), seulement entre membres d'un même groupe, comptée à partir de cette mise à jour. Accès : le premier compte créé (app_private.admins), personne d'autre ne lit la table.",
       "remplace_par": []
     }
   ]

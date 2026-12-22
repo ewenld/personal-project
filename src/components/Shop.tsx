@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState, Day } from '../domain/types.ts';
-import { SHOP_ITEMS, balanceOf, fmtPts, itemOf, type ShopItem } from '../domain/shop.ts';
+import { SHOP_ITEMS, balanceOf, fmtPts, itemOf, priceOf, type ShopItem } from '../domain/shop.ts';
 import { fmtLong } from '../domain/time.ts';
 import { Page } from './Groups.tsx';
 import { Sheet } from './Sheet.tsx';
@@ -49,11 +49,12 @@ export function ShopPage({ state, onBuy, onBack }: { state: AppState; onBuy: (it
       {error && <p className="banner err" role="alert"><span>{error}</span><button className="link" onClick={() => setError(null)}>OK</button></p>}
       <h2 className="prof-h">À échanger</h2>
       {SHOP_ITEMS.map((it) => {
-        const miss = it.price - bal;
+        const price = priceOf(state, it);
+        const miss = price - bal;
         return (
           <article key={it.id} className="shop-item">
             <span className="si-emoji" aria-hidden="true">{it.emoji}</span>
-            <div><h2>{it.name}</h2><p className="si-price"><PdvHeart />{fmtPts(it.price)} pdv</p></div>
+            <div><h2>{it.name}</h2><p className="si-price"><PdvHeart />{fmtPts(price)} pdv</p></div>
             {miss > 0
               ? <p className="si-miss">Encore {fmtPts(miss)} pdv</p>
               : <button type="button" className="btn primary si-buy" onClick={() => { setError(null); setAsking(it); }}>Échanger</button>}
@@ -71,8 +72,8 @@ export function ShopPage({ state, onBuy, onBack }: { state: AppState; onBuy: (it
       )}
       {asking && (
         <Sheet label="Échanger des pdv" onClose={() => setAsking(null)} above>
-          <h2>Échanger {fmtPts(asking.price)} pdv ?</h2>
-          <p>Tu obtiens un {asking.name.charAt(0).toLowerCase() + asking.name.slice(1)} {asking.emoji}. Il te restera {fmtPts(bal - asking.price)} pdv.</p>
+          <h2>Échanger {fmtPts(priceOf(state, asking))} pdv ?</h2>
+          <p>Tu obtiens un {asking.name.charAt(0).toLowerCase() + asking.name.slice(1)} {asking.emoji}. Il te restera {fmtPts(bal - priceOf(state, asking))} pdv.</p>
           <p className="note">Tes pdv de la semaine et ton classement ne changent pas.</p>
           <button type="button" className="btn primary" autoFocus onClick={() => { setError(onBuy(asking.id)); setAsking(null); }}>Échanger</button>
         </Sheet>

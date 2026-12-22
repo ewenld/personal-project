@@ -40,9 +40,9 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
     for (const r of (n.data ?? []) as NightRow[]) nights[r.day] = toNight(r);
     const naps: AppState['naps'] = {};
     for (const r of (z.data ?? []) as NapRow[]) (naps[r.day] ??= []).push(toNap(r));
-    // Zone bonus earned on Sunday of week W counts in week W + 7.
+    // Zone bonuses earned on Sunday of week W count in week W + 7: up to two, one per ladder (pdv, hours of sleep).
     const bonuses: Record<string, number> = {};
-    for (const r of (b.data ?? []) as { week: number; pts: number }[]) bonuses[r.week + 7] = r.pts;
+    for (const r of (b.data ?? []) as { week: number; pts: number }[]) bonuses[r.week + 7] = (bonuses[r.week + 7] ?? 0) + r.pts;
     return {
       version: 2,
       bounds: { start: p.data.bounds_start, end: p.data.bounds_end },

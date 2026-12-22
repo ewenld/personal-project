@@ -3,8 +3,8 @@ import type { Bounds, Day } from '../domain/types.ts';
 import type { WeekStats } from '../domain/scoring.ts';
 import { fmtDur, fmtMin } from '../domain/time.ts';
 import { fmtPts } from '../domain/shop.ts';
-import { zoneEnd, zonePts } from '../domain/results.ts';
-import { rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
+import { zonePts } from '../domain/results.ts';
+import { ladderZone, rankOf, sortLadder, type Group, type LadderRow, type Social } from '../data/social.ts';
 import { Avatar } from './Avatar.tsx';
 import { PdvHeart } from './Shop.tsx';
 
@@ -103,7 +103,11 @@ function LadderScreen({ social, groups, monday }: { social: Social; groups: Grou
   const j = lad.prev ? lad.prev.findIndex((r) => r.isMe) : -1;
   const prevHasPts = !!lad.prev && lad.prev.some((r) => r.pts > 0);
   const delta = lad.prev && j >= 0 && prevHasPts ? rankOf(lad.prev, j) - rank : null;
-  const zone = zoneEnd(rows.map((_, k) => rankOf(rows, k)), rows.map((r) => r.pts));
+  // One zone bonus per ladder: pdv and hours of sleep (Ewen, 22/12).
+  const bySleep = sortLadder(rows, 'sleepMin');
+  const si = bySleep.findIndex((r) => r.isMe);
+  const ptsBonus = i < ladderZone(rows) ? zonePts(rank) : 0;
+  const sleepBonus = si >= 0 && si < ladderZone(bySleep, 'sleepMin') ? zonePts(rankOf(bySleep, si, 'sleepMin')) : 0;
   const from = full ? 0 : Math.max(0, Math.min(i - 1, rows.length - 3));
   const shown = full ? rows : rows.slice(from, from + 3);
   const pl = (n: number) => `${n} place${n > 1 ? 's' : ''}`;
@@ -112,7 +116,9 @@ function LadderScreen({ social, groups, monday }: { social: Social; groups: Grou
     : delta !== null && delta < 0 ? `Tu as perdu ${pl(-delta)}, la semaine prochaine sera ta revanche !`
     : delta === 0 ? 'Même place que la semaine dernière. Quelques nuits de plus dans ta fenêtre et tu montes !'
     : 'La semaine prochaine, on vise plus haut !';
-  if (i < zone) msg += ` Tu finis dans la zone bonus : +${zonePts(rank)} pdv pour toi.`;
+  if (ptsBonus && sleepBonus) msg += ` Tu finis dans les deux zones bonus : +${ptsBonus} pdv pour tes points de vie et +${sleepBonus} pdv pour tes heures de sommeil.`;
+  else if (ptsBonus) msg += ` Tu finis dans la zone bonus : +${ptsBonus} pdv pour toi.`;
+  else if (sleepBonus) msg += ` Tu finis dans la zone bonus des heures de sommeil : +${sleepBonus} pdv pour toi.`;
 
   return (
     <>

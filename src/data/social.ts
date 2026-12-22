@@ -3,6 +3,7 @@ import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
 import { messageOf } from './supabase.ts';
 import { toNap, toNight, type NapRow, type NightRow } from './supabaseRepository.ts';
 import type { Badge } from '../domain/badge.ts';
+import { zoneEnd } from '../domain/results.ts';
 import { STORAGE_PREFIX } from '../config';
 
 export interface Profile {
@@ -33,8 +34,13 @@ export interface Group {
   top: Member[];
 }
 
+/** What a group's ladder ranks by: pdv (first tab) or minutes slept, naps included (Ewen, 22/12). */
+export type LadderMetric = 'pts' | 'sleepMin';
+
 export interface LadderRow extends Member {
   pts: number;
+  /** minutes slept in the week, naps included */
+  sleepMin: number;
   isMe: boolean;
   /** the night of the day was saved (green dot) */
   nightToday: boolean;
@@ -149,9 +155,9 @@ export function createSocial(sb: SupabaseClient, userId: string) {
     async ladder(groupId: string, monday: Day, today: Day): Promise<LadderRow[]> {
       const { data, error } = await sb.rpc('group_ladder', { p_group: groupId, p_monday: monday, p_today: today });
       if (error) return fail(error);
-      type Row = { user_id: string; name: string; pts: number; is_me: boolean; photo_v: number | null; night_today: boolean; badge: Badge | null };
+      type Row = { user_id: string; name: string; pts: number; is_me: boolean; photo_v: number | null; night_today: boolean; badge: Badge | null; sleep_min?: number };
       const rows = (data as Row[]).map((r) => ({
-        ...member(r), pts: r.pts, isMe: r.is_me, nightToday: r.night_today, badge: r.badge ?? null,
+        ...member(r), pts: r.pts, isMe: r.is_me, nightToday: r.night_today, badge: r.badge ?? null, sleepMin: r.sleep_min ?? 0,
       }));
       ladders.set(ladderKey(groupId, monday, today), rows);
       return rows;
@@ -304,9 +310,19 @@ export function clearPendingInvite(): void {
   }
 }
 
-/** 1, 2, 2, 4… : equal pdv share the same rank. */
-export function rankOf(rows: LadderRow[], i: number): number {
+/** 1, 2, 2, 4… : equal pdv (or equal minutes slept) share the same rank. `rows` are sorted by `metric`, best first. */
+export function rankOf(rows: LadderRow[], i: number, metric: LadderMetric = 'pts'): number {
   let k = i;
-  while (k > 0 && rows[k - 1].pts === rows[i].pts) k--;
+  while (k > 0 && rows[k - 1][metric] === rows[i][metric]) k--;
   return k + 1;
+}
+
+/** The ladder sorted by `metric`, best first (the server sends it sorted by pdv, then name). */
+export function sortLadder(rows: LadderRow[], metric: LadderMetric): LadderRow[] {
+  return metric === 'pts' ? rows : [...rows].sort((a, b) => b[metric] - a[metric]);
+}
+
+/** How many rows, from the top of a ladder sorted by `metric`, are in its zone bonus. */
+export function ladderZone(rows: LadderRow[], metric: LadderMetric = 'pts'): number {
+  return zoneEnd(rows.map((_, i) => rankOf(rows, i, metric)), rows.map((r) => r[metric]));
 }

@@ -85,7 +85,7 @@ function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
     <article className={`post${kind === 'perfect' ? ' is-perfect' : ''}${kind === 'short' ? ' is-soft' : ''}`} aria-label={`Nuit de ${p.author.name}, ${when}`}>
       {p.author.isMe ? <div className="post-who">{head}</div> : (
         <button type="button" className="post-who" aria-label={`Voir l'accueil de ${p.author.name}`}
-          onClick={() => onOpenFriend({ ...p.author, pts: 0, nightToday: p.day === today })}>{head}</button>
+          onClick={() => onOpenFriend({ ...p.author, pts: 0, sleepMin: 0, nightToday: p.day === today })}>{head}</button>
       )}
       <p className={`post-title${kind === 'perfect' ? ' pt-gold' : ''}`}>{title}</p>
       {kind === 'short' ? (

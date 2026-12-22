@@ -437,7 +437,9 @@ revoke all on public.groups, public.group_members from anon, authenticated;
 -- ─────────────────────────── Zone bonus (Ewen, 17/12) ───────────────────────────
 -- Chaque dimanche à 20h (heure de Paris), le top 20 % de chaque groupe (arrondi au-dessus, donc au moins le 1er,
 -- ex aequo compris) gagne des pdv bonus selon sa place : 1er 100, 2e 80, 3e 50, 4e 30 (pas au-delà de la 4e place).
--- Il faut au moins 1 pdv dans la semaine et au moins 2 membres dans le groupe. Dans plusieurs groupes, on garde le meilleur bonus (une fois par semaine).
+-- Deux classements ont chacun leur zone (Ewen, 22/12) : metric 'pts' (points de vie) et 'sleep' (heures de sommeil,
+-- siestes comprises). Les deux bonus se cumulent. Il faut un score au-dessus de 0 dans la semaine et au moins 2 membres
+-- dans le groupe. Dans plusieurs groupes, on garde le meilleur bonus de chaque classement (une fois par semaine).
 -- Le bonus de la semaine `week` compte dans les pdv de la semaine suivante (week + 7).
 -- Même règle que zoneEnd / ZONE_PTS (src/domain/results.ts).
 create table if not exists public.zone_bonuses (
@@ -449,6 +451,14 @@ create table if not exists public.zone_bonuses (
   created_at timestamptz not null default now(),
   primary key (user_id, week)
 );
+-- 22/12 : un bonus par classement. Les lignes d'avant sont celles du classement en pdv.
+alter table public.zone_bonuses add column if not exists metric text not null default 'pts' check (metric in ('pts', 'sleep'));
+do $$ begin
+  if (select cardinality(conkey) from pg_constraint where conrelid = 'public.zone_bonuses'::regclass and contype = 'p') = 2 then
+    alter table public.zone_bonuses drop constraint zone_bonuses_pkey;
+    alter table public.zone_bonuses add constraint zone_bonuses_pkey primary key (user_id, week, metric);
+  end if;
+end $$;
 -- Semaines déjà versées : chaque semaine n'est versée qu'une fois.
 create table if not exists app_private.zone_weeks (
   week int primary key,
@@ -461,10 +471,10 @@ create policy "zone bonus : lecture des siens" on public.zone_bonuses
 revoke all on public.zone_bonuses from anon, authenticated;
 grant select on public.zone_bonuses to authenticated;
 
--- Bonus versé dans la semaine qui commence le lundi p_monday (gagné le dimanche d'avant).
+-- Bonus versés (pdv + heures de sommeil) dans la semaine qui commence le lundi p_monday (gagnés le dimanche d'avant).
 create or replace function app_private.bonus_in(p_user uuid, p_monday int) returns int
 language sql stable as $$
-  select coalesce((select b.pts from public.zone_bonuses b where b.user_id = p_user and b.week = p_monday - 7), 0)
+  select coalesce((select sum(b.pts) from public.zone_bonuses b where b.user_id = p_user and b.week = p_monday - 7), 0)::int
 $$;
 
 -- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes + zone bonus versé ce lundi).
@@ -475,24 +485,33 @@ language sql stable as $$
         + app_private.bonus_in(p_user, p_monday))::int
 $$;
 
--- Verse la zone bonus de la semaine qui commence le lundi p_monday, une seule fois. Rend le nombre de personnes payées.
+-- Minutes dormies d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes). Même calcul que activity.ts.
+create or replace function app_private.week_sleep(p_user uuid, p_monday int) returns int
+language sql stable as $$
+  select (coalesce((select sum((n.res->>'dur')::numeric) from public.nights n where n.user_id = p_user and n.day between p_monday and p_monday + 6), 0)
+        + coalesce((select sum((z.res->>'dur')::numeric) from public.naps z where z.user_id = p_user and z.day between p_monday and p_monday + 6), 0))::int
+$$;
+
+-- Verse les zones bonus de la semaine qui commence le lundi p_monday, une seule fois. Rend le nombre de bonus versés.
 create or replace function app_private.award_zone_bonus(p_monday int) returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
   insert into app_private.zone_weeks (week) values (p_monday) on conflict do nothing;
   if not found then return 0; end if;
-  insert into public.zone_bonuses (user_id, week, group_id, place, pts)
-  select distinct on (r.user_id) r.user_id, p_monday, r.group_id, r.place, (array[100, 80, 50, 30])[r.place]
+  insert into public.zone_bonuses (user_id, week, metric, group_id, place, pts)
+  select distinct on (r.user_id, r.metric) r.user_id, p_monday, r.metric, r.group_id, r.place, (array[100, 80, 50, 30])[r.place]
   from (
-    select m.group_id, m.user_id, w.pts,
-      rank() over (partition by m.group_id order by w.pts desc)::int as place,
-      count(*) over (partition by m.group_id) as members
+    select m.group_id, m.user_id, w.metric, w.score,
+      rank() over (partition by m.group_id, w.metric order by w.score desc)::int as place,
+      count(*) over (partition by m.group_id, w.metric) as members
     from public.group_members m
-    cross join lateral (select app_private.week_pts(m.user_id, p_monday) as pts) w
+    cross join lateral (values
+      ('pts', app_private.week_pts(m.user_id, p_monday)),
+      ('sleep', app_private.week_sleep(m.user_id, p_monday))) as w (metric, score)
   ) r
-  where r.place <= least(4, ceil(r.members * 0.2)) and r.pts > 0 and r.members >= 2
-  order by r.user_id, r.place, r.group_id;
+  where r.place <= least(4, ceil(r.members * 0.2)) and r.score > 0 and r.members >= 2
+  order by r.user_id, r.metric, r.place, r.group_id;
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -570,18 +589,18 @@ language sql stable as $$
 $$;
 
 -- Classement d'un groupe pour la semaine qui commence le lundi p_monday.
--- Le pseudo, la photo, le total de pdv, si la nuit du jour p_today est saisie (pastille verte) et l'ornement
+-- Le pseudo, la photo, le total de pdv, les minutes dormies (siestes comprises), si la nuit du jour p_today est saisie (pastille verte) et l'ornement
 -- de l'avatar ; les nuits d'un membre se lisent avec friend_week.
 drop function if exists public.group_ladder(uuid, int);
--- La colonne badge (17/12) change le type de retour : il faut supprimer l'ancienne version avant de la recréer.
+-- Les colonnes badge (17/12) et sleep_min (22/12) changent le type de retour : il faut supprimer l'ancienne version avant de la recréer.
 do $$ begin
   if exists (select 1 from pg_proc where oid = to_regprocedure('public.group_ladder(uuid, int, int)')
-             and not 'badge' = any(coalesce(proargnames, '{}'))) then
+             and not 'sleep_min' = any(coalesce(proargnames, '{}'))) then
     drop function public.group_ladder(uuid, int, int);
   end if;
 end $$;
 create or replace function public.group_ladder(p_group uuid, p_monday int, p_today int)
-returns table (user_id uuid, name text, pts int, is_me boolean, photo_v bigint, night_today boolean, badge text)
+returns table (user_id uuid, name text, pts int, is_me boolean, photo_v bigint, night_today boolean, badge text, sleep_min int)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
@@ -589,7 +608,7 @@ begin
   return query
     select m.user_id, coalesce(p.name, 'Sans pseudo'), app_private.week_pts(m.user_id, p_monday), m.user_id = auth.uid(),
       p.photo_v, exists (select 1 from public.nights n where n.user_id = m.user_id and n.day = p_today),
-      app_private.badge_of(m.user_id)
+      app_private.badge_of(m.user_id), app_private.week_sleep(m.user_id, p_monday)
     from public.group_members m join public.profiles p on p.id = m.user_id
     where m.group_id = p_group
     order by 3 desc, 2;

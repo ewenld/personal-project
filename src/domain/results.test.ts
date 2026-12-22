@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ladderZone, rankOf, sortLadder, type LadderRow } from '../data/social.ts';
 import { minutesToResults, resultsCountdown, zoneEnd, zonePts } from './results.ts';
 
 // 14/12/2026 is a Monday; Paris is UTC+1 in December.
@@ -40,5 +41,18 @@ describe('zone bonus : top 20 % du classement', () => {
   });
   it('donne 100, 80, 50 puis 30 pdv selon la place', () => {
     expect([1, 2, 3, 4, 5].map(zonePts)).toEqual([100, 80, 50, 30, 0]);
+  });
+});
+
+describe('classement par heures de sommeil', () => {
+  const row = (name: string, pts: number, sleepMin: number): LadderRow =>
+    ({ userId: name, name, photo: null, pts, sleepMin, isMe: false, nightToday: false, badge: null });
+  const rows = [row('Ana', 300, 2400), row('Ben', 200, 3000), row('Cyd', 100, 3000), row('Dan', 0, 0)];
+  it('trie par heures, ex aequo au même rang, avec sa propre zone bonus', () => {
+    const s = sortLadder(rows, 'sleepMin');
+    expect(s.map((r) => r.name)).toEqual(['Ben', 'Cyd', 'Ana', 'Dan']);
+    expect(s.map((_, i) => rankOf(s, i, 'sleepMin'))).toEqual([1, 1, 3, 4]);
+    expect([ladderZone(rows), ladderZone(s, 'sleepMin')]).toEqual([1, 2]);
+    expect(rows[0].name).toBe('Ana'); // the ladder in pdv is left as it was
   });
 });

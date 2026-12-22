@@ -679,11 +679,29 @@ body * { font-stretch: 100% !important; }
   pointer-events: none;
 }
 
-/* iPhone (Ewen, 22/12, captures) : rien sous la barre d'état, que l'iPhone floute, et l'app sur toute la largeur.
-   Le haut de l'écran garde la couleur du ciel, sans contenu dessous. Grand écran inchangé (cadre de téléphone). */
+/* iPhone (Ewen, 22/12, captures). Depuis iOS 26, l'app installée floute le haut de l'écran (« scroll edge effect »).
+   WebKit ne le fait pas s'il trouve en haut un élément opaque, fixé, sur toute la largeur et de plus de 10 px :
+   c'est .top-band (dans index.html). Le contenu commence sous cette bande. Sources : github.com/rexdotsh/ios-pwa-top-blur,
+   bugs.webkit.org/show_bug.cgi?id=317153. Sur téléphone, l'app prend aussi toute la largeur (plus de bandes noires
+   sur les côtés) et les tiroirs restent collés au bas de l'écran, même quand la page est plus haute que l'écran. */
+:root { --top-band: 0px; }
+.top-band { display: none; }
 @media (max-width: 599px) {
-  body { padding-top: env(safe-area-inset-top, 0px); background: var(--sky-mid); }
-  .app { max-width: none; min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }
+  body { background: var(--sky-mid); }
+  .app { max-width: none; }
   .night-done { max-width: none; }
+  .overlay { position: fixed; z-index: 3; }
+  .sheet { position: fixed; z-index: 4; max-height: 92dvh; padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px)); }
+  .overlay.above, .photo-ov { z-index: 6; }
+  .sheet.above, .photo-sheet { z-index: 7; }
+}
+@media (max-width: 599px) and (display-mode: standalone) {
+  :root { --top-band: 12px; }
+  .top-band { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 9998; height: calc(env(safe-area-inset-top, 0px) + var(--top-band)); background: var(--sky-mid); pointer-events: none; }
+  body { padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
+  .app { min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-band)); }
+  .night-done { padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
   .recap.rc { padding-top: 14px; }
+  /* une pastille étroite en haut au centre gênerait WebKit : l'étiquette TEST passe en bas à gauche */
+  .test-tag { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); left: 8px; transform: none; }
 }

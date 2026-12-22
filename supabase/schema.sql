@@ -437,9 +437,9 @@ revoke all on public.groups, public.group_members from anon, authenticated;
 -- ─────────────────────────── Zone bonus (Ewen, 17/12) ───────────────────────────
 -- Chaque dimanche à 20h (heure de Paris), le top 20 % de chaque groupe (arrondi au-dessus, donc au moins le 1er,
 -- ex aequo compris) gagne des pdv bonus selon sa place : 1er 100, 2e 80, 3e 50, 4e 30 (pas au-delà de la 4e place).
--- Deux classements ont chacun leur zone (Ewen, 22/12) : metric 'pts' (points de vie) et 'sleep' (heures de sommeil,
--- siestes comprises). Les deux bonus se cumulent. Il faut un score au-dessus de 0 dans la semaine et au moins 2 membres
--- dans le groupe. Dans plusieurs groupes, on garde le meilleur bonus de chaque classement (une fois par semaine).
+-- Deux classements ont chacun leur zone (Ewen, 22/12) : points de vie, et heures de sommeil (siestes comprises).
+-- Il faut un score au-dessus de 0 dans la semaine et au moins 2 membres dans le groupe. Une personne reçoit un seul
+-- bonus par semaine, le meilleur de tous ses groupes et des deux classements (Ewen, 22/12 : « Seul le meilleur des deux »).
 -- Le bonus de la semaine `week` compte dans les pdv de la semaine suivante (week + 7).
 -- Même règle que zoneEnd / ZONE_PTS (src/domain/results.ts).
 create table if not exists public.zone_bonuses (
@@ -451,14 +451,6 @@ create table if not exists public.zone_bonuses (
   created_at timestamptz not null default now(),
   primary key (user_id, week)
 );
--- 22/12 : un bonus par classement. Les lignes d'avant sont celles du classement en pdv.
-alter table public.zone_bonuses add column if not exists metric text not null default 'pts' check (metric in ('pts', 'sleep'));
-do $$ begin
-  if (select cardinality(conkey) from pg_constraint where conrelid = 'public.zone_bonuses'::regclass and contype = 'p') = 2 then
-    alter table public.zone_bonuses drop constraint zone_bonuses_pkey;
-    alter table public.zone_bonuses add constraint zone_bonuses_pkey primary key (user_id, week, metric);
-  end if;
-end $$;
 -- Semaines déjà versées : chaque semaine n'est versée qu'une fois.
 create table if not exists app_private.zone_weeks (
   week int primary key,
@@ -471,10 +463,10 @@ create policy "zone bonus : lecture des siens" on public.zone_bonuses
 revoke all on public.zone_bonuses from anon, authenticated;
 grant select on public.zone_bonuses to authenticated;
 
--- Bonus versés (pdv + heures de sommeil) dans la semaine qui commence le lundi p_monday (gagnés le dimanche d'avant).
+-- Bonus versé dans la semaine qui commence le lundi p_monday (gagné le dimanche d'avant).
 create or replace function app_private.bonus_in(p_user uuid, p_monday int) returns int
 language sql stable as $$
-  select coalesce((select sum(b.pts) from public.zone_bonuses b where b.user_id = p_user and b.week = p_monday - 7), 0)::int
+  select coalesce((select b.pts from public.zone_bonuses b where b.user_id = p_user and b.week = p_monday - 7), 0)
 $$;
 
 -- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes + zone bonus versé ce lundi).
@@ -492,17 +484,17 @@ language sql stable as $$
         + coalesce((select sum((z.res->>'dur')::numeric) from public.naps z where z.user_id = p_user and z.day between p_monday and p_monday + 6), 0))::int
 $$;
 
--- Verse les zones bonus de la semaine qui commence le lundi p_monday, une seule fois. Rend le nombre de bonus versés.
+-- Verse la zone bonus de la semaine qui commence le lundi p_monday, une seule fois. Rend le nombre de personnes payées.
 create or replace function app_private.award_zone_bonus(p_monday int) returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
   insert into app_private.zone_weeks (week) values (p_monday) on conflict do nothing;
   if not found then return 0; end if;
-  insert into public.zone_bonuses (user_id, week, metric, group_id, place, pts)
-  select distinct on (r.user_id, r.metric) r.user_id, p_monday, r.metric, r.group_id, r.place, (array[100, 80, 50, 30])[r.place]
+  insert into public.zone_bonuses (user_id, week, group_id, place, pts)
+  select distinct on (r.user_id) r.user_id, p_monday, r.group_id, r.place, (array[100, 80, 50, 30])[r.place]
   from (
-    select m.group_id, m.user_id, w.metric, w.score,
+    select m.group_id, m.user_id, w.score,
       rank() over (partition by m.group_id, w.metric order by w.score desc)::int as place,
       count(*) over (partition by m.group_id, w.metric) as members
     from public.group_members m
@@ -511,7 +503,7 @@ begin
       ('sleep', app_private.week_sleep(m.user_id, p_monday))) as w (metric, score)
   ) r
   where r.place <= least(4, ceil(r.members * 0.2)) and r.score > 0 and r.members >= 2
-  order by r.user_id, r.metric, r.place, r.group_id;
+  order by r.user_id, r.place, r.group_id;
   get diagnostics n = row_count;
   return n;
 end $$;

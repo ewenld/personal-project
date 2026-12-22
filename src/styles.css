@@ -680,8 +680,9 @@ body * { font-stretch: 100% !important; }
 }
 /* Onglets Accueil / Fil fixes en bas, au-dessus de la barre de geste de l'iPhone (Ewen, 17/12 puis 20/12). */
 .app.with-tabs { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: 390px; margin: 0 auto; display: flex; background: var(--bg); box-shadow: 0 -1px 0 var(--panel-line); padding: 6px 0 max(8px, env(safe-area-inset-bottom)); }
-.tabbar .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 0; background: none; color: var(--ink-muted); font: 700 11px/14px var(--font-ds); cursor: pointer; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: 390px; margin: 0 auto; display: flex; justify-content: center; background: var(--bg); box-shadow: 0 -1px 0 var(--panel-line); padding: 6px 0 max(8px, env(safe-area-inset-bottom)); }
+/* côte à côte au centre, pour passer vite de l'un à l'autre (Ewen, 22/12) */
+.tabbar .tab { flex: 0 0 96px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 0; background: none; color: var(--ink-muted); font: 700 11px/14px var(--font-ds); cursor: pointer; }
 .tabbar .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .tabbar .tab.on { color: var(--ink); }
 .tabbar .tab.on svg { fill: rgba(161,118,235,.35); stroke: #b9a2ec; }

@@ -6,15 +6,27 @@ export interface ShopItem {
   id: string;
   name: string;
   emoji: string;
+  /** price of the first one */
   price: number;
+  /** price of each next one, once you already have one (Ewen, 22/12) */
+  nextPrice?: number;
 }
 
-/** For now a single item (Ewen, 17/12 : « Un bon pour un cookie à 1000 pdv »). */
+/**
+ * For now a single item (Ewen, 17/12 : « Un bon pour un cookie à 1000 pdv »).
+ * The first cookie costs 1000 pdv, the next ones 10 000 (Ewen, 22/12 : « Les suivants à 10 000 »).
+ */
 export const SHOP_ITEMS: ShopItem[] = [
-  { id: 'cookie', name: 'Bon pour un cookie', emoji: '🍪', price: 1000 },
+  { id: 'cookie', name: 'Bon pour un cookie', emoji: '🍪', price: 1000, nextPrice: 10000 },
 ];
 
 export const itemOf = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);
+
+/** What this item costs you now: its first price, then `nextPrice` once you already have one. */
+export function priceOf(state: Pick<AppState, 'purchases'>, item: ShopItem): number {
+  const owned = (state.purchases ?? []).some((p) => p.item === item.id);
+  return owned && item.nextPrice !== undefined ? item.nextPrice : item.price;
+}
 
 /** Every pdv earned so far: nights, naps and zone bonuses. */
 export function earnedPts(state: Pick<AppState, 'nights' | 'naps' | 'bonuses'>): number {
@@ -36,8 +48,9 @@ export function buy(state: AppState, itemId: string, today: Day): { state: AppSt
   const item = itemOf(itemId);
   if (!item) return { state: null, error: 'Cet article n’existe plus.' };
   const left = balanceOf(state);
-  if (left < item.price) return { state: null, error: `Il te manque ${item.price - left} pdv.` };
-  const purchase: Purchase = { item: item.id, price: item.price, day: today };
+  const price = priceOf(state, item);
+  if (left < price) return { state: null, error: `Il te manque ${price - left} pdv.` };
+  const purchase: Purchase = { item: item.id, price, day: today };
   return { state: { ...state, purchases: [...(state.purchases ?? []), purchase] }, error: null };
 }
 

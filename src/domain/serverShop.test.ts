@@ -34,8 +34,10 @@ describe('pdv shop (SQL)', () => {
 
   it('has the same items and prices as shop.ts', async () => {
     for (const it of SHOP_ITEMS) {
-      const r = await db.query<{ p: number }>('select app_private.shop_price($1) as p', [it.id]);
-      expect(r.rows[0].p).toBe(it.price);
+      const first = await db.query<{ p: number }>('select app_private.shop_price($1, 0) as p', [it.id]);
+      expect(first.rows[0].p).toBe(it.price);
+      const next = await db.query<{ p: number }>('select app_private.shop_price($1, 1) as p', [it.id]);
+      expect(next.rows[0].p).toBe(it.nextPrice ?? it.price);
     }
   });
 
@@ -50,7 +52,12 @@ describe('pdv shop (SQL)', () => {
     const r = await db.query<{ item: string; price: number; day: number }>('select item, price, day from public.buy_item($1, $2)', ['cookie', today]);
     expect(r.rows).toEqual([{ item: 'cookie', price: 1000, day: today }]);
     expect(await balance(u)).toBe(50);
-    expect(await fails('select public.buy_item($1, $2)', ['cookie', today])).toMatch(/Il te manque 950 pdv/);
+    // The next cookie costs 10 000 pdv (Ewen, 22/12).
+    expect(await fails('select public.buy_item($1, $2)', ['cookie', today])).toMatch(/Il te manque 9950 pdv/);
+    await db.query('insert into public.nights (user_id, day, bed, wake, bounds_start, bounds_end, res, pts) values ($1, $2, 1320, 1920, 1320, 480, $3, 9950)', [u, today - 29, '{}']);
+    const r2 = await db.query<{ price: number }>('select price from public.buy_item($1, $2)', ['cookie', today]);
+    expect(r2.rows).toEqual([{ price: 10000 }]);
+    expect(await balance(u)).toBe(0);
     // The weekly pdv (ladder) are not touched by spending.
     const w = await db.query<{ p: number }>('select app_private.week_pts($1, $2) as p', [u, mondayOf(today - 30)]);
     expect(w.rows[0].p).toBe(900);

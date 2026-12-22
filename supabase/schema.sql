@@ -918,7 +918,8 @@ end $$;
 
 -- ─────────────────────────── Shop de pdv (Ewen, 17/12) ───────────────────────────
 -- Compteur de pdv en haut de l'accueil = tous les pdv gagnés (nuits, siestes, zone bonus) moins ceux échangés au shop.
--- Un seul article pour l'instant : « Bon pour un cookie » à 1000 pdv. Mêmes articles et prix que SHOP_ITEMS (src/domain/shop.ts).
+-- Un seul article pour l'instant : « Bon pour un cookie » à 1000 pdv, puis 10 000 pdv les suivants (Ewen, 22/12).
+-- Mêmes articles et prix que SHOP_ITEMS (src/domain/shop.ts).
 -- Échanger ne retire rien aux pdv de la semaine ni au classement : les achats ne sont lus que par le compteur.
 create table if not exists public.purchases (
   id bigint generated always as identity primary key,
@@ -936,9 +937,11 @@ create policy "achats : lecture des siens" on public.purchases
 revoke all on public.purchases from anon, authenticated;
 grant select on public.purchases to authenticated;
 
-create or replace function app_private.shop_price(p_item text) returns int
+-- Prix d'un article quand on en a déjà p_owned : le 1er cookie 1000 pdv, les suivants 10 000 (Ewen, 22/12).
+drop function if exists app_private.shop_price(text);
+create or replace function app_private.shop_price(p_item text, p_owned int) returns int
 language sql immutable as $$
-  select case p_item when 'cookie' then 1000 end
+  select case p_item when 'cookie' then case when p_owned > 0 then 10000 else 1000 end end
 $$;
 
 -- Solde d'une personne : pdv gagnés depuis le début moins pdv échangés.
@@ -956,22 +959,23 @@ returns public.purchases
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := auth.uid();
-  cost int := app_private.shop_price(p_item);
+  cost int;
   left_pts int;
   bought public.purchases;
 begin
   if me is null then raise exception 'Connecte-toi d''abord.'; end if;
-  if cost is null then raise exception 'Cet article n''existe plus.'; end if;
   perform app_private.check_today(p_day);
   -- Deux échanges en même temps ne dépensent pas deux fois les mêmes pdv.
   perform pg_advisory_xact_lock(hashtext('buy:' || me::text));
+  cost := app_private.shop_price(p_item, (select count(*)::int from public.purchases p where p.user_id = me and p.item = p_item));
+  if cost is null then raise exception 'Cet article n''existe plus.'; end if;
   left_pts := app_private.pdv_balance(me);
   if left_pts < cost then raise exception 'Il te manque % pdv.', cost - left_pts; end if;
   insert into public.purchases (user_id, item, price, day) values (me, p_item, cost, p_day) returning * into bought;
   return bought;
 end $$;
 
-revoke all on function app_private.shop_price(text), app_private.pdv_balance(uuid) from public, anon, authenticated;
+revoke all on function app_private.shop_price(text, int), app_private.pdv_balance(uuid) from public, anon, authenticated;
 revoke all on function public.buy_item(text, int) from public, anon;
 grant execute on function public.buy_item(text, int) to authenticated;
 

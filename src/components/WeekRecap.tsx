@@ -103,7 +103,7 @@ function LadderScreen({ social, groups, monday }: { social: Social; groups: Grou
   const j = lad.prev ? lad.prev.findIndex((r) => r.isMe) : -1;
   const prevHasPts = !!lad.prev && lad.prev.some((r) => r.pts > 0);
   const delta = lad.prev && j >= 0 && prevHasPts ? rankOf(lad.prev, j) - rank : null;
-  // One zone bonus per ladder: pdv and hours of sleep (Ewen, 22/12).
+  // A zone bonus on each ladder, pdv and hours of sleep, but only the best of the two is paid (Ewen, 22/12).
   const bySleep = sortLadder(rows, 'sleepMin');
   const si = bySleep.findIndex((r) => r.isMe);
   const ptsBonus = i < ladderZone(rows) ? zonePts(rank) : 0;
@@ -116,8 +116,7 @@ function LadderScreen({ social, groups, monday }: { social: Social; groups: Grou
     : delta !== null && delta < 0 ? `Tu as perdu ${pl(-delta)}, la semaine prochaine sera ta revanche !`
     : delta === 0 ? 'Même place que la semaine dernière. Quelques nuits de plus dans ta fenêtre et tu montes !'
     : 'La semaine prochaine, on vise plus haut !';
-  if (ptsBonus && sleepBonus) msg += ` Tu finis dans les deux zones bonus : +${ptsBonus} pdv pour tes points de vie et +${sleepBonus} pdv pour tes heures de sommeil.`;
-  else if (ptsBonus) msg += ` Tu finis dans la zone bonus : +${ptsBonus} pdv pour toi.`;
+  if (ptsBonus && ptsBonus >= sleepBonus) msg += ` Tu finis dans la zone bonus : +${ptsBonus} pdv pour toi.`;
   else if (sleepBonus) msg += ` Tu finis dans la zone bonus des heures de sommeil : +${sleepBonus} pdv pour toi.`;
 
   return (

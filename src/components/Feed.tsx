@@ -39,8 +39,8 @@ export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
       <h1 className="feed-h1">Fil des nuits</h1>
       {error && <p className="err">{error}</p>}
       {posts === null && !error && <p className="note">Chargement…</p>}
-      {mine.length > 0 && <><h2 className="feed-day">Ce matin</h2>{mine.map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}</>}
-      {yest.length > 0 && <><h2 className="feed-day">Hier</h2>{yest.map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}</>}
+      {/* no « Ce matin » / « Hier » headings: each post already says its day (Ewen 22/12) */}
+      {[...mine, ...yest].map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}
       {posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
       {talk && talkPost && (
         <Discussion key={talk.key} post={talkPost} today={today} autoFocus={talk.write} onClose={() => setTalk(null)}

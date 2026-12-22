@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-21",
+  "genere": "2026-12-22",
   "sources": [
     {
       "id": "S-origine",
@@ -2838,6 +2838,26 @@
       ],
       "citation": "est-ce que c'est possible d'avoir un environnement de test sur mon téléphone avant la prod ?\n\noui",
       "texte": "Chaque push sur une PR publie l'app de la PR sur `…/personal-project/test/`, installable à côté de la vraie app sous le nom « Slip test » (icône avec bandeau TEST, étiquette TEST en haut de l'écran). Elle utilise un 2e projet Supabase : le `schema.sql` de la PR y est appliqué avant, la vraie base n'est touchée qu'à la fusion.\n\nChoix de Claude (hypothèses) : une seule adresse de test (la dernière PR poussée l'occupe), pas une par PR ; données du navigateur rangées sous un autre préfixe (`slip-test/…`). Mode d'emploi : `docs/environnement-test.md`.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-124",
+      "titre": "Fil des nuits façon Strava, sur un 2e onglet",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-22T17:56+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ8ndiZjUddzkMXRjSyjMaLw",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "j'aimerai créer un feed … montrer à quoi ça ressemblerai sur le proto\n\nOk maintenant est-ce que tu peux mettre le feed sur un autre onglet de l'app stp ? (donc j'aurai 2 onglets\n\npeux tu créer la PR pouyr que je le vois sur l'environnemebnt de test mais pas sur le prod\nne la fusionne pas",
+      "texte": "Ce que montre le prototype, repris dans l'app (sur une PR de test, pas en prod) :\n\n- Deux onglets fixes en bas : « Accueil » et « Fil » (17/12, puis barre fixe le 20/12).\n- Ce matin puis hier : ta nuit et celles des membres de tes groupes.\n- Post façon Strava (20/12) : en-tête avatar + nom + « ce matin » / « hier », titre, « Horaire de sommeil » (« 21h40 → 7h30 ») puis « Durée », chiffres en graisse moyenne, puis le graphique de la semaine de l'auteur, la nuit du post en couleur pleine.\n- Un cœur et une bulle, comme Strava (17/12) ; « X vagues d'encouragement » (21/12, au lieu de « vagues de félicitations ») ; « N commentaires » sans aperçu du dernier (20/12) ; pas de propositions de message (17/12).\n- Nuit ratée : ni heures ni graphique, « Nuit courte. X repart ce soir 💪 » (ton bienveillant, 14/12).\n\nChoix de Claude (proposition) : nuits partagées d'office, sans réglage ; une vague par personne et par nuit, qu'on peut retirer ; commentaires de 1 à 300 caractères ; toucher l'auteur ouvre son accueil ; graphique entre les bornes actuelles de l'auteur ; pas de mot de l'auteur sous le titre (pas d'écran de partage pour l'instant). SQL : feed_cheers, feed_comments, night_feed, cheer_night, comment_night.",
       "remplace_par": []
     }
   ]

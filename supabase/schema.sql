@@ -1071,3 +1071,104 @@ begin
 end $$;
 revoke all on function public.admin_stats(int) from public, anon;
 grant execute on function public.admin_stats(int) to authenticated;
+
+-- ─────────────────────────── Fil des nuits (22/12, maquette du prototype) ───────────────────────────
+-- Chaque matin, les nuits de tes amis (les membres de tes groupes) et la tienne apparaissent dans le fil,
+-- façon Strava : horaire de sommeil, durée et graphique de la semaine. On peut envoyer une « vague d'encouragement »
+-- (un cœur, une par personne) et écrire des commentaires. Une nuit est partagée d'office dès qu'elle est saisie.
+-- Les tables restent fermées : tout passe par night_feed, cheer_night et comment_night, qui vérifient le groupe.
+create table if not exists public.feed_cheers (
+  owner uuid not null references auth.users (id) on delete cascade,
+  day int not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (owner, day, user_id)
+);
+create table if not exists public.feed_comments (
+  id bigint generated always as identity primary key,
+  owner uuid not null references auth.users (id) on delete cascade,
+  day int not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists feed_comments_post on public.feed_comments (owner, day);
+alter table public.feed_cheers enable row level security;
+alter table public.feed_comments enable row level security;
+revoke all on public.feed_cheers, public.feed_comments from anon, authenticated;
+
+-- Peut voir la nuit de p_owner : soi-même ou quelqu'un d'un même groupe.
+create or replace function app_private.can_see(p_owner uuid) returns boolean
+language sql stable as $$
+  select p_owner = auth.uid() or app_private.share_group(auth.uid(), p_owner)
+$$;
+
+-- Le fil : les nuits du jour p_today (ce matin) et de la veille (hier), les plus récentes d'abord.
+-- Pour chaque nuit : l'auteur, ses bornes, la nuit, les nuits de sa semaine (pour le petit graphique),
+-- le nombre de vagues, si tu en as envoyé une, les 3 premiers qui en ont envoyé, et les commentaires.
+create or replace function public.night_feed(p_today int)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  return coalesce((
+    select jsonb_agg(post order by (post->>'day')::int desc, (post->>'wake')::int desc)
+    from (
+      select jsonb_build_object(
+        'user_id', n.user_id, 'name', coalesce(p.name, 'Sans pseudo'), 'photo_v', p.photo_v, 'is_me', n.user_id = auth.uid(),
+        'badge', app_private.badge_of(n.user_id),
+        'bounds_start', p.bounds_start, 'bounds_end', p.bounds_end,
+        'day', n.day, 'bed', n.bed, 'wake', n.wake, 'res', n.res,
+        'week', coalesce((
+          select jsonb_agg(jsonb_build_object('day', w.day, 'bed', w.bed, 'wake', w.wake, 'perfect', (w.res->>'perfect')::boolean) order by w.day)
+          from public.nights w
+          where w.user_id = n.user_id and w.day between app_private.monday_of(n.day) and least(p_today, app_private.monday_of(n.day) + 6)), '[]'::jsonb),
+        'cheers', (select count(*) from public.feed_cheers c where c.owner = n.user_id and c.day = n.day),
+        'cheered', exists (select 1 from public.feed_cheers c where c.owner = n.user_id and c.day = n.day and c.user_id = auth.uid()),
+        'cheerers', coalesce((
+          select jsonb_agg(jsonb_build_object('user_id', x.user_id, 'name', x.name, 'photo_v', x.photo_v))
+          from (select c.user_id, coalesce(cp.name, 'Sans pseudo') as name, cp.photo_v
+                from public.feed_cheers c join public.profiles cp on cp.id = c.user_id
+                where c.owner = n.user_id and c.day = n.day order by c.created_at desc limit 3) x), '[]'::jsonb),
+        'comments', coalesce((
+          select jsonb_agg(jsonb_build_object('id', m.id, 'user_id', m.user_id, 'name', coalesce(mp.name, 'Sans pseudo'),
+                                              'photo_v', mp.photo_v, 'body', m.body) order by m.created_at, m.id)
+          from public.feed_comments m join public.profiles mp on mp.id = m.user_id
+          where m.owner = n.user_id and m.day = n.day), '[]'::jsonb)
+      ) as post
+      from public.nights n join public.profiles p on p.id = n.user_id
+      where n.day in (p_today, p_today - 1) and app_private.can_see(n.user_id)
+    ) posts
+  ), '[]'::jsonb);
+end $$;
+
+-- Envoie (p_on vrai) ou retire ta vague d'encouragement sur la nuit p_day de p_owner.
+create or replace function public.cheer_night(p_owner uuid, p_day int, p_on boolean)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if not app_private.can_see(p_owner) then raise exception 'Tu ne fais pas partie d''un groupe avec cette personne.'; end if;
+  if not exists (select 1 from public.nights where user_id = p_owner and day = p_day) then raise exception 'Nuit introuvable.'; end if;
+  if p_on then
+    insert into public.feed_cheers (owner, day, user_id) values (p_owner, p_day, auth.uid()) on conflict do nothing;
+  else
+    delete from public.feed_cheers where owner = p_owner and day = p_day and user_id = auth.uid();
+  end if;
+end $$;
+
+-- Ajoute un commentaire (1 à 300 caractères) sous la nuit p_day de p_owner.
+create or replace function public.comment_night(p_owner uuid, p_day int, p_body text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if not app_private.can_see(p_owner) then raise exception 'Tu ne fais pas partie d''un groupe avec cette personne.'; end if;
+  if not exists (select 1 from public.nights where user_id = p_owner and day = p_day) then raise exception 'Nuit introuvable.'; end if;
+  if p_body is null or char_length(btrim(p_body)) not between 1 and 300 then raise exception 'Le commentaire doit faire de 1 à 300 caractères.'; end if;
+  insert into public.feed_comments (owner, day, user_id, body) values (p_owner, p_day, auth.uid(), btrim(p_body));
+end $$;
+
+revoke all on function app_private.can_see(uuid) from public, anon, authenticated;
+revoke all on function public.night_feed(int), public.cheer_night(uuid, int, boolean), public.comment_night(uuid, int, text) from public, anon;
+grant execute on function public.night_feed(int), public.cheer_night(uuid, int, boolean), public.comment_night(uuid, int, text) to authenticated;

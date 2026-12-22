@@ -322,6 +322,50 @@ describe('friend groups (SQL)', () => {
     await fresh.close();
   }, 60000);
 
+  it('shows the night feed to the people of your groups: cheers and comments, this morning and yesterday', async () => {
+    const ana = await newUser('Fana');
+    const bob = await newUser('Fbob');
+    const eve = await newUser('Feve');
+    const T = MON + 706; // a Wednesday (day 0 is a Thursday), far from the other tests
+    await night(ana, T - 2, '22:00', '08:00'); // Monday: in the week chart only
+    await night(ana, T, '23:00', '07:00'); // this morning
+    await night(bob, T - 1, '22:00', '08:00'); // yesterday, perfect
+    await night(bob, T - 2, '22:00', '08:00'); // Monday: not in the feed, in the week chart
+    await night(eve, T, '22:00', '07:00'); // not in a group with Ana
+    await as(ana);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Fil') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    await as(bob);
+    await db.query('select * from public.join_group($1)', [code]);
+
+    type Post = { name: string; day: number; is_me: boolean; cheers: number; cheered: boolean; week: { day: number }[]; comments: { name: string; body: string }[] };
+    const feed = async () => (await db.query<{ f: Post[] }>('select public.night_feed($1) as f', [T])).rows[0].f;
+    await db.query('select public.cheer_night($1, $2, true)', [ana, T]);
+    await db.query('select public.cheer_night($1, $2, true)', [ana, T]); // twice is one cheer
+    await db.query('select public.comment_night($1, $2, $3)', [ana, T, '  Bien joué !  ']);
+    expect(await fails('select public.comment_night($1, $2, $3)', [ana, T, '   '])).toBe('Le commentaire doit faire de 1 à 300 caractères.');
+    expect(await fails('select public.cheer_night($1, $2, true)', [eve, T])).toBe('Tu ne fais pas partie d\'un groupe avec cette personne.');
+    expect(await fails('select public.cheer_night($1, $2, true)', [ana, T - 1])).toBe('Nuit introuvable.');
+
+    const f = await feed();
+    expect(f.map((p) => [p.name, p.day, p.is_me])).toEqual([['Fana', T, false], ['Fbob', T - 1, true]]);
+    expect(f[0]).toMatchObject({ cheers: 1, cheered: true, comments: [{ name: 'Fbob', body: 'Bien joué !' }] });
+    expect(f[0].week.map((n) => n.day)).toEqual([T - 2, T]);
+    expect(f[1].week.map((n) => n.day)).toEqual([T - 2, T - 1]);
+
+    // Ana sees the cheer, not as hers; she can take back nothing she didn't send.
+    await as(ana);
+    expect((await feed())[1]).toMatchObject({ name: 'Fbob', cheers: 0 });
+    await db.query('select public.cheer_night($1, $2, false)', [ana, T]);
+    expect((await feed()).find((p) => p.day === T)).toMatchObject({ cheers: 1, cheered: false });
+    // Eve sees only her own night; the tables stay closed.
+    await as(eve);
+    expect((await feed()).map((p) => p.name)).toEqual(['Feve']);
+    await db.query('set role authenticated');
+    expect(await fails('select * from public.feed_comments')).toMatch(/permission denied/);
+    await db.query('reset role');
+  });
+
   it('needs a signed-in user', async () => {
     await as(null);
     expect(await fails(`select public.create_group('x')`)).toBe('Connecte-toi d\'abord.');

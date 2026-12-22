@@ -24,6 +24,7 @@ import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
+import { FeedTab, TabBar } from './components/Feed.tsx';
 
 type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup' | 'shop';
 
@@ -77,6 +78,8 @@ export function App({ repo, account, onboarding }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   /** the friend whose home is shown (Ewen, 16/12), in place of yours */
   const [friend, setFriend] = useState<LadderRow | null>(null);
+  /** bottom tabs, online only: « Accueil » or « Fil » (the night feed) */
+  const [tab, setTab] = useState<'home' | 'feed'>('home');
   const onGroupPage = panel === 'group' || panel === 'newGroup' || panel === 'profile';
   useEffect(() => {
     if (!social || monday === null || onGroupPage) return;
@@ -142,10 +145,34 @@ export function App({ repo, account, onboarding }: Props) {
     );
   }
 
+  const profilePage = panel === 'profile' && (
+    <ProfilePage state={state} today={today} stats={app.statsOf(derived.monday)!} hasDemo={derived.hasDemo} onBack={close}
+      onSaveBounds={app.setBounds} onClearDemo={app.clearDemo} reminder={account ? reminder : undefined}
+      account={account?.profile?.name ? {
+        email: account.email, name: account.profile.name, photo: account.profile.photo,
+        onRename: account.rename, onSignOut: account.signOut, onPickPhoto: account.setPhoto, onRemovePhoto: account.removePhoto,
+      } : undefined} />
+  );
+  const tabBar = social && <TabBar tab={tab} onTab={(t) => { setTab(t); setPanel('none'); setViewWeek(null); window.scrollTo(0, 0); }} />;
+
+  if (social && tab === 'feed') {
+    return (
+      <>
+        {simBar}
+        <main className="app with-tabs">
+          <FeedTab social={social} today={today} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }}
+            onOpenProfile={() => setPanel('profile')} onOpenFriend={(r) => { setFriend(r); setPanel('none'); }} />
+          {profilePage}
+          {tabBar}
+        </main>
+      </>
+    );
+  }
+
   return (
     <>
       {simBar}
-      <main className="app">
+      <main className={`app${social ? ' with-tabs' : ''}`}>
         <button className="hist" onClick={() => setPanel('weeks')} aria-label="Semaines précédentes"><HistoryIcon /></button>
         <PdvPill state={state} onOpen={() => setPanel('shop')} />
         <p className={`week-label${past ? ' past' : ''}`}>
@@ -250,14 +277,7 @@ export function App({ repo, account, onboarding }: Props) {
             }} />
         )}
         {panel === 'napDone' && lastNap && <NapDoneSheet nap={lastNap} onClose={close} />}
-        {panel === 'profile' && (
-          <ProfilePage state={state} today={today} stats={app.statsOf(derived.monday)!} hasDemo={derived.hasDemo} onBack={close}
-            onSaveBounds={app.setBounds} onClearDemo={app.clearDemo} reminder={account ? reminder : undefined}
-            account={account?.profile?.name ? {
-              email: account.email, name: account.profile.name, photo: account.profile.photo,
-              onRename: account.rename, onSignOut: account.signOut, onPickPhoto: account.setPhoto, onRemovePhoto: account.removePhoto,
-            } : undefined} />
-        )}
+        {profilePage}
         {panel === 'group' && social && group && (
           <GroupPage key={group.id} social={social} group={group} monday={derived.monday} today={today} weeks={derived.weeks} onBack={close}
             onChanged={() => setGroupsReload((n) => n + 1)}
@@ -290,6 +310,7 @@ export function App({ repo, account, onboarding }: Props) {
             bounds={state.bounds} social={social} groups={groups}
             onEnd={() => { setForceRecap(false); app.markRecapSeen(recapWeek); }} />
         )}
+        {!past && tabBar}
       </main>
     </>
   );

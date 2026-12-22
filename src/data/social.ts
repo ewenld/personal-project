@@ -82,6 +82,22 @@ export function toFriendWeek(r: FriendWeekRow, photo: string | null = null, mond
     bonuses: monday !== undefined && r.bonus ? { [monday]: r.bonus } : {} };
 }
 
+/** A night in the feed (Ewen, 14/12 then 17/12 and 20/12 on the prototype): Strava-like post. */
+export interface FeedPost {
+  /** the author */
+  author: Member & { isMe: boolean; badge: Badge | null };
+  bounds: Bounds;
+  day: Day;
+  night: Night;
+  /** nights of the author's week up to today, for the small chart */
+  week: { day: Day; bed: number; wake: number; perfect: boolean }[];
+  /** « vagues d'encouragement » (one per person) */
+  cheers: number;
+  cheered: boolean;
+  cheerers: Member[];
+  comments: (Member & { id: number; body: string })[];
+}
+
 /** Profile, friend groups and their ladders, online only. */
 export function createSocial(sb: SupabaseClient, userId: string) {
   const fail = (e: unknown): never => {
@@ -151,6 +167,32 @@ export function createSocial(sb: SupabaseClient, userId: string) {
           for (const r of rows) if (r.photo) new Image().src = r.photo;
         }, () => undefined);
       }
+    },
+    /** The feed: your nights and those of the people of your groups, this morning (`today`) and yesterday. */
+    async feed(today: Day): Promise<FeedPost[]> {
+      const { data, error } = await sb.rpc('night_feed', { p_today: today });
+      if (error) return fail(error);
+      type M = { user_id: string; name: string; photo_v: number | null };
+      type Row = M & { is_me: boolean; badge: Badge | null; bounds_start: number; bounds_end: number; day: number; bed: number; wake: number;
+        res: NightRow['res']; week: FeedPost['week']; cheers: number; cheered: boolean; cheerers: M[]; comments: (M & { id: number; body: string })[] };
+      return (data as Row[]).map((r) => ({
+        author: { ...member(r), isMe: r.is_me, badge: r.badge ?? null },
+        bounds: { start: r.bounds_start, end: r.bounds_end },
+        day: r.day,
+        night: toNight({ day: r.day, bed: r.bed, wake: r.wake, bounds_start: r.bounds_start, bounds_end: r.bounds_end, res: r.res }),
+        week: r.week, cheers: Number(r.cheers), cheered: r.cheered,
+        cheerers: r.cheerers.map(member),
+        comments: r.comments.map((c) => ({ ...member(c), id: c.id, body: c.body })),
+      }));
+    },
+    /** Sends (on) or takes back your « vague d'encouragement » on a night. */
+    async cheer(owner: string, day: Day, on: boolean): Promise<void> {
+      const { error } = await sb.rpc('cheer_night', { p_owner: owner, p_day: day, p_on: on });
+      if (error) fail(error);
+    },
+    async comment(owner: string, day: Day, body: string): Promise<void> {
+      const { error } = await sb.rpc('comment_night', { p_owner: owner, p_day: day, p_body: body });
+      if (error) fail(error);
     },
     /** Pseudo and week starting on `monday` of someone who shares a group with you. */
     async friendWeek(friendId: string, monday: Day): Promise<FriendWeek> {

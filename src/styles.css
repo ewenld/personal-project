@@ -678,3 +678,43 @@ body * { font-stretch: 100% !important; }
   letter-spacing: 0.08em;
   pointer-events: none;
 }
+/* Onglets Accueil / Fil fixes en bas, au-dessus de la barre de geste de l'iPhone (Ewen, 17/12 puis 20/12). */
+.app.with-tabs { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: 390px; margin: 0 auto; display: flex; background: var(--bg); box-shadow: 0 -1px 0 var(--panel-line); padding: 6px 0 max(8px, env(safe-area-inset-bottom)); }
+.tabbar .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 0; background: none; color: var(--ink-muted); font: 700 11px/14px var(--font-ds); cursor: pointer; }
+.tabbar .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.tabbar .tab.on { color: var(--ink); }
+.tabbar .tab.on svg { fill: rgba(161,118,235,.35); stroke: #b9a2ec; }
+/* Fil des nuits façon Strava (prototype du 20/12). */
+.feed-h1 { margin: 0; font: 900 24px/30px var(--font-ds); }
+.feed-day { margin: 0 0 -8px; font: 700 13px/18px var(--font-ds); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
+.post { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--panel-line); }
+.post p { margin: 0; }
+.post-who { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 15px/19px var(--font-ds); text-align: left; cursor: pointer; }
+div.post-who { cursor: default; }
+.post-who .av { width: 40px; height: 40px; font-size: 16px; }
+.post-who .note { font-size: 12px; }
+.post-title { font: 700 17px/22px var(--font-ds); }
+.post-title.pt-gold { color: #f3be4f; }
+.post-meta { font: 400 13px/18px var(--font-ds); color: #cbb8f5; }
+.post-stats { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 28px; }
+.post-stats div { display: flex; flex-direction: column; gap: 2px; }
+.post-stats div + div { padding-left: 28px; border-left: 1px solid rgba(255,255,255,.12); margin-left: -14px; }
+.post-stats span { font: 400 12px/16px var(--font-ds); color: rgba(255,255,255,.55); }
+.post-stats b { font: 500 18px/24px var(--font-ds); color: var(--ink); }
+.post.is-perfect .post-stats b { color: #f3be4f; }
+.post-chart { display: block; width: 100%; height: auto; padding: 12px 12px 4px; box-sizing: border-box; border-radius: 14px; background: rgba(255,255,255,.04); }
+.post-sum { display: flex; justify-content: space-between; gap: 8px; font: 400 13px/18px var(--font-ds); color: var(--ink-muted); }
+.post-sum .link { font-size: 13px; color: var(--ink-muted); }
+.post-acts { display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid var(--panel-line); }
+.post-acts .act { width: 40px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-muted); cursor: pointer; }
+.post-acts .act:hover { background: rgba(255,255,255,.06); }
+.post-acts .act svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.post-acts .act.like.on { color: #ff6b8b; }
+.post-acts .act.like.on svg { fill: currentColor; }
+.post-acts .act.on-msg { color: var(--ink); }
+.post .words { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.post .words li { display: flex; gap: 8px; align-items: flex-start; font: 400 14px/19px var(--font-ds); }
+.post .words .av { width: 26px; height: 26px; font-size: 11px; }
+.post-write { display: flex; gap: 8px; }
+.post-write .text-input { flex: 1; min-width: 0; }

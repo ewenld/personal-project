@@ -2862,6 +2862,26 @@
       "citation": "Peux tu faire en sorte que le bon pour un cookie ne puisse s'acheter qu'une fois ?\n\nou alors que le prochain soit à 10 000 pv\n\nLes suivants à 10 000",
       "texte": "À la question « Un seul cookie par personne pour toujours, ou le 1er à 1 000 pdv puis les suivants à 10 000 ? » :\n\n\nCe qui est fait : le shop affiche le prix du prochain bon (1 000 pdv tant qu'on n'en a aucun, puis 10 000 pdv). En ligne, buy_item compte les bons déjà obtenus et applique le bon prix côté serveur (app_private.shop_price).",
       "remplace_par": []
+    },
+    {
+      "id": "E-125",
+      "titre": "Classement d'un groupe aussi par heures de sommeil, avec une zone bonus sur chacun",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-22T18:59+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJWDdhcpNxQuiy8g8jxiM7RS",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [
+        "E-116"
+      ],
+      "dans": [],
+      "citation": "Heure de sommeil en deuxième plutôt\nEt le bonus sur les deux",
+      "texte": "Sur le prototype, Ewen avait d'abord mis les heures en premier (21/12 : « utilise plutot les heures de sommeil pour le classement et met les pdv en 2 », « la zone bonus est calculé par rapport aux heures de sommeil », « siestes comptées »). Pour l'app, il change l'ordre :\n\n\nCe qui est fait (PR de test, pas en prod) : deux onglets sur la page d'un groupe, « Points de vie » puis « Heures de sommeil » (total de la semaine, siestes comprises). Chaque classement a sa zone bonus, avec les règles de [[E-116]] (top 20 %, 100 / 80 / 50 / 30 pdv, dimanche 20h).\n\nLecture de Claude (à valider) : « le bonus sur les deux » = les deux bonus se cumulent, donc jusqu'à 200 pdv pour quelqu'un premier des deux classements.\n\nChoix de Claude (proposition) : dans plusieurs groupes, on garde le meilleur bonus de chaque classement ; le rang des cartes de groupe sur l'accueil et le récap du dimanche restent en pdv, le récap annonce les deux bonus. SQL : colonne metric de zone_bonuses, week_sleep, colonne sleep_min de group_ladder.",
+      "remplace_par": []
     }
   ]
 }

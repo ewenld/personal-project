@@ -29,10 +29,10 @@ export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
   const mine = posts?.filter((p) => p.day === today) ?? [];
   const yest = posts?.filter((p) => p.day !== today) ?? [];
   /** the post whose « Discussion » screen is open (slides in from the right, Ewen 22/12 with a Strava screenshot) */
-  const [talk, setTalk] = useState<{ key: string; write: boolean } | null>(null);
+  const [talk, setTalk] = useState<{ key: string } | null>(null);
   const keyOf = (p: FeedPost) => `${p.author.userId}|${p.day}`;
   const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
-  const props = { social, today, onOpenFriend, setError, onTalk: (p: FeedPost, write: boolean) => setTalk({ key: keyOf(p), write }) };
+  const props = { social, today, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
   return (
     <>
       <button className="gear me-btn" onClick={onOpenProfile} aria-label="Mon profil"><Avatar name={me.name} photo={me.photo} /></button>
@@ -43,7 +43,7 @@ export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
       {[...mine, ...yest].map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}
       {posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
       {talk && talkPost && (
-        <Discussion key={talk.key} post={talkPost} today={today} autoFocus={talk.write} onClose={() => setTalk(null)}
+        <Discussion key={talk.key} post={talkPost} today={today} onClose={() => setTalk(null)}
           onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(load)} />
       )}
     </>
@@ -63,7 +63,7 @@ function postText(p: FeedPost, today: Day) {
 
 function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
   post: FeedPost; social: Social; today: Day;
-  onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost, write: boolean) => void;
+  onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost) => void;
 }) {
   const [cheered, setCheered] = useState(p.cheered);
   useEffect(() => setCheered(p.cheered), [p.cheered]);
@@ -103,7 +103,7 @@ function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
         <div className="post-sum">
           <span>{cheers > 0 && `${cheers} vague${cheers > 1 ? 's' : ''} d'encouragement`}</span>
           {p.comments.length > 0 && (
-            <button type="button" className="link" onClick={() => onTalk(p, false)}>
+            <button type="button" className="link" onClick={() => onTalk(p)}>
               {p.comments.length} commentaire{p.comments.length > 1 ? 's' : ''}
             </button>
           )}
@@ -113,7 +113,7 @@ function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
         <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Envoyer une vague d'encouragement">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2,19C7,19,8,14,9,11C10,7,14,4,18,6C21,7,22,10,21,12C20,10,17,9,15,11C13,13,14,17,17,18C19,19,20,19,22,19" /></svg>
         </button>
-        <button type="button" className="act" onClick={() => onTalk(p, true)} aria-label="Commenter">
+        <button type="button" className="act" onClick={() => onTalk(p)} aria-label="Commenter">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" /></svg>
         </button>
       </div>
@@ -137,8 +137,8 @@ export function ago(iso: string, now = Date.now()): string {
  * the back arrow sends it back to the right. Top: the week chart, the title, « name · ce matin · duration »,
  * the encouragements with their avatars, then the comments; « Ajouter un commentaire » + « Envoyer » at the bottom.
  */
-function Discussion({ post: p, today, autoFocus, onClose, onSend }: {
-  post: FeedPost; today: Day; autoFocus: boolean; onClose: () => void; onSend: (body: string) => Promise<void>;
+function Discussion({ post: p, today, onClose, onSend }: {
+  post: FeedPost; today: Day; onClose: () => void; onSend: (body: string) => Promise<void>;
 }) {
   const [leaving, setLeaving] = useState(false);
   const [text, setText] = useState('');
@@ -181,7 +181,7 @@ function Discussion({ post: p, today, autoFocus, onClose, onSend }: {
       </div>
       <form className="talk-write" onSubmit={send} noValidate>
         {err && <p className="err">{err}</p>}
-        <input className="talk-input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} autoFocus={autoFocus}
+        <input className="talk-input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)}
           placeholder="Ajouter un commentaire" aria-label="Commentaire" />
         <button type="submit" className="talk-send" disabled={!text.trim() || busy}>Envoyer</button>
       </form>

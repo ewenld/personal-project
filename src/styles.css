@@ -718,7 +718,7 @@ div.post-who { cursor: default; }
 /* Écran « Discussion » d'une nuit, qui arrive depuis la droite comme sur Strava (Ewen, 22/12). */
 @keyframes talk-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @keyframes talk-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
-.page.talk-page { position: fixed; inset: 0; z-index: 40; max-width: 390px; margin: 0 auto; padding: 0; gap: 0; overflow: hidden; animation: talk-in .26s cubic-bezier(.2,.8,.2,1); }
+.page.talk-page { position: fixed; inset: 0; z-index: 40; max-width: 390px; margin: 0 auto; padding: env(safe-area-inset-top, 0px) 0 0; gap: 0; overflow: hidden; animation: talk-in .26s cubic-bezier(.2,.8,.2,1); }
 .page.talk-page.leaving { animation: talk-out .22s ease-in forwards; }
 .talk-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--space-4); border-bottom: 1px solid var(--panel-line); }
 .talk-head .back { position: absolute; left: 16px; margin: 0; }

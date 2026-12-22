@@ -711,7 +711,7 @@ div.post-who { cursor: default; }
 .post-acts .act:hover { background: rgba(255,255,255,.06); }
 .post-acts .act svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .post-acts .act svg path { stroke-linecap: round; }
-/* vague d'encouragement (Ewen 22/12, « le visuel 1 ») : trait gris au repos, violet et plus épais une fois touchée */
+/* vague d'encouragement (Ewen 22/12, « A. la vague ») : trait gris au repos, violet et plus épais une fois touchée */
 .post-acts .act.like.on { color: #b9a2ec; }
 .post-acts .act.like.on svg { stroke-width: 2.6; }
 .post-acts .act.on-msg { color: var(--ink); }

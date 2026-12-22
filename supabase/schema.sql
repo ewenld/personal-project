@@ -1136,7 +1136,7 @@ begin
                 where c.owner = n.user_id and c.day = n.day order by c.created_at desc limit 3) x), '[]'::jsonb),
         'comments', coalesce((
           select jsonb_agg(jsonb_build_object('id', m.id, 'user_id', m.user_id, 'name', coalesce(mp.name, 'Sans pseudo'),
-                                              'photo_v', mp.photo_v, 'body', m.body) order by m.created_at, m.id)
+                                              'photo_v', mp.photo_v, 'body', m.body, 'at', m.created_at) order by m.created_at, m.id)
           from public.feed_comments m join public.profiles mp on mp.id = m.user_id
           where m.owner = n.user_id and m.day = n.day), '[]'::jsonb)
       ) as post

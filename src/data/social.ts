@@ -95,7 +95,7 @@ export interface FeedPost {
   cheers: number;
   cheered: boolean;
   cheerers: Member[];
-  comments: (Member & { id: number; body: string })[];
+  comments: (Member & { id: number; body: string; at: string })[];
 }
 
 /** Profile, friend groups and their ladders, online only. */
@@ -174,7 +174,7 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       if (error) return fail(error);
       type M = { user_id: string; name: string; photo_v: number | null };
       type Row = M & { is_me: boolean; badge: Badge | null; bounds_start: number; bounds_end: number; day: number; bed: number; wake: number;
-        res: NightRow['res']; week: FeedPost['week']; cheers: number; cheered: boolean; cheerers: M[]; comments: (M & { id: number; body: string })[] };
+        res: NightRow['res']; week: FeedPost['week']; cheers: number; cheered: boolean; cheerers: M[]; comments: (M & { id: number; body: string; at: string })[] };
       return (data as Row[]).map((r) => ({
         author: { ...member(r), isMe: r.is_me, badge: r.badge ?? null },
         bounds: { start: r.bounds_start, end: r.bounds_end },
@@ -182,7 +182,7 @@ export function createSocial(sb: SupabaseClient, userId: string) {
         night: toNight({ day: r.day, bed: r.bed, wake: r.wake, bounds_start: r.bounds_start, bounds_end: r.bounds_end, res: r.res }),
         week: r.week, cheers: Number(r.cheers), cheered: r.cheered,
         cheerers: r.cheerers.map(member),
-        comments: r.comments.map((c) => ({ ...member(c), id: c.id, body: c.body })),
+        comments: r.comments.map((c) => ({ ...member(c), id: c.id, body: c.body, at: c.at })),
       }));
     },
     /** Sends (on) or takes back your « vague d'encouragement » on a night. */

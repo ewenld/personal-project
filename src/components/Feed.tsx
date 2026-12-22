@@ -28,7 +28,11 @@ export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
 
   const mine = posts?.filter((p) => p.day === today) ?? [];
   const yest = posts?.filter((p) => p.day !== today) ?? [];
-  const props = { social, today, reload: load, onOpenFriend, setError };
+  /** the post whose « Discussion » screen is open (slides in from the right, Ewen 22/12 with a Strava screenshot) */
+  const [talk, setTalk] = useState<{ key: string; write: boolean } | null>(null);
+  const keyOf = (p: FeedPost) => `${p.author.userId}|${p.day}`;
+  const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
+  const props = { social, today, onOpenFriend, setError, onTalk: (p: FeedPost, write: boolean) => setTalk({ key: keyOf(p), write }) };
   return (
     <>
       <button className="gear me-btn" onClick={onOpenProfile} aria-label="Mon profil"><Avatar name={me.name} photo={me.photo} /></button>
@@ -38,18 +42,15 @@ export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
       {mine.length > 0 && <><h2 className="feed-day">Ce matin</h2>{mine.map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}</>}
       {yest.length > 0 && <><h2 className="feed-day">Hier</h2>{yest.map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}</>}
       {posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
+      {talk && talkPost && (
+        <Discussion key={talk.key} post={talkPost} today={today} autoFocus={talk.write} onClose={() => setTalk(null)}
+          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(load)} />
+      )}
     </>
   );
 }
 
-function Post({ post: p, social, today, reload, onOpenFriend, setError }: {
-  post: FeedPost; social: Social; today: Day; reload: () => void;
-  onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void;
-}) {
-  const [cheered, setCheered] = useState(p.cheered);
-  const [writing, setWriting] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+function postText(p: FeedPost, today: Day) {
   const r = p.night.res;
   const kind = r.perfect ? 'perfect' : r.ratee ? 'short' : 'ok';
   const who = p.author.isMe ? null : p.author.name;
@@ -57,17 +58,22 @@ function Post({ post: p, social, today, reload, onOpenFriend, setError }: {
   const title = kind === 'perfect' ? 'Nuit parfaite ✨'
     : kind === 'short' ? (who ? `Nuit courte. ${who} repart ce soir 💪` : 'Nuit courte. Ce soir, on repart 💪')
     : `${fmtDur(r.dur)} de sommeil`;
+  return { r, kind, who, when, title };
+}
+
+function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
+  post: FeedPost; social: Social; today: Day;
+  onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost, write: boolean) => void;
+}) {
+  const [cheered, setCheered] = useState(p.cheered);
+  useEffect(() => setCheered(p.cheered), [p.cheered]);
+  const { r, kind, who, when, title } = postText(p, today);
   const cheers = p.cheers - (p.cheered ? 1 : 0) + (cheered ? 1 : 0);
 
   const toggle = () => {
     const on = !cheered;
     setCheered(on);
     social.cheer(p.author.userId, p.day, on).catch((e: Error) => { setCheered(!on); setError(e.message); });
-  };
-  const send = (e: FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    social.comment(p.author.userId, p.day, text).then(() => { setText(''); setWriting(false); setOpen(true); reload(); }, (err: Error) => setError(err.message));
   };
   const head = (
     <>
@@ -97,7 +103,7 @@ function Post({ post: p, social, today, reload, onOpenFriend, setError }: {
         <div className="post-sum">
           <span>{cheers > 0 && `${cheers} vague${cheers > 1 ? 's' : ''} d'encouragement`}</span>
           {p.comments.length > 0 && (
-            <button type="button" className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
+            <button type="button" className="link" onClick={() => onTalk(p, false)}>
               {p.comments.length} commentaire{p.comments.length > 1 ? 's' : ''}
             </button>
           )}
@@ -107,25 +113,79 @@ function Post({ post: p, social, today, reload, onOpenFriend, setError }: {
         <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Envoyer une vague d'encouragement">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" /></svg>
         </button>
-        <button type="button" className={`act${writing ? ' on-msg' : ''}`} onClick={() => setWriting(!writing)} aria-expanded={writing} aria-label="Commenter">
+        <button type="button" className="act" onClick={() => onTalk(p, true)} aria-label="Commenter">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" /></svg>
         </button>
       </div>
-      {open && (
-        <ul className="words">
+    </article>
+  );
+}
+
+/** « il y a 19 heures », like Strava. */
+export function ago(iso: string, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (min < 1) return "à l'instant";
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `il y a ${h} heure${h > 1 ? 's' : ''}`;
+  const d = Math.floor(h / 24);
+  return `il y a ${d} jour${d > 1 ? 's' : ''}`;
+}
+
+/**
+ * « Discussion » screen of a night, as on Strava (Ewen, 22/12 with a screenshot): it slides in from the right,
+ * the back arrow sends it back to the right. Top: the week chart, the title, « name · ce matin · duration »,
+ * the encouragements with their avatars, then the comments; « Ajouter un commentaire » + « Envoyer » at the bottom.
+ */
+function Discussion({ post: p, today, autoFocus, onClose, onSend }: {
+  post: FeedPost; today: Day; autoFocus: boolean; onClose: () => void; onSend: (body: string) => Promise<void>;
+}) {
+  const [leaving, setLeaving] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const { r, kind, when, title } = postText(p, today);
+  const back = () => { setLeaving(true); setTimeout(onClose, 220); };
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    onSend(text).then(() => { setText(''); setErr(null); }, (x: Error) => setErr(x.message)).finally(() => setBusy(false));
+  };
+  return (
+    <div className={`page talk-page${leaving ? ' leaving' : ''}`} role="dialog" aria-modal="true" aria-label="Discussion">
+      <header className="talk-head">
+        <button type="button" className="back" onClick={back} aria-label="Retour">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <h1>Discussion</h1>
+      </header>
+      <div className="talk-body">
+        {kind !== 'short' && <WeekMini post={p} today={today} />}
+        <p className="post-title">{title}</p>
+        <p className="talk-meta">{p.author.name} · {when}{kind !== 'short' && ` · ${fmtDur(r.dur)}`}</p>
+        <div className="talk-cheers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" /></svg>
+          <b>{p.cheers}</b>
+          <span className="av-stack">{p.cheerers.map((m) => <Avatar key={m.userId} name={m.name} photo={m.photo} />)}</span>
+        </div>
+        {p.comments.length === 0 && <p className="note">Pas encore de commentaire. Lance la discussion !</p>}
+        <ul className="talk-list">
           {p.comments.map((c) => (
-            <li key={c.id}><span className="w-av"><Avatar name={c.name} photo={c.photo} /></span><p><b>{c.name}</b> · {c.body}</p></li>
+            <li key={c.id}>
+              <Avatar name={c.name} photo={c.photo} />
+              <div><p className="talk-who">{c.name} · {ago(c.at)}</p><p className="talk-txt">{c.body}</p></div>
+            </li>
           ))}
         </ul>
-      )}
-      {writing && (
-        <form className="inline post-write" onSubmit={send} noValidate>
-          <input className="text-input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} autoFocus
-            placeholder={p.author.isMe ? 'Ajouter un commentaire' : `Écrire à ${p.author.name}`} aria-label="Commentaire" />
-          <button className="btn primary" type="submit" disabled={!text.trim()}>Envoyer</button>
-        </form>
-      )}
-    </article>
+      </div>
+      <form className="talk-write" onSubmit={send} noValidate>
+        {err && <p className="err">{err}</p>}
+        <input className="talk-input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} autoFocus={autoFocus}
+          placeholder="Ajouter un commentaire" aria-label="Commentaire" />
+        <button type="submit" className="talk-send" disabled={!text.trim() || busy}>Envoyer</button>
+      </form>
+    </div>
   );
 }
 

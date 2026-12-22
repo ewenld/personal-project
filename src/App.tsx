@@ -153,7 +153,8 @@ export function App({ repo, account, onboarding }: Props) {
         onRename: account.rename, onSignOut: account.signOut, onPickPhoto: account.setPhoto, onRemovePhoto: account.removePhoto,
       } : undefined} />
   );
-  const tabBar = social && <TabBar tab={tab} onTab={(t) => { setTab(t); setPanel('none'); setViewWeek(null); window.scrollTo(0, 0); }} />;
+  // hidden while a sheet or a page is open (weeks, night, nap, group, shop, profile…), or they would sit under it (Ewen 22/12)
+  const tabBar = social && panel === 'none' && <TabBar tab={tab} onTab={(t) => { setTab(t); setPanel('none'); setViewWeek(null); window.scrollTo(0, 0); }} />;
 
   if (social && tab === 'feed') {
     return (
@@ -310,7 +311,7 @@ export function App({ repo, account, onboarding }: Props) {
             bounds={state.bounds} social={social} groups={groups}
             onEnd={() => { setForceRecap(false); app.markRecapSeen(recapWeek); }} />
         )}
-        {!past && tabBar}
+        {!past && !(showRecap && recapWeek !== null) && tabBar}
       </main>
     </>
   );

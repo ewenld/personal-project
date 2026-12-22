@@ -15,6 +15,8 @@
     <title>Slip</title>
   </head>
   <body>
+    <!-- iOS 26+ : bande opaque fixée en haut, pour que l'iPhone ne floute pas le haut de l'app (voir styles.css) -->
+    <div class="top-band" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

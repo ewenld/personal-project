@@ -741,3 +741,13 @@ div.post-who { cursor: default; }
 .talk-input::placeholder { color: var(--ink-muted); }
 .talk-send { padding: 8px 4px; border: 0; background: none; color: #b9a2ec; font: 700 15px/20px var(--font-ds); cursor: pointer; }
 .talk-send:disabled { opacity: .45; cursor: default; }
+
+/* iPhone (Ewen, 22/12, captures) : rien sous la barre d'état, que l'iPhone floute, et l'app sur toute la largeur.
+   Le haut de l'écran garde la couleur du ciel, sans contenu dessous. Grand écran inchangé (cadre de téléphone). */
+@media (max-width: 599px) {
+  body { padding-top: env(safe-area-inset-top, 0px); background: var(--sky-mid); }
+  .app { max-width: none; min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }
+  .night-done { max-width: none; }
+  .recap.rc { padding-top: 14px; }
+  .tabbar, .page.talk-page { max-width: none; }
+}

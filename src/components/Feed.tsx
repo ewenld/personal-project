@@ -111,7 +111,7 @@ function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
       )}
       <div className="post-acts">
         <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Envoyer une vague d'encouragement">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5c3-3 6-3 9 0s6 3 9 0M3 12.5c3-3 6-3 9 0s6 3 9 0M3 17.5c3-3 6-3 9 0s6 3 9 0" /></svg>
         </button>
         <button type="button" className="act" onClick={() => onTalk(p, true)} aria-label="Commenter">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" /></svg>
@@ -165,7 +165,7 @@ function Discussion({ post: p, today, autoFocus, onClose, onSend }: {
         <p className="post-title">{title}</p>
         <p className="talk-meta">{p.author.name} · {when}{kind !== 'short' && ` · ${fmtDur(r.dur)}`}</p>
         <div className="talk-cheers">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5c3-3 6-3 9 0s6 3 9 0M3 12.5c3-3 6-3 9 0s6 3 9 0M3 17.5c3-3 6-3 9 0s6 3 9 0" /></svg>
           <b>{p.cheers}</b>
           <span className="av-stack">{p.cheerers.map((m) => <Avatar key={m.userId} name={m.name} photo={m.photo} />)}</span>
         </div>

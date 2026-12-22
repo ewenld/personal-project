@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../domain/types.ts';
-import { weekRange } from '../domain/time.ts';
-import { resultsCountdown, zoneEnd } from '../domain/results.ts';
+import { fmtDur, weekRange } from '../domain/time.ts';
+import { resultsCountdown } from '../domain/results.ts';
 import { badgeLabel } from '../domain/badge.ts';
-import { inviteLink, rankOf, type Group, type LadderRow, type Social } from '../data/social.ts';
+import { inviteLink, ladderZone, rankOf, sortLadder, type Group, type LadderMetric, type LadderRow, type Social } from '../data/social.ts';
 import { useFriendWeek } from '../hooks/useFriendWeek.ts';
 import { Activity } from './ProfilePage.tsx';
 import { Sheet } from './Sheet.tsx';
@@ -63,7 +63,8 @@ export function Page({ label, onBack, children, head, className = '' }: { label:
  * Full-screen page of a group (Ewen, 13/12): back arrow on the left; on the right the history (picks the week of
  * the ladder) and the settings of the group (invite, rename, remove a member and delete for the creator). Under the name, only
  * « Des pdv bonus pour le top 20 % chaque dimanche à 20h ! » and the time left (Ewen, 17/12). In the ladder, the zone bonus
- * (top 20 %) is set apart by a small wave. No banner above it (Ewen, 17/12 14:33).
+ * (top 20 %) is set apart by a small wave. Two tabs: « Points de vie » first, then « Heures de sommeil » (naps included), each
+ * with its own zone bonus (Ewen, 22/12). No banner above it (Ewen, 17/12 14:33).
  */
 export function GroupPage({ social, group, monday, today, weeks, onBack, onChanged, onDeleted, onOpenFriend }: {
   social: Social;
@@ -81,7 +82,9 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
 }) {
   const [week, setWeek] = useState(monday);
   const [rows, setRows] = useState<LadderRow[] | null>(() => social.cachedLadder(group.id, monday, today));
-  const zone = rows ? zoneEnd(rows.map((_, i) => rankOf(rows, i)), rows.map((r) => r.pts)) : 0;
+  const [metric, setMetric] = useState<LadderMetric>('pts');
+  const ladder = rows && sortLadder(rows, metric);
+  const zone = ladder ? ladderZone(ladder, metric) : 0;
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -193,14 +196,20 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
         </p>
       )}
       {!rows && !error && <p className="note">Chargement…</p>}
-      {rows && (
+      {ladder && (
+        <div className="seg" role="tablist" aria-label="Classer par">
+          <button type="button" role="tab" aria-selected={metric === 'pts'} onClick={() => setMetric('pts')}>Points de vie</button>
+          <button type="button" role="tab" aria-selected={metric === 'sleepMin'} onClick={() => setMetric('sleepMin')}>Heures de sommeil</button>
+        </div>
+      )}
+      {ladder && (
         <ol className="ladder">
-          {rows.map((r, i) => (
+          {ladder.map((r, i) => (
             <Fragment key={r.userId}>
             {i === zone && <li className="zone-line" aria-hidden="true"><span>Zone bonus</span></li>}
-            <li className={[r.isMe ? 'me' : '', rankOf(rows, i) === 1 ? 'first' : '', i < zone ? 'in-zone' : ''].join(' ')}
+            <li className={[r.isMe ? 'me' : '', rankOf(ladder, i, metric) === 1 ? 'first' : '', i < zone ? 'in-zone' : ''].join(' ')}
               aria-label={i < zone ? 'Dans la zone bonus' : undefined}>
-              <span className="rank">{rankOf(rows, i)}</span>
+              <span className="rank">{rankOf(ladder, i, metric)}</span>
               {r.isMe ? (
                 <span className="who"><Avatar name={r.name} photo={r.photo} dot={r.nightToday} badge={r.badge} /><span className="who-name">{r.name}<span className="note"> (toi)</span></span></span>
               ) : (
@@ -208,7 +217,7 @@ export function GroupPage({ social, group, monday, today, weeks, onBack, onChang
                   <Avatar name={r.name} photo={r.photo} dot={r.nightToday} badge={r.badge} /><span className="who-name">{r.name}</span>
                 </button>
               )}
-              <span className="pts">{r.pts} pdv</span>
+              <span className="pts">{metric === 'pts' ? `${r.pts} pdv` : fmtDur(r.sleepMin)}</span>
             </li>
             </Fragment>
           ))}

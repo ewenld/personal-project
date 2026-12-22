@@ -678,6 +678,70 @@ body * { font-stretch: 100% !important; }
   letter-spacing: 0.08em;
   pointer-events: none;
 }
+/* Onglets Accueil / Fil fixes en bas, au-dessus de la barre de geste de l'iPhone (Ewen, 17/12 puis 20/12). */
+.app.with-tabs { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: 390px; margin: 0 auto; display: flex; justify-content: center; background: var(--bg); box-shadow: 0 -1px 0 var(--panel-line); padding: 6px 0 max(8px, env(safe-area-inset-bottom)); }
+/* côte à côte au centre, pour passer vite de l'un à l'autre (Ewen, 22/12) */
+.tabbar .tab { flex: 0 0 96px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 0; background: none; color: var(--ink-muted); font: 700 11px/14px var(--font-ds); cursor: pointer; }
+.tabbar .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.tabbar .tab.on { color: var(--ink); }
+.tabbar .tab.on svg { fill: rgba(161,118,235,.35); stroke: #b9a2ec; }
+/* Fil des nuits façon Strava (prototype du 20/12). */
+.feed-h1 { margin: 0; font: 900 24px/30px var(--font-ds); }
+.feed-day { margin: 0 0 -8px; font: 700 13px/18px var(--font-ds); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
+.post { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--panel-line); }
+.post p { margin: 0; }
+.post-who { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 15px/19px var(--font-ds); text-align: left; cursor: pointer; }
+div.post-who { cursor: default; }
+.post-who .av { width: 40px; height: 40px; font-size: 16px; }
+.post-who .note { font-size: 12px; }
+.post-title { font: 700 17px/22px var(--font-ds); }
+.post-title.pt-gold { color: #f3be4f; }
+.post-meta { font: 400 13px/18px var(--font-ds); color: #cbb8f5; }
+.post-stats { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 28px; }
+.post-stats div { display: flex; flex-direction: column; gap: 2px; }
+.post-stats div + div { padding-left: 28px; border-left: 1px solid rgba(255,255,255,.12); margin-left: -14px; }
+.post-stats span { font: 400 12px/16px var(--font-ds); color: rgba(255,255,255,.55); }
+.post-stats b { font: 500 18px/24px var(--font-ds); color: var(--ink); }
+.post.is-perfect .post-stats b { color: #f3be4f; }
+.post-chart { display: block; width: 100%; height: auto; padding: 12px 12px 4px; box-sizing: border-box; border-radius: 14px; background: rgba(255,255,255,.04); }
+.post-sum { display: flex; justify-content: space-between; gap: 8px; font: 400 13px/18px var(--font-ds); color: var(--ink-muted); }
+.post-sum .link { font-size: 13px; color: var(--ink-muted); }
+.post-acts { display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid var(--panel-line); }
+.post-acts .act { width: 40px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-muted); cursor: pointer; }
+.post-acts .act:hover { background: rgba(255,255,255,.06); }
+.post-acts .act svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.post-acts .act svg path { stroke-linecap: round; }
+/* vague d'encouragement (Ewen 22/12, « A. la vague ») : trait gris au repos, violet et plus épais une fois touchée */
+.post-acts .act.like.on { color: #b9a2ec; }
+.post-acts .act.like.on svg { stroke-width: 2.6; }
+.post-acts .act.on-msg { color: var(--ink); }
+/* Écran « Discussion » d'une nuit, qui arrive depuis la droite comme sur Strava (Ewen, 22/12). */
+@keyframes talk-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes talk-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.page.talk-page { position: fixed; inset: 0; z-index: 40; max-width: 390px; margin: 0 auto; padding: env(safe-area-inset-top, 0px) 0 0; gap: 0; overflow: hidden; animation: talk-in .26s cubic-bezier(.2,.8,.2,1); }
+.page.talk-page.leaving { animation: talk-out .22s ease-in forwards; }
+.talk-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--space-4); border-bottom: 1px solid var(--panel-line); }
+.talk-head .back { position: absolute; left: 16px; margin: 0; }
+.talk-head h1 { font: 700 17px/22px var(--font-ds) !important; }
+.talk-body { flex: 1; overflow-y: auto; padding: 16px var(--space-4) 24px; display: flex; flex-direction: column; gap: 10px; }
+.talk-meta { font: 400 14px/19px var(--font-ds); color: var(--ink-muted); }
+.talk-cheers { display: flex; align-items: center; gap: 8px; padding: 10px 0 14px; border-bottom: 1px solid var(--panel-line); }
+.talk-cheers svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.talk-cheers b { font: 600 17px/22px var(--font-ds); }
+.talk-cheers .av-stack { display: flex; margin-left: 6px; }
+.talk-cheers .av-stack .av { width: 28px; height: 28px; font-size: 11px; margin-left: -6px; box-shadow: 0 0 0 2px var(--bg); }
+.talk-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.talk-list li { display: flex; gap: 12px; align-items: flex-start; }
+.talk-list .av { width: 34px; height: 34px; font-size: 13px; flex: none; }
+.talk-who { font: 400 13px/18px var(--font-ds); color: var(--ink-muted); }
+.talk-txt { margin-top: 4px !important; font: 400 15px/21px var(--font-ds); overflow-wrap: anywhere; }
+.talk-write { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px var(--space-4) max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--panel-line); background: var(--bg); }
+.talk-write .err { width: 100%; }
+.talk-input { flex: 1; min-width: 0; padding: 10px 0; border: 0; background: none; color: var(--ink); font: 400 16px/22px var(--font-ds); outline: none; }
+.talk-input::placeholder { color: var(--ink-muted); }
+.talk-send { padding: 8px 4px; border: 0; background: none; color: #b9a2ec; font: 700 15px/20px var(--font-ds); cursor: pointer; }
+.talk-send:disabled { opacity: .45; cursor: default; }
 
 /* iPhone (Ewen, 22/12, captures). Depuis iOS 26, l'app installée floute le haut de l'écran (« scroll edge effect »).
    WebKit ne le fait pas s'il trouve en haut un élément opaque, fixé, sur toute la largeur et de plus de 10 px :
@@ -694,6 +758,7 @@ body * { font-stretch: 100% !important; }
   .sheet { position: fixed; z-index: 4; max-height: 92dvh; padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px)); }
   .overlay.above, .photo-ov { z-index: 6; }
   .sheet.above, .photo-sheet { z-index: 7; }
+  .tabbar, .page.talk-page { max-width: none; }
 }
 @media (max-width: 599px) and (display-mode: standalone) {
   :root { --top-band: 12px; }
@@ -702,6 +767,7 @@ body * { font-stretch: 100% !important; }
   .app { min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-band)); }
   .night-done { padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
   .recap.rc { padding-top: 14px; }
+  .page.talk-page { padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
   /* une pastille étroite en haut au centre gênerait WebKit : l'étiquette TEST passe en bas à gauche */
   .test-tag { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); left: 8px; transform: none; }
 }

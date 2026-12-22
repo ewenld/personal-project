@@ -245,6 +245,21 @@ describe('friend groups (SQL)', () => {
     expect((await db.query('select app_private.badge_of($1) as b', [dan])).rows).toEqual([{ b: 'night' }]);
   });
 
+  it('gives the minutes slept of the week, naps included, next to the pdv', async () => {
+    const [eva, tom] = [await newUser('Eva'), await newUser('Tom')];
+    const W = MON + 74;
+    await night(eva, W, '22:00', '08:00'); // 10 h
+    await night(tom, W, '23:00', '07:00'); // 8 h, fewer pdv…
+    await db.query(`insert into public.naps (user_id, day, start_min, end_min, res, pts) values ($1, $2, 780, 960, '{"dur": 180}', 0)`, [tom, W + 1]); // …but 3 h of nap
+    await as(eva);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Heures') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    await as(tom);
+    await db.query('select * from public.join_group($1)', [code]);
+    const rows = (await db.query<{ name: string; sleep_min: number }>('select name, sleep_min from public.group_ladder($1, $2, $3)', [g, W, W])).rows;
+    expect(rows).toEqual([{ name: 'Eva', sleep_min: 600 }, { name: 'Tom', sleep_min: 660 }]); // sorted by pdv, the screen sorts by hours
+  });
+
   it('replaces a ladder without the badge column when the schema runs again', async () => {
     // The version before 17/12 returned no badge: create or replace alone would fail on it.
     await db.exec(`drop function public.group_ladder(uuid, int, int);
@@ -291,6 +306,13 @@ describe('friend groups (SQL)', () => {
     const yan = await user('Yan');
     await fresh.query('select app_private.add_night($1, $2, $3, $4)', [zoe, W, '22:00', '07:50']);
     await group(zoe, [big[1], yan]);
+    // Two ladders, two winners: Max has the pdv, Nina the hours (a long nap worth nothing here).
+    const max = await user('Max');
+    const nina = await user('Nina');
+    await fresh.query('select app_private.add_night($1, $2, $3, $4)', [max, W, '22:00', '08:00']);
+    await fresh.query('select app_private.add_night($1, $2, $3, $4)', [nina, W, '23:00', '07:00']);
+    await fresh.query(`insert into public.naps (user_id, day, start_min, end_min, res, pts) values ($1, $2, 780, 960, '{"dur": 180}', 0)`, [nina, W + 1]);
+    await group(max, [nina]);
     // Alone in a group: no bonus.
     const solo = await user('Solo');
     await fresh.query('select app_private.add_night($1, $2, $3, $4)', [solo, W, '22:00', '08:00']);
@@ -299,7 +321,7 @@ describe('friend groups (SQL)', () => {
     const due = async (iso: string) => (await fresh.query<{ n: number }>('select app_private.award_due($1) as n', [iso])).rows[0].n;
     const sunday = new Date((W + 6) * 86400000).toISOString().slice(0, 10);
     expect(await due(`${sunday}T18:59:00Z`)).toBe(0); // 19:59 in Paris: not yet
-    expect(await due(`${sunday}T19:05:00Z`)).toBe(4); // 20:05 in Paris
+    expect(await due(`${sunday}T19:05:00Z`)).toBe(6); // 20:05 in Paris
     expect(await due(`${sunday}T20:05:00Z`)).toBe(0); // once only
     const monday = new Date((W + 7) * 86400000).toISOString().slice(0, 10);
     expect(await due(`${monday}T08:00:00Z`)).toBe(0); // Monday catch-up: already paid
@@ -307,7 +329,11 @@ describe('friend groups (SQL)', () => {
     const paid = await fresh.query<{ name: string; place: number; pts: number }>(
       `select p.name, b.place, b.pts from public.zone_bonuses b join public.profiles p on p.id = b.user_id where b.week = $1 order by p.name`, [W]);
     // Big group of 12: top 20 % = 3 places (P2, 3rd: 50). P1 is 2nd there (80) and 1st ex aequo with Zoé (100): the best only.
-    expect(paid.rows).toEqual([{ name: 'P0', place: 1, pts: 100 }, { name: 'P1', place: 1, pts: 100 }, { name: 'P2', place: 3, pts: 50 }, { name: 'Zoé', place: 1, pts: 100 }]);
+    // P0, P1, P2 and Zoé are in both zones (pdv and hours): one bonus each, the best (Ewen, 22/12).
+    expect(paid.rows).toEqual([
+      { name: 'Max', place: 1, pts: 100 }, { name: 'Nina', place: 1, pts: 100 },
+      { name: 'P0', place: 1, pts: 100 }, { name: 'P1', place: 1, pts: 100 }, { name: 'P2', place: 3, pts: 50 }, { name: 'Zoé', place: 1, pts: 100 },
+    ]);
 
     // The bonus counts in the next week: in the ladder, in friend_week and readable by its owner only.
     await login(big[0]);
@@ -321,6 +347,50 @@ describe('friend groups (SQL)', () => {
     await fresh.query('reset role');
     await fresh.close();
   }, 60000);
+
+  it('shows the night feed to the people of your groups: cheers and comments, this morning and yesterday', async () => {
+    const ana = await newUser('Fana');
+    const bob = await newUser('Fbob');
+    const eve = await newUser('Feve');
+    const T = MON + 706; // a Wednesday (day 0 is a Thursday), far from the other tests
+    await night(ana, T - 2, '22:00', '08:00'); // Monday: in the week chart only
+    await night(ana, T, '23:00', '07:00'); // this morning
+    await night(bob, T - 1, '22:00', '08:00'); // yesterday, perfect
+    await night(bob, T - 2, '22:00', '08:00'); // Monday: not in the feed, in the week chart
+    await night(eve, T, '22:00', '07:00'); // not in a group with Ana
+    await as(ana);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Fil') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    await as(bob);
+    await db.query('select * from public.join_group($1)', [code]);
+
+    type Post = { name: string; day: number; is_me: boolean; cheers: number; cheered: boolean; week: { day: number }[]; comments: { name: string; body: string }[] };
+    const feed = async () => (await db.query<{ f: Post[] }>('select public.night_feed($1) as f', [T])).rows[0].f;
+    await db.query('select public.cheer_night($1, $2, true)', [ana, T]);
+    await db.query('select public.cheer_night($1, $2, true)', [ana, T]); // twice is one cheer
+    await db.query('select public.comment_night($1, $2, $3)', [ana, T, '  Bien joué !  ']);
+    expect(await fails('select public.comment_night($1, $2, $3)', [ana, T, '   '])).toBe('Le commentaire doit faire de 1 à 300 caractères.');
+    expect(await fails('select public.cheer_night($1, $2, true)', [eve, T])).toBe('Tu ne fais pas partie d\'un groupe avec cette personne.');
+    expect(await fails('select public.cheer_night($1, $2, true)', [ana, T - 1])).toBe('Nuit introuvable.');
+
+    const f = await feed();
+    expect(f.map((p) => [p.name, p.day, p.is_me])).toEqual([['Fana', T, false], ['Fbob', T - 1, true]]);
+    expect(f[0]).toMatchObject({ cheers: 1, cheered: true, comments: [{ name: 'Fbob', body: 'Bien joué !' }] });
+    expect(f[0].week.map((n) => n.day)).toEqual([T - 2, T]);
+    expect(f[1].week.map((n) => n.day)).toEqual([T - 2, T - 1]);
+
+    // Ana sees the cheer, not as hers; she can take back nothing she didn't send.
+    await as(ana);
+    expect((await feed())[1]).toMatchObject({ name: 'Fbob', cheers: 0 });
+    await db.query('select public.cheer_night($1, $2, false)', [ana, T]);
+    expect((await feed()).find((p) => p.day === T)).toMatchObject({ cheers: 1, cheered: false });
+    // Eve sees only her own night; the tables stay closed.
+    await as(eve);
+    expect((await feed()).map((p) => p.name)).toEqual(['Feve']);
+    await db.query('set role authenticated');
+    expect(await fails('select * from public.feed_comments')).toMatch(/permission denied/);
+    await db.query('reset role');
+  });
 
   it('needs a signed-in user', async () => {
     await as(null);

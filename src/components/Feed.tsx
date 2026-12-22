@@ -1,0 +1,237 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import type { Day } from '../domain/types.ts';
+import { fmtDur } from '../domain/time.ts';
+import { fmtClock } from '../domain/scoring.ts';
+import { windowOf } from '../domain/nights.ts';
+import type { FeedPost, LadderRow, Social } from '../data/social.ts';
+import { Avatar } from './Avatar.tsx';
+
+/**
+ * Fil des nuits (maquette du prototype, Ewen 14/12 → 20/12), 2e onglet en bas de l'app.
+ * Ce matin puis hier : ta nuit et celles des membres de tes groupes, partagées d'office.
+ * Post façon Strava : « Horaire de sommeil » (21h40 → 7h30) puis « Durée », et le petit graphique de la semaine
+ * de l'auteur, la nuit du post en couleur pleine. Une nuit courte n'affiche ni heures ni graphique (ton bienveillant).
+ * Un cœur (« vague d'encouragement », une par personne) et une bulle pour commenter ; « N commentaires » les déplie,
+ * sans aperçu du dernier (Ewen, 20/12).
+ */
+export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
+  social: Social;
+  today: Day;
+  me: { name: string; photo: string | null };
+  onOpenProfile: () => void;
+  onOpenFriend: (r: LadderRow) => void;
+}) {
+  const [posts, setPosts] = useState<FeedPost[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => social.feed(today).then((p) => { setPosts(p); setError(null); }, (e: Error) => setError(e.message)), [social, today]);
+  useEffect(() => { load(); }, [load]);
+
+  const mine = posts?.filter((p) => p.day === today) ?? [];
+  const yest = posts?.filter((p) => p.day !== today) ?? [];
+  /** the post whose « Discussion » screen is open (slides in from the right, Ewen 22/12 with a Strava screenshot) */
+  const [talk, setTalk] = useState<{ key: string } | null>(null);
+  const keyOf = (p: FeedPost) => `${p.author.userId}|${p.day}`;
+  const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
+  const props = { social, today, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
+  return (
+    <>
+      <button className="gear me-btn" onClick={onOpenProfile} aria-label="Mon profil"><Avatar name={me.name} photo={me.photo} /></button>
+      <h1 className="feed-h1">Fil des nuits</h1>
+      {error && <p className="err">{error}</p>}
+      {posts === null && !error && <p className="note">Chargement…</p>}
+      {/* no « Ce matin » / « Hier » headings: each post already says its day (Ewen 22/12) */}
+      {[...mine, ...yest].map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}
+      {posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
+      {talk && talkPost && (
+        <Discussion key={talk.key} post={talkPost} today={today} onClose={() => setTalk(null)}
+          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(load)} />
+      )}
+    </>
+  );
+}
+
+function postText(p: FeedPost, today: Day) {
+  const r = p.night.res;
+  const kind = r.perfect ? 'perfect' : r.ratee ? 'short' : 'ok';
+  const who = p.author.isMe ? null : p.author.name;
+  const when = p.day === today ? 'ce matin' : 'hier';
+  const title = kind === 'perfect' ? 'Nuit parfaite ✨'
+    : kind === 'short' ? (who ? `Nuit courte. ${who} repart ce soir 💪` : 'Nuit courte. Ce soir, on repart 💪')
+    : `${fmtDur(r.dur)} de sommeil`;
+  return { r, kind, who, when, title };
+}
+
+function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
+  post: FeedPost; social: Social; today: Day;
+  onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost) => void;
+}) {
+  const [cheered, setCheered] = useState(p.cheered);
+  useEffect(() => setCheered(p.cheered), [p.cheered]);
+  const { r, kind, who, when, title } = postText(p, today);
+  const cheers = p.cheers - (p.cheered ? 1 : 0) + (cheered ? 1 : 0);
+
+  const toggle = () => {
+    const on = !cheered;
+    setCheered(on);
+    social.cheer(p.author.userId, p.day, on).catch((e: Error) => { setCheered(!on); setError(e.message); });
+  };
+  const head = (
+    <>
+      <Avatar name={p.author.name} photo={p.author.photo} badge={p.author.badge} />
+      <span><b>{p.author.name}</b>{p.author.isMe && <span className="note"> (toi)</span>}<br /><span className="note">{when}</span></span>
+    </>
+  );
+  return (
+    <article className={`post${kind === 'perfect' ? ' is-perfect' : ''}${kind === 'short' ? ' is-soft' : ''}`} aria-label={`Nuit de ${p.author.name}, ${when}`}>
+      {p.author.isMe ? <div className="post-who">{head}</div> : (
+        <button type="button" className="post-who" aria-label={`Voir l'accueil de ${p.author.name}`}
+          onClick={() => onOpenFriend({ ...p.author, pts: 0, sleepMin: 0, nightToday: p.day === today })}>{head}</button>
+      )}
+      <p className={`post-title${kind === 'perfect' ? ' pt-gold' : ''}`}>{title}</p>
+      {kind === 'short' ? (
+        <p className="post-meta">Seconde chance ce soir : {who ? 'ses' : 'tes'} pdv x1,25</p>
+      ) : (
+        <>
+          <div className="post-stats">
+            <div><span>Horaire de sommeil</span><b>{fmtClock(p.night.bed)} → {fmtClock(p.night.wake)}</b></div>
+            <div><span>Durée</span><b>{fmtDur(r.dur)}</b></div>
+          </div>
+          <WeekMini post={p} today={today} />
+        </>
+      )}
+      {(cheers > 0 || p.comments.length > 0) && (
+        <div className="post-sum">
+          <span>{cheers > 0 && `${cheers} vague${cheers > 1 ? 's' : ''} d'encouragement`}</span>
+          {p.comments.length > 0 && (
+            <button type="button" className="link" onClick={() => onTalk(p)}>
+              {p.comments.length} commentaire{p.comments.length > 1 ? 's' : ''}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="post-acts">
+        <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Envoyer une vague d'encouragement">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2,19C7,19,8,14,9,11C10,7,14,4,18,6C21,7,22,10,21,12C20,10,17,9,15,11C13,13,14,17,17,18C19,19,20,19,22,19" /></svg>
+        </button>
+        <button type="button" className="act" onClick={() => onTalk(p)} aria-label="Commenter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" /></svg>
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/** « il y a 19 heures », like Strava. */
+export function ago(iso: string, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (min < 1) return "à l'instant";
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `il y a ${h} heure${h > 1 ? 's' : ''}`;
+  const d = Math.floor(h / 24);
+  return `il y a ${d} jour${d > 1 ? 's' : ''}`;
+}
+
+/**
+ * « Discussion » screen of a night, as on Strava (Ewen, 22/12 with a screenshot): it slides in from the right,
+ * the back arrow sends it back to the right. Top: the week chart, the title, « name · ce matin · duration »,
+ * the encouragements with their avatars, then the comments; « Ajouter un commentaire » + « Envoyer » at the bottom.
+ */
+function Discussion({ post: p, today, onClose, onSend }: {
+  post: FeedPost; today: Day; onClose: () => void; onSend: (body: string) => Promise<void>;
+}) {
+  const [leaving, setLeaving] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const { r, kind, when, title } = postText(p, today);
+  const back = () => { setLeaving(true); setTimeout(onClose, 220); };
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    onSend(text).then(() => { setText(''); setErr(null); }, (x: Error) => setErr(x.message)).finally(() => setBusy(false));
+  };
+  return (
+    <div className={`page talk-page${leaving ? ' leaving' : ''}`} role="dialog" aria-modal="true" aria-label="Discussion">
+      <header className="talk-head">
+        <button type="button" className="back" onClick={back} aria-label="Retour">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <h1>Discussion</h1>
+      </header>
+      <div className="talk-body">
+        {kind !== 'short' && <WeekMini post={p} today={today} />}
+        <p className="post-title">{title}</p>
+        <p className="talk-meta">{p.author.name} · {when}{kind !== 'short' && ` · ${fmtDur(r.dur)}`}</p>
+        <div className="talk-cheers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2,19C7,19,8,14,9,11C10,7,14,4,18,6C21,7,22,10,21,12C20,10,17,9,15,11C13,13,14,17,17,18C19,19,20,19,22,19" /></svg>
+          <b>{p.cheers}</b>
+          <span className="av-stack">{p.cheerers.map((m) => <Avatar key={m.userId} name={m.name} photo={m.photo} />)}</span>
+        </div>
+        {p.comments.length === 0 && <p className="note">Pas encore de commentaire. Lance la discussion !</p>}
+        <ul className="talk-list">
+          {p.comments.map((c) => (
+            <li key={c.id}>
+              <Avatar name={c.name} photo={c.photo} />
+              <div><p className="talk-who">{c.name} · {ago(c.at)}</p><p className="talk-txt">{c.body}</p></div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <form className="talk-write" onSubmit={send} noValidate>
+        {err && <p className="err">{err}</p>}
+        <input className="talk-input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder="Ajouter un commentaire" aria-label="Commentaire" />
+        <button type="submit" className="talk-send" disabled={!text.trim() || busy}>Envoyer</button>
+      </form>
+    </div>
+  );
+}
+
+/** The author's week (Monday → Sunday) between their bounds; the night of the post in full colour, the others pale. */
+function WeekMini({ post: p, today }: { post: FeedPost; today: Day }) {
+  const win = windowOf(p.bounds);
+  const W = 280, top = 10, h = 124, step = W / 7, bw = 22;
+  const y = (m: number) => top + Math.max(0, Math.min(1, (m - win.ws) / win.len)) * h;
+  const monday = p.day - (((p.day + 3) % 7) + 7) % 7;
+  const byDay = new Map(p.week.map((n) => [n.day, n]));
+  return (
+    <svg className="post-chart" viewBox={`0 0 ${W} ${top + h + 28}`} role="img" aria-label={`Nuits de la semaine de ${p.author.name}`}>
+      <defs><linearGradient id="pcGold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fef0a9" /><stop offset="1" stopColor="#edad51" /></linearGradient></defs>
+      <line x1="0" x2={W} y1={top} y2={top} stroke="rgba(255,255,255,.1)" />
+      <line x1="0" x2={W} y1={top + h} y2={top + h} stroke="rgba(255,255,255,.1)" />
+      {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l, i) => {
+        const d = monday + i, n = byDay.get(d), cx = step * (i + 0.5), x = cx - bw / 2, on = d === p.day;
+        let bar;
+        if (n) {
+          const a = y(n.bed), b = Math.max(a + 3, y(n.wake));
+          bar = <rect x={x} y={a} width={bw} height={b - a} rx={bw / 2} fill={n.perfect ? 'url(#pcGold)' : '#9a78dc'} opacity={on ? 1 : 0.45} />;
+        } else if (d < today) {
+          bar = <rect x={x + 0.5} y={top + 0.5} width={bw - 1} height={h - 1} rx={bw / 2} fill="none" stroke="rgba(255,255,255,.18)" strokeDasharray="3 3" />;
+        } else {
+          bar = <rect x={x} y={top} width={bw} height={h} rx={bw / 2} fill="#9a78dc" opacity={0.08} />;
+        }
+        return (
+          <g key={i}>
+            {bar}
+            <text x={cx} y={top + h + 20} textAnchor="middle" fontSize="11" fontWeight="700" fill={on ? '#e3d8fb' : 'rgba(255,255,255,.4)'}>{l}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const ICON_HOME = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>;
+const ICON_FEED = <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="2" /><rect x="4" y="13.5" width="16" height="6.5" rx="2" /></svg>;
+
+/** Two tabs fixed at the bottom of the screen, just above the iPhone gesture bar (Ewen, 17/12 and 20/12). */
+export function TabBar({ tab, onTab }: { tab: 'home' | 'feed'; onTab: (t: 'home' | 'feed') => void }) {
+  const item = (k: 'home' | 'feed', icon: JSX.Element, label: string) => (
+    <button type="button" className={`tab${tab === k ? ' on' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => onTab(k)}>
+      {icon}<span>{label}</span>
+    </button>
+  );
+  return <nav className="tabbar" aria-label="Onglets">{item('home', ICON_HOME, 'Accueil')}{item('feed', ICON_FEED, 'Fil')}</nav>;
+}

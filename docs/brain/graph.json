@@ -2934,6 +2934,29 @@
       "citation": "Est-ce que je reçois une notif si quelqu’un commente sous ma nuit ?\n\nJuste sur les commentaires\n\nEst-ce qu'on peut la cocher par défaut pour tout le monde\n\nmet en ligne en prod sans test",
       "texte": "À la question « pour les commentaires seulement, ou aussi les vagues d'encouragement ? » :\n\n\nSur l'interrupteur « Quand quelqu'un commente ta nuit » :\n\n\nIl est donc activé d'office chez ceux qui ont déjà des notifications, et chez ceux qui en activent une plus tard (proposition de l'accueil ou n'importe quel interrupteur), sauf s'ils l'ont coupé. Le téléphone demande quand même à chacun d'autoriser les notifications une fois.\n\nD'abord sur la version de test, puis en ligne sans attendre l'essai sur téléphone :\n\n\nEn ligne par la PR 53 ; les notifications partent une fois la fonction Edge `rappel-coucher` recollée dans la vraie base.\n\nChoix de Claude (proposition) : titre « Emma a commenté ta nuit » et le commentaire en dessous ; part dans la minute, à toute heure ; jamais pour ses propres commentaires ; la toucher ouvre la discussion de la nuit ; un troisième interrupteur dans Profil › Paramètres › « Notifications » (au lieu de « Rappels ») ; les autres personnes qui ont commenté la même nuit ne sont pas prévenues.",
       "remplace_par": []
+    },
+    {
+      "id": "E-127",
+      "titre": "Le bouton du bas de l'accueil d'un ami devient « Revenir au classement »",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-23T13:41+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-accueil-ami",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJU9EtEYPnfcARMVhP2UX9kP",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJ8FodQSpQXJmmpkwb4s6SsL",
+      "remplace": [],
+      "precise": [
+        "E-113"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "plutiot que le bouton \"revenir à mon accueil\" met un bouton \"revenir au classement\"",
+      "texte": "Le bouton ramène au classement du groupe d'où l'on vient. Choix de Claude (proposition) : si l'ami a été ouvert depuis le fil des nuits, le bouton dit « Revenir au fil » et ramène au fil.",
+      "remplace_par": []
     }
   ]
 }

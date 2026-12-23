@@ -18,7 +18,7 @@ type Panel = 'none' | 'weeks' | 'detail' | 'profile';
  * their avatar on the top right opens their profile (this week against last week, perfect nights). At the bottom,
  * the same floating button as the history of your own home (« Voir la semaine en cours ») leaves this mode.
  */
-export function FriendHome({ social, friend, monday, today, weeks, onExit }: {
+export function FriendHome({ social, friend, monday, today, weeks, onExit, exitLabel = 'Revenir au classement' }: {
   social: Social;
   friend: LadderRow;
   /** your current week, the one shown first */
@@ -26,8 +26,10 @@ export function FriendHome({ social, friend, monday, today, weeks, onExit }: {
   today: Day;
   /** Mondays the history offers, current week first */
   weeks: Day[];
-  /** back to your own home */
+  /** back to where the friend was opened: the group's ladder, or the night feed */
   onExit: () => void;
+  /** text of the bottom button (Ewen 23/12: « Revenir au classement » rather than « Revenir à mon accueil ») */
+  exitLabel?: string;
 }) {
   const [shown, setShown] = useState(monday);
   const [panel, setPanel] = useState<Panel>('none');
@@ -89,7 +91,7 @@ export function FriendHome({ social, friend, monday, today, weeks, onExit }: {
 
       {panel === 'profile' && <FriendPage social={social} friend={friend} monday={monday} today={today} onBack={close} />}
       {panel !== 'weeks' && panel !== 'detail' && (
-        <button className="btn primary float-cta friend-exit" onClick={onExit}>Revenir à mon accueil</button>
+        <button className="btn primary float-cta friend-exit" onClick={onExit}>{exitLabel}</button>
       )}
       {panel === 'weeks' && (
         <WeeksSheet title={`Les semaines de ${name}`} empty="Pas encore de semaine passée. La première apparaîtra ici lundi prochain." weeks={weeks} current={monday} shown={shown} onClose={close}

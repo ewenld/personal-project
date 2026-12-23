@@ -3,6 +3,7 @@
 // Pure, no browser access. The server side is in supabase/schema.sql (« Rappel du coucher »).
 import type { Bounds } from './types.ts';
 import type { InstallPlatform } from './install.ts';
+import type { ReminderPrefs } from '../data/push.ts';
 import { fmtBorne } from './time.ts';
 
 /** Minutes before bedtime (bounds.start). Same value in supabase/schema.sql (rappels_a_envoyer). */
@@ -42,4 +43,14 @@ export function reminderStatus({ platform, pushSupported, permission, subscribed
   if (!pushSupported) return 'unsupported';
   if (permission === 'denied') return 'denied';
   return subscribed && permission === 'granted' ? 'on' : 'off';
+}
+
+/**
+ * The choices of this phone after touching one switch. When notifications were off, turning on the evening or the
+ * morning reminder leaves the other one off, but the comments come with it (on by default for everyone, Ewen 23/12),
+ * unless the person had turned them off.
+ */
+export function nextPrefs(on: boolean, prefs: ReminderPrefs, kind: keyof ReminderPrefs, value: boolean): ReminderPrefs {
+  const from = on ? prefs : { evening: false, morning: false, comments: prefs.comments };
+  return { ...from, [kind]: value };
 }

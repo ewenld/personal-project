@@ -105,6 +105,37 @@ describe('bedtime reminder (SQL)', () => {
     expect((await dueAll('2026-12-13T08:01:00Z')).filter((r) => r.endpoint.endsWith('choice')).map((r) => r.kind)).toEqual(['matin']);
   });
 
+  it('announces a comment once, to the owner of the night, on the phones that want it', async () => {
+    const owner = await newUser(22 * 60);
+    const friend = await newUser(22 * 60);
+    await db.query(`update public.profiles set name = 'Emma' where id = $1`, [friend]);
+    await subscribe(owner, 'https://push.example/owner', 'UTC');
+    await subscribe(friend, 'https://push.example/friend', 'UTC');
+    await as(owner);
+    await db.query('select public.save_push($1, $2, $3, $4, $5, $6, $7)', ['https://push.example/owner-off', 'p', 'a', 'UTC', true, true, false]);
+    await db.query('select public.save_push($1, $2, $3, $4)', ['https://push.example/owner-off', 'p', 'a', 'UTC']); // the choice stays
+    await as(null);
+    const T = dayOf('2026-12-23');
+    const comment = (by: string, body: string, at: string) =>
+      db.query('insert into public.feed_comments (owner, day, user_id, body, created_at) values ($1, $2, $3, $4, $5)', [owner, T, by, body, at]);
+    const notifs = async (now: string) => (await db.query<{ endpoint: string; title: string; body: string; path: string; tag: string }>(
+      'select endpoint, title, body, path, tag from public.notifs_a_envoyer($1::timestamptz)', [now])).rows;
+
+    await comment(friend, 'Trop vieux', '2026-12-23T08:00:00Z');
+    await comment(friend, 'Bien joué !', '2026-12-23T09:59:30Z');
+    await comment(owner, 'Merci', '2026-12-23T09:59:40Z'); // your own comment never notifies you
+    await db.query('insert into public.feed_cheers (owner, day, user_id) values ($1, $2, $3)', [owner, T, friend]); // nor a cheer
+    expect(await notifs('2026-12-23T10:00:00Z')).toEqual([
+      { endpoint: 'https://push.example/owner', title: 'Emma a commenté ta nuit', body: 'Bien joué !', path: `?fil=${T}`, tag: expect.stringMatching(/^commentaire-\d+$/) },
+    ]);
+    expect(await notifs('2026-12-23T10:01:00Z')).toEqual([]);
+
+    // only the Edge Function may read them
+    await db.query('set role authenticated');
+    await expect(db.query('select * from public.notifs_a_envoyer()')).rejects.toThrow(/permission denied/);
+    await db.query('reset role');
+  });
+
   it('keeps the first VAPID keys', async () => {
     expect((await db.query('select public.push_public_key() as k')).rows).toEqual([{ k: null }]);
     await db.query(`select * from public.push_keys('PUB1', '{"d":"1"}')`);

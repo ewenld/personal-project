@@ -14,16 +14,22 @@ import { Avatar } from './Avatar.tsx';
  * Un cœur (« vague d'encouragement », une par personne) et une bulle pour commenter ; « N commentaires » les déplie,
  * sans aperçu du dernier (Ewen, 20/12).
  */
-export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
+export function FeedTab({ social, today, openMine, onOpened, me, onOpenProfile, onOpenFriend }: {
   social: Social;
   today: Day;
+  /** from the « X a commenté ta nuit » notification: open the discussion of my night of that day */
+  openMine: { day: Day } | null;
+  onOpened: () => void;
   me: { name: string; photo: string | null };
   onOpenProfile: () => void;
   onOpenFriend: (r: LadderRow) => void;
 }) {
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => social.feed(today).then((p) => { setPosts(p); setError(null); }, (e: Error) => setError(e.message)), [social, today]);
+  const load = useCallback(() => social.feed(today).then(
+    (p) => { setPosts(p); setError(null); return p; },
+    (e: Error) => { setError(e.message); return []; },
+  ), [social, today]);
   useEffect(() => { load(); }, [load]);
 
   const mine = posts?.filter((p) => p.day === today) ?? [];
@@ -31,6 +37,18 @@ export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
   /** the post whose « Discussion » screen is open (slides in from the right, Ewen 22/12 with a Strava screenshot) */
   const [talk, setTalk] = useState<{ key: string } | null>(null);
   const keyOf = (p: FeedPost) => `${p.author.userId}|${p.day}`;
+  useEffect(() => {
+    if (!openMine) return;
+    let alive = true;
+    // the feed may already be on screen without the new comment: read it again first
+    load().then((ps) => {
+      if (!alive) return;
+      const mineOfDay = ps.find((p) => p.author.isMe && p.day === openMine.day);
+      if (mineOfDay) setTalk({ key: keyOf(mineOfDay) });
+      onOpened();
+    });
+    return () => { alive = false; };
+  }, [openMine]); // eslint-disable-line react-hooks/exhaustive-deps
   const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
   const props = { social, today, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
   return (
@@ -44,7 +62,7 @@ export function FeedTab({ social, today, me, onOpenProfile, onOpenFriend }: {
       {posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
       {talk && talkPost && (
         <Discussion key={talk.key} post={talkPost} today={today} onClose={() => setTalk(null)}
-          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(load)} />
+          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(async () => { await load(); })} />
       )}
     </>
   );

@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-22",
+  "genere": "2026-12-23",
   "sources": [
     {
       "id": "S-origine",
@@ -189,6 +189,13 @@
       "date": "2026-12-21",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJRuPkPFJjsBPTGvsj8f15vR",
       "resume": "Chaque PR publiée sur …/test/ (« Slip test »), branchée sur une 2e base Supabase."
+    },
+    {
+      "id": "S-notif-commentaire",
+      "titre": "Recevoir une notif quand on me commente",
+      "date": "2026-12-23",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEFRFyAeM67o8U63DREQk64",
+      "resume": "Notification quand quelqu'un commente ta nuit dans le fil, d'abord sur la version de test."
     }
   ],
   "entrees": [
@@ -2904,6 +2911,28 @@
       ],
       "citation": "Heure de sommeil en deuxième plutôt\nEt le bonus sur les deux\n\nSeul le meilleur des deux",
       "texte": "Sur le prototype, Ewen avait d'abord mis les heures en premier (21/12 : « utilise plutot les heures de sommeil pour le classement et met les pdv en 2 », « la zone bonus est calculé par rapport aux heures de sommeil », « siestes comptées »). Pour l'app, il change l'ordre :\n\n\nCe qui est fait (en ligne le 22/12 avec le fil, PR 50) : deux onglets sur la page d'un groupe, « Points de vie » puis « Heures de sommeil » (total de la semaine, siestes comprises). Chaque classement a sa zone bonus, avec les règles de [[E-116]] (top 20 %, 100 / 80 / 50 / 30 pdv, dimanche 20h).\n\nPuis, à la question « les deux bonus s'additionnent, ou tu préfères garder seulement le meilleur des deux ? » :\n\n\nUne personne dans les deux zones reçoit donc un seul bonus par semaine, le plus élevé (100 pdv au plus).\n\nChoix de Claude (proposition) : dans plusieurs groupes, on garde aussi le meilleur bonus, tous groupes et classements confondus ; le rang des cartes de groupe sur l'accueil et le récap du dimanche restent en pdv, le récap annonce le meilleur bonus. SQL : award_zone_bonus regarde les deux classements, week_sleep, colonne sleep_min de group_ladder.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-126",
+      "titre": "Une notification quand quelqu'un commente ta nuit, pas pour les vagues",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-23T11:49+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-notif-commentaire",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJEFRFyAeM67o8U63DREQk64",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEFRFyAeM67o8U63DREQk64",
+      "remplace": [],
+      "precise": [
+        "E-124"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "Est-ce que je reçois une notif si quelqu’un commente sous ma nuit ?\n\nJuste sur les commentaires\n\nEst-ce qu'on peut la cocher par défaut pour tout le monde\n\nmet en ligne en prod sans test",
+      "texte": "À la question « pour les commentaires seulement, ou aussi les vagues d'encouragement ? » :\n\n\nSur l'interrupteur « Quand quelqu'un commente ta nuit » :\n\n\nIl est donc activé d'office chez ceux qui ont déjà des notifications, et chez ceux qui en activent une plus tard (proposition de l'accueil ou n'importe quel interrupteur), sauf s'ils l'ont coupé. Le téléphone demande quand même à chacun d'autoriser les notifications une fois.\n\nD'abord sur la version de test, puis en ligne sans attendre l'essai sur téléphone :\n\n\nEn ligne par la PR 53 ; les notifications partent une fois la fonction Edge `rappel-coucher` recollée dans la vraie base.\n\nChoix de Claude (proposition) : titre « Emma a commenté ta nuit » et le commentaire en dessous ; part dans la minute, à toute heure ; jamais pour ses propres commentaires ; la toucher ouvre la discussion de la nuit ; un troisième interrupteur dans Profil › Paramètres › « Notifications » (au lieu de « Rappels ») ; les autres personnes qui ont commenté la même nuit ne sont pas prévenues.",
       "remplace_par": []
     }
   ]

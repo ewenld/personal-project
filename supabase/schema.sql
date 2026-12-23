@@ -777,6 +777,8 @@ create table if not exists public.push_subscriptions (
 );
 alter table public.push_subscriptions add column if not exists evening boolean not null default true;
 alter table public.push_subscriptions add column if not exists morning boolean not null default true;
+-- une notification quand quelqu'un commente ta nuit dans le fil (23/12)
+alter table public.push_subscriptions add column if not exists comments boolean not null default true;
 -- date (heure locale) du dernier « Bien dormi ? » envoyé : un seul par matin
 alter table public.push_subscriptions add column if not exists morning_on date;
 create index if not exists push_subscriptions_user on public.push_subscriptions (user_id);
@@ -803,17 +805,19 @@ $$;
 
 -- L'app enregistre (ou met à jour) l'abonnement de ce téléphone et ses choix (null = ne change pas).
 drop function if exists public.save_push(text, text, text, text);
+drop function if exists public.save_push(text, text, text, text, boolean, boolean);
 create or replace function public.save_push(p_endpoint text, p_p256dh text, p_auth text, p_tz text,
-  p_evening boolean default null, p_morning boolean default null) returns void
+  p_evening boolean default null, p_morning boolean default null, p_comments boolean default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Connecte-toi d’abord.'; end if;
   if not exists (select 1 from pg_catalog.pg_timezone_names where name = p_tz) then p_tz := 'Europe/Paris'; end if;
-  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth, tz, evening, morning)
-  values (p_endpoint, auth.uid(), p_p256dh, p_auth, p_tz, coalesce(p_evening, true), coalesce(p_morning, true))
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth, tz, evening, morning, comments)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth, p_tz, coalesce(p_evening, true), coalesce(p_morning, true), coalesce(p_comments, true))
   on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh,
     auth = excluded.auth, tz = excluded.tz,
-    evening = coalesce(p_evening, push_subscriptions.evening), morning = coalesce(p_morning, push_subscriptions.morning);
+    evening = coalesce(p_evening, push_subscriptions.evening), morning = coalesce(p_morning, push_subscriptions.morning),
+    comments = coalesce(p_comments, push_subscriptions.comments);
 end $$;
 
 -- L'app désactive les rappels sur ce téléphone.
@@ -886,9 +890,9 @@ language sql security definer set search_path = '' as $$
   delete from public.push_subscriptions where endpoint = p_endpoint
 $$;
 
-revoke all on function public.save_push(text, text, text, text, boolean, boolean), public.drop_push(text), public.push_public_key(),
+revoke all on function public.save_push(text, text, text, text, boolean, boolean, boolean), public.drop_push(text), public.push_public_key(),
   public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz), public.forget_push(text) from public, anon, authenticated;
-grant execute on function public.save_push(text, text, text, text, boolean, boolean), public.drop_push(text), public.push_public_key() to authenticated;
+grant execute on function public.save_push(text, text, text, text, boolean, boolean, boolean), public.drop_push(text), public.push_public_key() to authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     grant execute on function public.push_keys(text, jsonb), public.rappels_a_envoyer(timestamptz), public.forget_push(text) to service_role;
@@ -898,6 +902,7 @@ revoke all on function app_private.minutes_since(timestamp, int) from public, an
 
 -- Chaque minute, pg_cron appelle la fonction Edge (via pg_net). Rien ne se passe sur une base sans
 -- pg_cron (les tests). La fonction doit être déployée sous le nom « rappel-coucher ».
+-- Sur la base de test, deploy.yml remplace l'adresse et la clé ci-dessous par celles de slip-test.
 -- L'appel porte la clé publishable (publique, la même que dans src/config.ts) : Supabase refuse
 -- en 401 un appel sans clé (« Verify JWT » désactivé ou pas), et la clé anon « legacy » est refusée
 -- (INVALID_API_KEY, constaté le 06/12).
@@ -1182,6 +1187,37 @@ begin
   if not exists (select 1 from public.nights where user_id = p_owner and day = p_day) then raise exception 'Nuit introuvable.'; end if;
   if p_body is null or char_length(btrim(p_body)) not between 1 and 300 then raise exception 'Le commentaire doit faire de 1 à 300 caractères.'; end if;
   insert into public.feed_comments (owner, day, user_id, body) values (p_owner, p_day, auth.uid(), btrim(p_body));
+end $$;
+
+-- Notification « X a commenté ta nuit » (Ewen, 23/12 : « Juste sur les commentaires », pas les vagues).
+-- date d'envoi : un commentaire ne prévient qu'une fois
+alter table public.feed_comments add column if not exists notified_at timestamptz;
+
+-- Fonction Edge seulement : les commentaires reçus sous ta nuit et pas encore annoncés, un par téléphone où tu
+-- le veux. Jamais pour ses propres commentaires. Un commentaire de plus d'une heure n'est plus annoncé.
+-- Le texte est écrit ici, pas dans la fonction Edge : le changer ne demande pas de la redéployer.
+create or replace function public.notifs_a_envoyer(p_now timestamptz default now())
+returns table (endpoint text, p256dh text, auth text, title text, body text, path text, tag text)
+language plpgsql security definer set search_path = '' as $$
+begin
+  return query
+  with fresh as (
+    update public.feed_comments c set notified_at = p_now
+    where c.notified_at is null and c.user_id <> c.owner and c.created_at > p_now - interval '1 hour'
+    returning c.id, c.owner, c.day, c.user_id, c.body
+  )
+  select s.endpoint, s.p256dh, s.auth, coalesce(nullif(btrim(p.name), ''), 'Quelqu’un') || ' a commenté ta nuit',
+    f.body, '?fil=' || f.day, 'commentaire-' || f.id
+  from fresh f
+    join public.profiles p on p.id = f.user_id
+    join public.push_subscriptions s on s.user_id = f.owner and s.comments
+  order by f.id;
+end $$;
+revoke all on function public.notifs_a_envoyer(timestamptz) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.notifs_a_envoyer(timestamptz) to service_role;
+  end if;
 end $$;
 
 revoke all on function app_private.can_see(uuid) from public, anon, authenticated;

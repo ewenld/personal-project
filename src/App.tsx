@@ -43,9 +43,16 @@ export function App({ repo, account, onboarding }: Props) {
   // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
   // a message from the service worker when it was open.
   const [wantEntry, setWantEntry] = useState(takeEntryFromUrl);
+  // « X a commenté ta nuit » opens the discussion of that night, the same two ways (?fil=<day>).
+  const [wantTalk, setWantTalk] = useState(takeTalkFromUrl);
+  const openTalk = (day: Day) => { setWantTalk({ day }); setTab('feed'); setPanel('none'); setFriend(null); setViewWeek(null); };
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
-    const onMsg = (e: MessageEvent) => { if ((e.data as { slip?: string } | null)?.slip === 'saisie') setWantEntry(true); };
+    const onMsg = (e: MessageEvent) => {
+      const m = e.data as { slip?: string; day?: number } | null;
+      if (m?.slip === 'saisie') setWantEntry(true);
+      if (m?.slip === 'fil' && typeof m.day === 'number') openTalk(m.day);
+    };
     navigator.serviceWorker.addEventListener('message', onMsg);
     return () => navigator.serviceWorker.removeEventListener('message', onMsg);
   }, []);
@@ -79,7 +86,7 @@ export function App({ repo, account, onboarding }: Props) {
   /** the friend whose home is shown (Ewen, 16/12), in place of yours */
   const [friend, setFriend] = useState<LadderRow | null>(null);
   /** bottom tabs, online only: « Accueil » or « Fil » (the night feed) */
-  const [tab, setTab] = useState<'home' | 'feed'>('home');
+  const [tab, setTab] = useState<'home' | 'feed'>(wantTalk ? 'feed' : 'home');
   const onGroupPage = panel === 'group' || panel === 'newGroup' || panel === 'profile';
   useEffect(() => {
     if (!social || monday === null || onGroupPage) return;
@@ -161,7 +168,7 @@ export function App({ repo, account, onboarding }: Props) {
       <>
         {simBar}
         <main className="app with-tabs">
-          <FeedTab social={social} today={today} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }}
+          <FeedTab social={social} today={today} openMine={wantTalk} onOpened={() => setWantTalk(null)} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }}
             onOpenProfile={() => setPanel('profile')} onOpenFriend={(r) => { setFriend(r); setPanel('none'); }} />
           {profilePage}
           {tabBar}
@@ -218,12 +225,12 @@ export function App({ repo, account, onboarding }: Props) {
           </p>
         )}
         {reminder.showOffer && !past && (
-          <div className="banner offer" role="region" aria-label="Rappel du coucher">
-            <span>Active les rappels : à {reminderText(state.bounds)} pour aller au lit, et un « Bien dormi ? » à {morningText(state.bounds)}.</span>
+          <div className="banner offer" role="region" aria-label="Notifications">
+            <span>Active les notifications : à {reminderText(state.bounds)} pour aller au lit, un « Bien dormi ? » à {morningText(state.bounds)}, et quand quelqu’un commente ta nuit.</span>
             <span className="offer-btns">
               <button className="link" onClick={reminder.dismissOffer}>Plus tard</button>
               <button className="btn primary small" disabled={reminder.busy}
-                onClick={async () => setReminderMsg((await reminder.enableBoth()) ?? 'Rappels activés. Tu peux les régler dans ton profil.')}>
+                onClick={async () => setReminderMsg((await reminder.enableAll()) ?? 'Notifications activées. Tu peux les régler dans ton profil.')}>
                 Activer
               </button>
             </span>
@@ -324,6 +331,16 @@ function takeEntryFromUrl(): boolean {
   url.searchParams.delete('nuit');
   window.history.replaceState(null, '', url.toString());
   return true;
+}
+
+/** ?fil=<day> in the address (« X a commenté ta nuit » notification): read once, then removed. */
+function takeTalkFromUrl(): { day: Day } | null {
+  const url = new URL(window.location.href);
+  const v = url.searchParams.get('fil');
+  if (v === null) return null;
+  url.searchParams.delete('fil');
+  window.history.replaceState(null, '', url.toString());
+  return /^\d+$/.test(v) ? { day: Number(v) } : null;
 }
 
 /** Keeps the popover inside the screen, its arrow above today's bar. */

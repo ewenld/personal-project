@@ -188,8 +188,6 @@ button:focus-visible, input:focus-visible, .bar:focus-visible { outline: 2px sol
 .friend-week { display: flex; flex-direction: column; gap: var(--space-2); }
 .friend-week .stat { margin-top: var(--space-2); }
 .share-out { word-break: break-all; }
-.account { display: flex; flex-direction: column; gap: var(--space-2); border-top: var(--hairline) solid var(--line); padding-top: var(--space-4); }
-.account h3 { margin: 0; font-size: 16px; font-weight: 600; }
 
 /* Groupes d'amis (Figma Projet Rising, nœud 1718:2, section « Amis ») */
 .groups { display: flex; flex-direction: column; gap: 12px; }
@@ -506,11 +504,10 @@ button:focus-visible, input:focus-visible { outline-color: var(--blurple-hi); }
 .week-label.past { color: var(--ink); font-weight: 700; }
 .stat .main { font-weight: 700; }
 
-/* Rappel du coucher (06/12) : proposition sur l'accueil et interrupteur dans Paramètres */
+/* Rappel du coucher (06/12) : proposition sur l'accueil et interrupteurs dans Paramètres */
 .banner.offer { flex-wrap: wrap; }
 .offer-btns { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .btn.small { flex: none; min-height: 36px; padding: 0 16px; font-size: 14px; }
-.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 20px; }
 .switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: rgba(255,255,255,.22); cursor: pointer; transition: background .15s; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .switch:checked { background: var(--inverse); }
@@ -742,6 +739,28 @@ div.post-who { cursor: default; }
 .talk-input::placeholder { color: var(--ink-muted); }
 .talk-send { padding: 8px 4px; border: 0; background: none; color: #b9a2ec; font: 700 15px/20px var(--font-ds); cursor: pointer; }
 .talk-send:disabled { opacity: .45; cursor: default; }
+
+/* Paramètres rangés (Ewen, 23/12, façon Alan / Gallack) : une carte par sujet, une ligne par réglage, des tiroirs derrière */
+.set-group { flex: none; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.page .set-group h2 { padding-left: 4px; font: 500 14px/18px var(--font-ds); letter-spacing: normal; text-transform: none; color: var(--ink-muted); }
+.set-group .note { padding: 0 4px; }
+.set-card { border-radius: 20px; background: var(--panel); border: 1px solid var(--panel-line); overflow: hidden; }
+.set-row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 0 0 0 16px; background: none; border: 0; color: var(--ink); font: 500 16px/20px var(--font-ds); text-align: left; }
+button.set-row, label.set-row { cursor: pointer; }
+button.set-row:hover { background: rgba(255,255,255,.04); }
+button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
+.set-ic, .set-chev { flex: none; fill: none; stroke: #c7b8ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px; }
+.set-chev { width: 18px; height: 18px; stroke: var(--ink-muted); stroke-width: 2.2; }
+.set-in { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 10px 0; }
+.set-row + .set-row .set-in { border-top: 1px solid rgba(255,255,255,.1); }
+.set-tx { flex: 1 0 auto; max-width: 100%; display: flex; flex-direction: column; gap: 3px; }
+.set-tx:has(small) { flex: 1; min-width: 0; }
+.set-tx:has(small) + .set-val { flex: none; }
+.set-tx b { font-weight: 500; }
+.set-tx small { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.set-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--ink-muted); }
+.set-out { flex: none; align-self: center; min-height: 44px; padding: 0 24px; background: none; border: 0; color: var(--danger); font: 700 16px/20px var(--font-ds); cursor: pointer; }
+.set-form { display: flex; flex-direction: column; gap: var(--space-4); }
 
 /* iPhone (Ewen, 22/12, captures). Depuis iOS 26, l'app installée floute le haut de l'écran (« scroll edge effect »).
    WebKit ne le fait pas s'il trouve en haut un élément opaque, fixé, sur toute la largeur et de plus de 10 px :

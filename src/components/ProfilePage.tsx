@@ -5,11 +5,10 @@ import { compareWeeks, type Metric } from '../domain/activity.ts';
 import { fmtDur } from '../domain/time.ts';
 import { badgeLabel, badgeOf } from '../domain/badge.ts';
 import { Avatar, CameraIcon } from './Avatar.tsx';
-import { BoundsFields, useBoundsDraft } from './BoundsFields.tsx';
 import { PhotoMenu } from './PhotoMenu.tsx';
+import { NameSheet, Settings, WindowSheet } from './Settings.tsx';
 import { Page } from './Groups.tsx';
 import type { BedtimeReminder } from '../hooks/useBedtimeReminder.ts';
-import { morningText, reminderText } from '../domain/reminder.ts';
 
 export interface ProfileAccount {
   email: string;
@@ -38,20 +37,22 @@ interface Props {
 
 /**
  * Your profile (Ewen, 05/12): reached from your avatar at the top right. Banner, photo, pseudo, pdv this week,
- * then the tabs « Activité » (default) and « Paramètres » (sleep window and account, formerly the Réglages sheet).
+ * then the tabs « Activité » (default) and « Paramètres » (sleep window, reminders and account, see Settings).
  */
 export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClearDemo, onBack, account, reminder }: Props) {
   const [tab, setTab] = useState<'activity' | 'settings'>('activity');
-  const [photoMenu, setPhotoMenu] = useState(false);
+  const [sheet, setSheet] = useState<'photo' | 'window' | 'name' | null>(null);
+  const closeSheet = () => setSheet(null);
   const name = account?.name ?? '';
   const loggedToday = !!state.nights[today];
   const badge = useMemo(() => badgeOf(state.nights), [state.nights]);
   return (
-    <Page label="Mon profil" onBack={photoMenu ? () => setPhotoMenu(false) : onBack} className="profile">
+    <>
+    <Page label="Mon profil" onBack={sheet ? closeSheet : onBack} className="profile">
       <div className="prof-banner" aria-hidden="true" />
       <div className="prof-hero">
         {account ? (
-          <button type="button" className="prof-av editable" onClick={() => setPhotoMenu(true)} aria-label="Photo de profil">
+          <button type="button" className="prof-av editable" onClick={() => setSheet('photo')} aria-label="Photo de profil">
             <Avatar name={name} photo={account.photo} dot={loggedToday} badge={badge} />
             <span className="cam"><CameraIcon /></span>
           </button>
@@ -69,12 +70,17 @@ export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClea
       {tab === 'activity' ? (
         <Activity data={state} today={today} stats={stats} />
       ) : (
-        <Settings bounds={state.bounds} hasDemo={hasDemo} onSaveBounds={onSaveBounds} onClearDemo={onClearDemo} account={account} reminder={reminder} />
-      )}
-      {photoMenu && account && (
-        <PhotoMenu hasPhoto={!!account.photo} onPick={account.onPickPhoto} onRemove={account.onRemovePhoto} onClose={() => setPhotoMenu(false)} />
+        <Settings bounds={state.bounds} hasDemo={hasDemo} onClearDemo={onClearDemo} account={account} reminder={reminder}
+          onOpenWindow={() => setSheet('window')} onOpenName={() => setSheet('name')} />
       )}
     </Page>
+    {/* beside the page, not in it: the page scrolls */}
+    {sheet === 'photo' && account && (
+      <PhotoMenu hasPhoto={!!account.photo} onPick={account.onPickPhoto} onRemove={account.onRemovePhoto} onClose={closeSheet} />
+    )}
+    {sheet === 'window' && <WindowSheet bounds={state.bounds} onSave={onSaveBounds} onClose={closeSheet} />}
+    {sheet === 'name' && account && <NameSheet name={account.name} onSave={account.onRename} onClose={closeSheet} />}
+    </>
   );
 }
 
@@ -141,89 +147,5 @@ export function Activity({ data, today, stats }: { data: Pick<AppState, 'nights'
         <div className="tile"><b>{stats.avg === null ? '–' : fmtDur(stats.avg)}</b><span>en moyenne par nuit</span></div>
       </div>
     </>
-  );
-}
-
-/** « Paramètres »: the sleep window, then the account (formerly the Réglages sheet). */
-function Settings({ bounds, hasDemo, onSaveBounds, onClearDemo, account, reminder }: {
-  bounds: Bounds;
-  hasDemo: boolean;
-  onSaveBounds: (b: Bounds) => string | null;
-  onClearDemo: () => void;
-  account?: ProfileAccount;
-  reminder?: BedtimeReminder;
-}) {
-  const d = useBoundsDraft(bounds);
-  const [msg, setMsg] = useState<string | null>(null);
-  const same = !!d.draft && d.draft.start === bounds.start && d.draft.end === bounds.end;
-  return (
-    <>
-      <BoundsFields d={d} />
-      <button type="button" className="btn primary" disabled={!!d.error || same}
-        onClick={() => { if (d.draft) setMsg(onSaveBounds(d.draft) ?? 'Bornes enregistrées.'); }}>
-        Enregistrer
-      </button>
-      {msg && <p className="note" role="status">{msg}</p>}
-      {hasDemo && <button type="button" className="link left" onClick={onClearDemo}>Effacer les données d'exemple</button>}
-      {reminder && <ReminderBlock reminder={reminder} bounds={bounds} />}
-      {account && <AccountBlock {...account} />}
-    </>
-  );
-}
-
-/** « Notifications »: 20 min before the start of the window, « Bien dormi ? » at its end (Ewen, 06/12), comments on your night (Ewen, 23/12), on this phone. */
-function ReminderBlock({ reminder, bounds }: { reminder: BedtimeReminder; bounds: Bounds }) {
-  const [msg, setMsg] = useState<string | null>(null);
-  const { status, busy } = reminder;
-  const can = status === 'on' || status === 'off';
-  return (
-    <section className="account reminder">
-      <h3>Notifications</h3>
-      <label className="switch-row">
-        <span>Le soir à {reminderText(bounds)}, 20 min avant ton coucher</span>
-        <input type="checkbox" role="switch" className="switch" checked={reminder.evening} disabled={!can || busy}
-          onChange={async (e) => setMsg(await reminder.set('evening', e.target.checked))} />
-      </label>
-      <label className="switch-row">
-        <span>Le matin à {morningText(bounds)}, « Bien dormi ? » si ta nuit n’est pas encore notée</span>
-        <input type="checkbox" role="switch" className="switch" checked={reminder.morning} disabled={!can || busy}
-          onChange={async (e) => setMsg(await reminder.set('morning', e.target.checked))} />
-      </label>
-      <label className="switch-row">
-        <span>Quand quelqu’un commente ta nuit</span>
-        <input type="checkbox" role="switch" className="switch" checked={reminder.comments} disabled={!can || busy}
-          onChange={async (e) => setMsg(await reminder.set('comments', e.target.checked))} />
-      </label>
-      {status === 'install-first' && (
-        <p className="note">Sur iPhone, les notifications marchent seulement dans l’app : ouvre Slip depuis ton écran d’accueil (iOS 16.4 ou plus).</p>
-      )}
-      {status === 'denied' && (
-        <p className="note">Tu as refusé les notifications de Slip. Pour les autoriser, va dans les réglages du téléphone › Notifications › Slip.</p>
-      )}
-      {status === 'unsupported' && <p className="note">Ce navigateur ne peut pas recevoir de notifications.</p>}
-      {msg && <p className="note" role="status">{msg}</p>}
-    </section>
-  );
-}
-
-function AccountBlock({ email, name, onRename, onSignOut }: ProfileAccount) {
-  const [draft, setDraft] = useState(name);
-  const [msg, setMsg] = useState<string | null>(null);
-  const ok = draft.trim().length >= 1 && draft.trim().length <= 30 && draft.trim() !== name;
-  return (
-    <section className="account">
-      <h3>Compte</h3>
-      <p className="note">Connecté avec {email}</p>
-      <div className="field">
-        <label htmlFor="sName" className="sr-only">Pseudo</label>
-        <div className="inline">
-          <input id="sName" className="text-input" maxLength={30} value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <button type="button" className="btn secondary" disabled={!ok}
-            onClick={async () => setMsg((await onRename(draft)) ?? 'Pseudo enregistré.')}>OK</button>
-        </div>
-      </div>
-      {msg && <p className="note">{msg}</p>}
-      <button type="button" className="link left" onClick={onSignOut}>Se déconnecter</button>
-    </section>
   );
 }

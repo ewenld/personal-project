@@ -97,10 +97,10 @@ export interface FeedPost {
   night: Night;
   /** nights of the author's week up to today, for the small chart */
   week: { day: Day; bed: number; wake: number; perfect: boolean }[];
-  /** « vagues d'encouragement » (one per person) */
+  /** likes (one per person); `cheerers`: the last 3 people who liked, the latest first */
   cheers: number;
   cheered: boolean;
-  cheerers: Member[];
+  cheerers: (Member & { isMe: boolean })[];
   comments: (Member & { id: number; body: string; at: string })[];
 }
 
@@ -187,11 +187,11 @@ export function createSocial(sb: SupabaseClient, userId: string) {
         day: r.day,
         night: toNight({ day: r.day, bed: r.bed, wake: r.wake, bounds_start: r.bounds_start, bounds_end: r.bounds_end, res: r.res }),
         week: r.week, cheers: Number(r.cheers), cheered: r.cheered,
-        cheerers: r.cheerers.map(member),
+        cheerers: r.cheerers.map((c) => ({ ...member(c), isMe: c.user_id === userId })),
         comments: r.comments.map((c) => ({ ...member(c), id: c.id, body: c.body, at: c.at })),
       }));
     },
-    /** Sends (on) or takes back your « vague d'encouragement » on a night. */
+    /** Sends (on) or takes back your like on a night. */
     async cheer(owner: string, day: Day, on: boolean): Promise<void> {
       const { error } = await sb.rpc('cheer_night', { p_owner: owner, p_day: day, p_on: on });
       if (error) fail(error);

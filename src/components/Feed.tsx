@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Day } from '../domain/types.ts';
 import { fmtDur } from '../domain/time.ts';
 import { fmtClock } from '../domain/scoring.ts';
@@ -11,8 +11,8 @@ import { Avatar } from './Avatar.tsx';
  * Ce matin puis hier : ta nuit et celles des membres de tes groupes, partagées d'office.
  * Post façon Strava : « Horaire de sommeil » (21h40 → 7h30) puis « Durée », et le petit graphique de la semaine
  * de l'auteur, la nuit du post en couleur pleine. Une nuit courte n'affiche ni heures ni graphique (ton bienveillant).
- * Un cœur (« vague d'encouragement », une par personne) et une bulle pour commenter ; « N commentaires » les déplie,
- * sans aperçu du dernier (Ewen, 20/12).
+ * Un like (pouce levé, un par personne) avec les petites photos de ceux qui ont liké, comme Strava (Ewen, 23/12), et une bulle
+ * pour commenter ; « N commentaires » ouvre la discussion, sans aperçu du dernier (Ewen, 20/12).
  */
 export function FeedTab({ social, today, openMine, onOpened, me, onOpenProfile, onOpenFriend }: {
   social: Social;
@@ -50,7 +50,7 @@ export function FeedTab({ social, today, openMine, onOpened, me, onOpenProfile, 
     return () => { alive = false; };
   }, [openMine]); // eslint-disable-line react-hooks/exhaustive-deps
   const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
-  const props = { social, today, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
+  const props = { social, today, me, onLiked: load, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
   return (
     <>
       <button className="gear me-btn" onClick={onOpenProfile} aria-label="Mon profil"><Avatar name={me.name} photo={me.photo} /></button>
@@ -79,19 +79,28 @@ function postText(p: FeedPost, today: Day) {
   return { r, kind, who, when, title };
 }
 
-function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
-  post: FeedPost; social: Social; today: Day;
+function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onTalk }: {
+  post: FeedPost; social: Social; today: Day; me: { name: string; photo: string | null };
+  /** the like is saved: read the feed again, so that the discussion shows it too */
+  onLiked: () => void;
   onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost) => void;
 }) {
   const [cheered, setCheered] = useState(p.cheered);
   useEffect(() => setCheered(p.cheered), [p.cheered]);
   const { r, kind, who, when, title } = postText(p, today);
-  const cheers = p.cheers - (p.cheered ? 1 : 0) + (cheered ? 1 : 0);
+  const likes = p.cheers - (p.cheered ? 1 : 0) + (cheered ? 1 : 0);
+  // your photo comes and goes at once, without waiting for the server
+  const others = p.cheerers.filter((m) => !m.isMe);
+  const likers = (cheered ? [{ userId: 'me', ...me }, ...others] : others).slice(0, 3);
+  const lastTap = useRef(0);
 
   const toggle = () => {
-    const on = !cheered;
+    const on = !cheered, tap = ++lastTap.current;
     setCheered(on);
-    social.cheer(p.author.userId, p.day, on).catch((e: Error) => { setCheered(!on); setError(e.message); });
+    social.cheer(p.author.userId, p.day, on).then(
+      () => { if (tap === lastTap.current) onLiked(); },
+      (e: Error) => { setCheered(!on); setError(e.message); },
+    );
   };
   const head = (
     <>
@@ -117,9 +126,9 @@ function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
           <WeekMini post={p} today={today} />
         </>
       )}
-      {(cheers > 0 || p.comments.length > 0) && (
+      {(likes > 0 || p.comments.length > 0) && (
         <div className="post-sum">
-          <span>{cheers > 0 && `${cheers} vague${cheers > 1 ? 's' : ''} d'encouragement`}</span>
+          <span className="post-likes">{likes > 0 && <><Likers people={likers} />{likes} like{likes > 1 ? 's' : ''}</>}</span>
           {p.comments.length > 0 && (
             <button type="button" className="link" onClick={() => onTalk(p)}>
               {p.comments.length} commentaire{p.comments.length > 1 ? 's' : ''}
@@ -128,14 +137,31 @@ function Post({ post: p, social, today, onOpenFriend, setError, onTalk }: {
         </div>
       )}
       <div className="post-acts">
-        <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Envoyer une vague d'encouragement">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2,19C7,19,8,14,9,11C10,7,14,4,18,6C21,7,22,10,21,12C20,10,17,9,15,11C13,13,14,17,17,18C19,19,20,19,22,19" /></svg>
+        <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Liker cette nuit">
+          {ICON_LIKE}
         </button>
         <button type="button" className="act" onClick={() => onTalk(p)} aria-label="Commenter">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" /></svg>
         </button>
       </div>
     </article>
+  );
+}
+
+const ICON_LIKE = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 10.5V20H4.2A1.2 1.2 0 0 1 3 18.8v-7.1a1.2 1.2 0 0 1 1.2-1.2z" />
+    <path d="M7 10.5 10.8 3.2c1.6 0 2.7 1.1 2.7 2.7V9h5a2 2 0 0 1 2 2.3l-1.15 7A2 2 0 0 1 17.4 20H7z" />
+  </svg>
+);
+
+/** Small round photos of the last people who liked (the letter of the name without a photo). */
+function Likers({ people }: { people: { userId: string; name: string; photo: string | null }[] }) {
+  if (people.length === 0) return null;
+  return (
+    <span className="av-stack" role="img" aria-label={`Liké par ${people.map((m) => m.name).join(', ')}`}>
+      {people.map((m) => <Avatar key={m.userId} name={m.name} photo={m.photo} />)}
+    </span>
   );
 }
 
@@ -153,7 +179,7 @@ export function ago(iso: string, now = Date.now()): string {
 /**
  * « Discussion » screen of a night, as on Strava (Ewen, 22/12 with a screenshot): it slides in from the right,
  * the back arrow sends it back to the right. Top: the week chart, the title, « name · ce matin · duration »,
- * the encouragements with their avatars, then the comments; « Ajouter un commentaire » + « Envoyer » at the bottom.
+ * the likes with the photos of who liked, then the comments; « Ajouter un commentaire » + « Envoyer » at the bottom.
  */
 function Discussion({ post: p, today, onClose, onSend }: {
   post: FeedPost; today: Day; onClose: () => void; onSend: (body: string) => Promise<void>;
@@ -183,9 +209,9 @@ function Discussion({ post: p, today, onClose, onSend }: {
         <p className="post-title">{title}</p>
         <p className="talk-meta">{p.author.name} · {when}{kind !== 'short' && ` · ${fmtDur(r.dur)}`}</p>
         <div className="talk-cheers">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2,19C7,19,8,14,9,11C10,7,14,4,18,6C21,7,22,10,21,12C20,10,17,9,15,11C13,13,14,17,17,18C19,19,20,19,22,19" /></svg>
+          {ICON_LIKE}
           <b>{p.cheers}</b>
-          <span className="av-stack">{p.cheerers.map((m) => <Avatar key={m.userId} name={m.name} photo={m.photo} />)}</span>
+          <Likers people={p.cheerers} />
         </div>
         {p.comments.length === 0 && <p className="note">Pas encore de commentaire. Lance la discussion !</p>}
         <ul className="talk-list">

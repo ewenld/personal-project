@@ -544,7 +544,7 @@ body * { font-stretch: 100% !important; }
 .kick-list .who { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .kick-list .who-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Accueil d'un ami (Ewen, 16/12) : le bouton du bas « Revenir à mon accueil » reste au-dessus de son profil. */
+/* Accueil d'un ami (Ewen, 16/12) : le bouton du bas « Revenir au classement » (ou « Revenir au fil ») reste au-dessus de son profil. */
 .friend-exit { z-index: 3; }
 .page.with-cta { padding-bottom: 110px; }
 .friend-week { opacity: .7; }

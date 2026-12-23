@@ -85,6 +85,8 @@ export function App({ repo, account, onboarding }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   /** the friend whose home is shown (Ewen, 16/12), in place of yours */
   const [friend, setFriend] = useState<LadderRow | null>(null);
+  /** where the friend's home was opened from, for its bottom button (Ewen 23/12: back to the ladder) */
+  const [friendFrom, setFriendFrom] = useState<'group' | 'feed'>('group');
   /** bottom tabs, online only: « Accueil » or « Fil » (the night feed) */
   const [tab, setTab] = useState<'home' | 'feed'>(wantTalk ? 'feed' : 'home');
   const onGroupPage = panel === 'group' || panel === 'newGroup' || panel === 'profile';
@@ -147,7 +149,8 @@ export function App({ repo, account, onboarding }: Props) {
       <>
         {simBar}
         <FriendHome key={friend.userId} social={social} friend={friend} monday={derived.monday} today={today} weeks={derived.weeks}
-          onExit={() => { setFriend(null); setPanel('none'); setViewWeek(null); }} />
+          exitLabel={friendFrom === 'feed' ? 'Revenir au fil' : 'Revenir au classement'}
+          onExit={() => { setFriend(null); setViewWeek(null); setPanel(friendFrom === 'group' && groupId ? 'group' : 'none'); }} />
       </>
     );
   }
@@ -169,7 +172,7 @@ export function App({ repo, account, onboarding }: Props) {
         {simBar}
         <main className="app with-tabs">
           <FeedTab social={social} today={today} openMine={wantTalk} onOpened={() => setWantTalk(null)} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }}
-            onOpenProfile={() => setPanel('profile')} onOpenFriend={(r) => { setFriend(r); setPanel('none'); }} />
+            onOpenProfile={() => setPanel('profile')} onOpenFriend={(r) => { setFriend(r); setFriendFrom('feed'); setPanel('none'); }} />
           {profilePage}
           {tabBar}
         </main>
@@ -289,7 +292,7 @@ export function App({ repo, account, onboarding }: Props) {
         {panel === 'group' && social && group && (
           <GroupPage key={group.id} social={social} group={group} monday={derived.monday} today={today} weeks={derived.weeks} onBack={close}
             onChanged={() => setGroupsReload((n) => n + 1)}
-            onOpenFriend={(r) => { setFriend(r); setPanel('none'); }}
+            onOpenFriend={(r) => { setFriend(r); setFriendFrom('group'); setPanel('none'); }}
             onDeleted={(name) => { setGroups((gs) => gs?.filter((g) => g.id !== group.id) ?? null); setNotice(`Groupe « ${name} » supprimé.`); close(); }} />
         )}
         {panel === 'newGroup' && social && (

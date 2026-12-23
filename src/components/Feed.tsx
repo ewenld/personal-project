@@ -11,7 +11,8 @@ import { Avatar } from './Avatar.tsx';
  * Ce matin puis hier : ta nuit et celles des membres de tes groupes, partagées d'office.
  * Post façon Strava : « Horaire de sommeil » (21h40 → 7h30) puis « Durée », et le petit graphique de la semaine
  * de l'auteur, la nuit du post en couleur pleine. Une nuit courte n'affiche ni heures ni graphique (ton bienveillant).
- * Un like (pouce levé, un par personne) avec les petites photos de ceux qui ont liké, comme Strava (Ewen, 23/12), et une bulle
+ * Un like (pouce levé, un par personne) avec les petites photos de ceux qui ont liké, comme Strava ; le texte reste
+ * « N vagues d'encouragement » (Ewen, 23/12). Une bulle
  * pour commenter ; « N commentaires » ouvre la discussion, sans aperçu du dernier (Ewen, 20/12).
  */
 export function FeedTab({ social, today, openMine, onOpened, me, onOpenProfile, onOpenFriend }: {
@@ -128,7 +129,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
       )}
       {(likes > 0 || p.comments.length > 0) && (
         <div className="post-sum">
-          <span className="post-likes">{likes > 0 && <><Likers people={likers} />{likes} like{likes > 1 ? 's' : ''}</>}</span>
+          <span className="post-likes">{likes > 0 && <><Likers people={likers} />{likes} vague{likes > 1 ? 's' : ''} d'encouragement</>}</span>
           {p.comments.length > 0 && (
             <button type="button" className="link" onClick={() => onTalk(p)}>
               {p.comments.length} commentaire{p.comments.length > 1 ? 's' : ''}
@@ -137,7 +138,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
         </div>
       )}
       <div className="post-acts">
-        <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Liker cette nuit">
+        <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Envoyer une vague d'encouragement">
           {ICON_LIKE}
         </button>
         <button type="button" className="act" onClick={() => onTalk(p)} aria-label="Commenter">
@@ -159,7 +160,7 @@ const ICON_LIKE = (
 function Likers({ people }: { people: { userId: string; name: string; photo: string | null }[] }) {
   if (people.length === 0) return null;
   return (
-    <span className="av-stack" role="img" aria-label={`Liké par ${people.map((m) => m.name).join(', ')}`}>
+    <span className="av-stack" role="img" aria-label={`Encouragements de ${people.map((m) => m.name).join(', ')}`}>
       {people.map((m) => <Avatar key={m.userId} name={m.name} photo={m.photo} />)}
     </span>
   );

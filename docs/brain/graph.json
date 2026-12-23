@@ -2991,7 +2991,7 @@
     },
     {
       "id": "E-129",
-      "titre": "Un like avec les photos de ceux qui ont liké, au lieu de la vague",
+      "titre": "Un pouce levé avec les photos de ceux qui ont liké, texte « vagues d'encouragement » gardé",
       "type": "décision",
       "statut": "active",
       "date": "2026-12-23T13:59+01:00",
@@ -3007,8 +3007,8 @@
       "dans": [
         "prototype"
       ],
-      "citation": "Met un like plutot qu'une vague\nEt ajoute en petit la photo de la personen qui a liké à coté comme strava stp",
-      "texte": "Dans le fil et dans la discussion d'une nuit, le pouce levé remplace la vague, et « 3 likes » remplace « 3 vagues d'encouragement ». À gauche du nombre, les petites photos rondes de ceux qui ont liké, ou la lettre du pseudo sans photo.\n\nChoix de Claude (proposition) : le pouce devient violet et plein une fois touché ; au plus 3 photos, les derniers à avoir liké, la tienne en premier dès que tu likes. Pas de changement de SQL.",
+      "citation": "Met un like plutot qu'une vague\nEt ajoute en petit la photo de la personen qui a liké à coté comme strava stp\n\nLa phrase quand jje clique sur le like reste \"vague d'encouragements\"\n\nNon je veux que ça reste genre vague d'encouragement",
+      "texte": "Sur le texte affiché à côté des photos :\n\n\n\nDans le fil et dans la discussion d'une nuit, le pouce levé remplace l'icône de vague. Le texte reste « 3 vagues d'encouragement ». À gauche du nombre, les petites photos rondes de ceux qui ont liké, ou la lettre du pseudo sans photo.\n\nChoix de Claude (proposition) : le pouce devient violet et plein une fois touché ; au plus 3 photos, les derniers à avoir liké, la tienne en premier dès que tu likes. Pas de changement de SQL.",
       "remplace_par": []
     }
   ]

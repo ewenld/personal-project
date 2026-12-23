@@ -6,13 +6,12 @@ import {
   currentSubscription, disableReminder, enableReminder, permission, pushSupported, refreshReminder, type ReminderPrefs,
 } from '../data/push.ts';
 import { detectPlatform } from './useInstallPrompt.ts';
-import { reminderStatus, type ReminderStatus } from '../domain/reminder.ts';
+import { nextPrefs, reminderStatus, type ReminderStatus } from '../domain/reminder.ts';
 import { STORAGE_PREFIX } from '../config';
 
 const OFFER_KEY = `${STORAGE_PREFIX}/reminder-offer-seen`;
 const PREFS_KEY = `${STORAGE_PREFIX}/reminders`;
 const ALL: ReminderPrefs = { evening: true, morning: true, comments: true };
-const NONE: ReminderPrefs = { evening: false, morning: false, comments: false };
 
 function readPrefs(): ReminderPrefs {
   try {
@@ -72,9 +71,8 @@ export function useBedtimeReminder(sb: SupabaseClient | null) {
     evening: on && prefs.evening,
     morning: on && prefs.morning,
     comments: on && prefs.comments,
-    /** One switch. From « off », turning one on leaves the others off. */
     set: (kind: keyof ReminderPrefs, value: boolean) =>
-      apply(on ? { ...prefs, [kind]: value } : { ...NONE, [kind]: value }),
+      apply(nextPrefs(on, prefs, kind, value)),
     /** The offer on the home screen: all on. */
     enableAll: () => apply(ALL),
     /** the one-time offer on the home screen: online, on a phone where it can work, not on yet */

@@ -1,6 +1,14 @@
-import { reminderMinute, reminderStatus, reminderText } from './reminder.ts';
+import { nextPrefs, reminderMinute, reminderStatus, reminderText } from './reminder.ts';
 
 describe('bedtime reminder', () => {
+  it('turns the comments on with the first notification, unless they were turned off', () => {
+    const all = { evening: true, morning: true, comments: true };
+    expect(nextPrefs(false, all, 'evening', true)).toEqual({ evening: true, morning: false, comments: true });
+    expect(nextPrefs(false, { ...all, comments: false }, 'morning', true)).toEqual({ evening: false, morning: true, comments: false });
+    expect(nextPrefs(false, all, 'comments', true)).toEqual({ evening: false, morning: false, comments: true });
+    expect(nextPrefs(true, all, 'comments', false)).toEqual({ evening: true, morning: true, comments: false });
+  });
+
   it('is 20 min before bedtime, across midnight too', () => {
     expect(reminderMinute({ start: 1320, end: 480 })).toBe(1300);
     expect(reminderText({ start: 1320, end: 480 })).toBe('21h40');

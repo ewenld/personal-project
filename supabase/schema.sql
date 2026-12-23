@@ -1094,8 +1094,8 @@ grant execute on function public.admin_stats(int) to authenticated;
 
 -- ─────────────────────────── Fil des nuits (22/12, maquette du prototype) ───────────────────────────
 -- Chaque matin, les nuits de tes amis (les membres de tes groupes) et la tienne apparaissent dans le fil,
--- façon Strava : horaire de sommeil, durée et graphique de la semaine. On peut envoyer une « vague d'encouragement »
--- (un cœur, une par personne) et écrire des commentaires. Une nuit est partagée d'office dès qu'elle est saisie.
+-- façon Strava : horaire de sommeil, durée et graphique de la semaine. On peut liker une nuit
+-- (un like par personne) et écrire des commentaires. Une nuit est partagée d'office dès qu'elle est saisie.
 -- Les tables restent fermées : tout passe par night_feed, cheer_night et comment_night, qui vérifient le groupe.
 create table if not exists public.feed_cheers (
   owner uuid not null references auth.users (id) on delete cascade,
@@ -1125,7 +1125,7 @@ $$;
 
 -- Le fil : les nuits du jour p_today (ce matin) et de la veille (hier), les plus récentes d'abord.
 -- Pour chaque nuit : l'auteur, ses bornes, la nuit, les nuits de sa semaine (pour le petit graphique),
--- le nombre de vagues, si tu en as envoyé une, les 3 premiers qui en ont envoyé, et les commentaires.
+-- le nombre de likes, si tu as liké, les 3 derniers à avoir liké, et les commentaires.
 create or replace function public.night_feed(p_today int)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -1162,7 +1162,7 @@ begin
   ), '[]'::jsonb);
 end $$;
 
--- Envoie (p_on vrai) ou retire ta vague d'encouragement sur la nuit p_day de p_owner.
+-- Envoie (p_on vrai) ou retire ton like sur la nuit p_day de p_owner.
 create or replace function public.cheer_night(p_owner uuid, p_day int, p_on boolean)
 returns void
 language plpgsql security definer set search_path = '' as $$

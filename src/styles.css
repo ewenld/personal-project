@@ -702,16 +702,19 @@ div.post-who { cursor: default; }
 .post-stats b { font: 500 18px/24px var(--font-ds); color: var(--ink); }
 .post.is-perfect .post-stats b { color: #f3be4f; }
 .post-chart { display: block; width: 100%; height: auto; padding: 12px 12px 4px; box-sizing: border-box; border-radius: 14px; background: rgba(255,255,255,.04); }
-.post-sum { display: flex; justify-content: space-between; gap: 8px; font: 400 13px/18px var(--font-ds); color: var(--ink-muted); }
+.post-likes { display: inline-flex; align-items: center; gap: 8px; }
+.post-likes .av-stack .av { width: 22px; height: 22px; font-size: 10px; }
+.post-likes .av-stack .av + .av { margin-left: -4px; }
+.post-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 400 13px/18px var(--font-ds); color: var(--ink-muted); }
 .post-sum .link { font-size: 13px; color: var(--ink-muted); }
 .post-acts { display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid var(--panel-line); }
 .post-acts .act { width: 40px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-muted); cursor: pointer; }
 .post-acts .act:hover { background: rgba(255,255,255,.06); }
 .post-acts .act svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .post-acts .act svg path { stroke-linecap: round; }
-/* vague d'encouragement (Ewen 22/12, « A. la vague ») : trait gris au repos, violet et plus épais une fois touchée */
+/* like (Ewen 23/12, « Met un like plutot qu'une vague ») : pouce gris au repos, violet et plein une fois touché */
 .post-acts .act.like.on { color: #b9a2ec; }
-.post-acts .act.like.on svg { stroke-width: 2.6; }
+.post-acts .act.like.on svg { fill: rgba(161,118,235,.45); }
 .post-acts .act.on-msg { color: var(--ink); }
 /* Écran « Discussion » d'une nuit, qui arrive depuis la droite comme sur Strava (Ewen, 22/12). */
 @keyframes talk-in { from { transform: translateX(100%); } to { transform: translateX(0); } }

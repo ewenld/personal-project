@@ -2928,9 +2928,11 @@
       "precise": [
         "E-124"
       ],
-      "dans": [],
-      "citation": "Est-ce que je reçois une notif si quelqu’un commente sous ma nuit ?\n\nJuste sur les commentaires\n\nEst-ce qu'on peut la cocher par défaut pour tout le monde",
-      "texte": "À la question « pour les commentaires seulement, ou aussi les vagues d'encouragement ? » :\n\n\nSur l'interrupteur « Quand quelqu'un commente ta nuit » :\n\n\nIl est donc activé d'office chez ceux qui ont déjà des notifications, et chez ceux qui en activent une plus tard (proposition de l'accueil ou n'importe quel interrupteur), sauf s'ils l'ont coupé. Le téléphone demande quand même à chacun d'autoriser les notifications une fois.\n\nD'abord sur la version de test ; pas encore dans la vraie app.\n\nChoix de Claude (proposition) : titre « Emma a commenté ta nuit » et le commentaire en dessous ; part dans la minute, à toute heure ; jamais pour ses propres commentaires ; la toucher ouvre la discussion de la nuit ; un troisième interrupteur dans Profil › Paramètres › « Notifications » (au lieu de « Rappels ») ; les autres personnes qui ont commenté la même nuit ne sont pas prévenues.",
+      "dans": [
+        "app"
+      ],
+      "citation": "Est-ce que je reçois une notif si quelqu’un commente sous ma nuit ?\n\nJuste sur les commentaires\n\nEst-ce qu'on peut la cocher par défaut pour tout le monde\n\nmet en ligne en prod sans test",
+      "texte": "À la question « pour les commentaires seulement, ou aussi les vagues d'encouragement ? » :\n\n\nSur l'interrupteur « Quand quelqu'un commente ta nuit » :\n\n\nIl est donc activé d'office chez ceux qui ont déjà des notifications, et chez ceux qui en activent une plus tard (proposition de l'accueil ou n'importe quel interrupteur), sauf s'ils l'ont coupé. Le téléphone demande quand même à chacun d'autoriser les notifications une fois.\n\nD'abord sur la version de test, puis en ligne sans attendre l'essai sur téléphone :\n\n\nEn ligne par la PR 53 ; les notifications partent une fois la fonction Edge `rappel-coucher` recollée dans la vraie base.\n\nChoix de Claude (proposition) : titre « Emma a commenté ta nuit » et le commentaire en dessous ; part dans la minute, à toute heure ; jamais pour ses propres commentaires ; la toucher ouvre la discussion de la nuit ; un troisième interrupteur dans Profil › Paramètres › « Notifications » (au lieu de « Rappels ») ; les autres personnes qui ont commenté la même nuit ne sont pas prévenues.",
       "remplace_par": []
     }
   ]

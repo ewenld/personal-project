@@ -63,7 +63,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Classement d'un groupe : l'icône historique en haut à droite choisit la semaine, plus d'onglets ([[E-085]]). Page épurée : flèche retour, historique puis réglages du groupe (Inviter, Renommer, Supprimer) en haut à droite, seul texte « Des pdv bonus pour le top 20 % chaque dimanche à 20h ! » et le temps restant ([[E-106]], [[E-116]]). Zone bonus (top 20 %, au moins le 1er, ex aequo compris) séparée par une vaguelette violet clair, sans bandeau au-dessus ; chaque dimanche 20h, la zone gagne 100 / 80 / 50 / 30 pdv selon la place, comptés dans la semaine suivante ([[E-116]]). Depuis le 22/12, 2 onglets, « Points de vie » puis « Heures de sommeil » (siestes comprises), avec une zone bonus sur chacun, seul le meilleur des deux bonus est versé ([[E-125]]).
 - Fil des nuits, 2e onglet « Fil » à côté d'« Accueil » : ce matin et hier, ta nuit et celles des membres de tes groupes, partagées d'office. Horaire de sommeil, durée et graphique de la semaine ; vagues d'encouragement et commentaires dans un écran « Discussion ». Nuit ratée sans heures ni graphique ([[E-124]]).
 - Les tiroirs se ferment par une croix en haut à droite, sans bouton Fermer ou Annuler ([[E-109]]).
-- Rappels : une notification 20 min avant la borne du soir ([[E-093]]) et un « Bien dormi ? » le matin ([[E-098]]) à la borne du matin si la nuit n'est pas saisie, qui ouvre la saisie ; deux interrupteurs par téléphone dans Profil › Paramètres, proposition sur l'accueil ; sur iPhone, seulement depuis l'écran d'accueil (propositions [[E-094]], [[E-099]]). Le matin, les deux phrases d’Ewen avec le pseudo, à tour de rôle ([[E-104]]). Et une notification quand quelqu'un commente ta nuit, pas pour les vagues, avec son interrupteur ([[E-126]], sur la version de test seulement).
+- Rappels : une notification 20 min avant la borne du soir ([[E-093]]) et un « Bien dormi ? » le matin ([[E-098]]) à la borne du matin si la nuit n'est pas saisie, qui ouvre la saisie ; deux interrupteurs par téléphone dans Profil › Paramètres, proposition sur l'accueil ; sur iPhone, seulement depuis l'écran d'accueil (propositions [[E-094]], [[E-099]]). Le matin, les deux phrases d’Ewen avec le pseudo, à tour de rôle ([[E-104]]). Et une notification quand quelqu'un commente ta nuit, pas pour les vagues, avec son interrupteur coché par défaut ([[E-126]]).
 
 ## Design
 
@@ -100,7 +100,7 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 | Écran d'une nuit Figma 02/12 ([[E-073]] à [[E-076]]) | oui | oui (PR écran-nuit) | – | non |
 | Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |
 | Changements du 05/12 : graphique, style Discord, profil, photo, semaine du groupe ([[E-077]] à [[E-086]]) | oui | oui (PR profil-style-nuit, SQL à relancer) | – | non |
-| Notification quand on commente ta nuit ([[E-126]]) | non | non (PR notif-commentaire, version de test ; fonction Edge à recoller) | – | non |
+| Notification quand on commente ta nuit ([[E-126]]) | non | oui (PR 53, fonction Edge à recoller) | – | non |
 
 ## Questions ouvertes
 

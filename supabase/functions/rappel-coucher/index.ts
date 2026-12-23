@@ -1,5 +1,6 @@
 // Slip : fonction Edge « rappel-coucher ». pg_cron l'appelle chaque minute (voir supabase/schema.sql,
-// « Rappels »). Elle envoie les notifications du soir (coucher dans 20 min) et du matin (« Bien dormi ? »).
+// « Rappels »). Elle envoie les notifications du soir (coucher dans 20 min) et du matin (« Bien dormi ? »),
+// et celles dont la base écrit elle-même le texte (« X a commenté ta nuit », notifs_a_envoyer).
 // À coller telle quelle dans Supabase › Edge Functions › Deploy a new function › Via Editor,
 // sous le nom « rappel-coucher », avec « Verify JWT » désactivé (pg_cron n'envoie pas de connexion).
 // Un appel en trop ne fait rien de mal : chaque téléphone reçoit au plus un rappel par soir.
@@ -38,6 +39,8 @@ const MATIN = [
   (n: string) => ({ title: n ? `Holaaa ${n} 🥰🥰` : 'Holaaa 🥰🥰', body: 'Alors, t’as dormi combien de temps cette nuit ?' }),
 ];
 
+type Telephone = { endpoint: string; p256dh: string; auth: string };
+type Notif = { title: string; body: string; path: string; tag: string };
 type Rappel = { kind: 'soir' | 'matin'; bed: number; name?: string | null };
 /** Le contenu de la notification. path = ce que l'app ouvre quand on la touche. */
 function message({ kind, bed, name }: Rappel, now = new Date()) {
@@ -58,13 +61,23 @@ Deno.serve(async () => {
     });
     const { data: due, error } = await db.rpc('rappels_a_envoyer');
     if (error) throw error;
+    // Une base pas encore à jour n'a pas notifs_a_envoyer : les rappels partent quand même.
+    const notifs = await db.rpc('notifs_a_envoyer');
+    if (notifs.error) console.error('notifs_a_envoyer', notifs.error.message);
+    const urgency = webpush.Urgency.High;
+    const envois = [
+      ...(due ?? []).map((s: Rappel & Telephone) => ({
+        s, content: message(s), options: { ttl: s.kind === 'matin' ? 3 * 3600 : 20 * 60, urgency, topic: `rappel-${s.kind}` },
+      })),
+      ...(notifs.data ?? []).map((s: Notif & Telephone) => ({
+        s, content: { title: s.title, body: s.body, path: s.path, tag: s.tag }, options: { ttl: 24 * 3600, urgency },
+      })),
+    ];
     let sent = 0, gone = 0, failed = 0;
-    for (const s of due ?? []) {
+    for (const { s, content, options } of envois) {
       try {
         await server.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } })
-          .pushTextMessage(JSON.stringify(message(s)), {
-            ttl: s.kind === 'matin' ? 3 * 3600 : 20 * 60, urgency: webpush.Urgency.High, topic: `rappel-${s.kind}`,
-          });
+          .pushTextMessage(JSON.stringify(content), options);
         sent++;
       } catch (e) {
         const status = e instanceof webpush.PushMessageError ? e.response.status : 0;

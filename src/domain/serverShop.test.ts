@@ -54,7 +54,7 @@ describe('pdv shop (SQL)', () => {
     expect(await balance(u)).toBe(50);
     // The next cookie costs 10 000 pdv (Ewen, 22/12).
     expect(await fails('select public.buy_item($1, $2)', ['cookie', today])).toMatch(/Il te manque 9950 pdv/);
-    await db.query('insert into public.nights (user_id, day, bed, wake, bounds_start, bounds_end, res, pts) values ($1, $2, 1320, 1920, 1320, 480, $3, 9950)', [u, today - 29, '{}']);
+    await db.query('insert into public.nights (user_id, day, bed, wake, bounds_start, bounds_end, res, pts) values ($1, $2, 1320, 1920, 1320, 480, $3, 9950)', [u, today - 60, '{}']);
     const r2 = await db.query<{ price: number }>('select price from public.buy_item($1, $2)', ['cookie', today]);
     expect(r2.rows).toEqual([{ price: 10000 }]);
     expect(await balance(u)).toBe(0);

@@ -2,10 +2,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { messageOf } from './supabase.ts';
 
-/** Which reminders this phone wants: the evening one (20 min before bedtime), the morning one (« Bien dormi ? »). */
+/** What this phone wants: the evening reminder (20 min before bedtime), the morning one (« Bien dormi ? »), the comments on your night. */
 export interface ReminderPrefs {
   evening: boolean;
   morning: boolean;
+  comments: boolean;
 }
 
 export const pushSupported = (): boolean =>
@@ -55,7 +56,7 @@ export async function enableReminder(sb: SupabaseClient, prefs: ReminderPrefs): 
     const j = sub.toJSON();
     const { error: e2 } = await sb.rpc('save_push', {
       p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? '', p_auth: j.keys?.auth ?? '', p_tz: timeZone(),
-      p_evening: prefs.evening, p_morning: prefs.morning,
+      p_evening: prefs.evening, p_morning: prefs.morning, p_comments: prefs.comments,
     });
     return e2 ? messageOf(e2) : null;
   } catch (e) {
@@ -85,7 +86,7 @@ export async function refreshReminder(sb: SupabaseClient, prefs: ReminderPrefs):
     const j = sub.toJSON();
     await sb.rpc('save_push', {
       p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? '', p_auth: j.keys?.auth ?? '', p_tz: timeZone(),
-      p_evening: prefs.evening, p_morning: prefs.morning,
+      p_evening: prefs.evening, p_morning: prefs.morning, p_comments: prefs.comments,
     });
   } catch {
     /* next time */

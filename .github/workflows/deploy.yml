@@ -142,9 +142,13 @@ jobs:
             echo "::warning::Secret SUPABASE_TEST_DB_URL absent : schema.sql n'a pas été relancé sur la base de test."
             exit 0
           fi
+          # Les notifications de la version de test partent de la fonction Edge de la base de test, pas de la vraie.
+          sed -E "s#https://[a-z0-9]+\.supabase\.co/functions#${SUPABASE_TEST_URL}/functions#; s#sb_publishable_[A-Za-z0-9_-]+#${SUPABASE_TEST_KEY}#" \
+            supabase/schema.sql > "$RUNNER_TEMP/schema-test.sql"
+          grep -qF "${SUPABASE_TEST_URL}/functions/v1/rappel-coucher" "$RUNNER_TEMP/schema-test.sql"
           psql "$SUPABASE_TEST_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
             -c "set client_min_messages to warning;" \
-            -f supabase/schema.sql \
+            -f "$RUNNER_TEMP/schema-test.sql" \
             -c "notify pgrst, 'reload schema';"
           echo "schema.sql relancé sur la base de test."
       - name: Construire la version de test

@@ -171,14 +171,14 @@ function Settings({ bounds, hasDemo, onSaveBounds, onClearDemo, account, reminde
   );
 }
 
-/** « Rappels » (Ewen, 06/12): 20 min before the start of the window, and « Bien dormi ? » at its end, on this phone. */
+/** « Notifications »: 20 min before the start of the window, « Bien dormi ? » at its end (Ewen, 06/12), comments on your night (Ewen, 23/12), on this phone. */
 function ReminderBlock({ reminder, bounds }: { reminder: BedtimeReminder; bounds: Bounds }) {
   const [msg, setMsg] = useState<string | null>(null);
   const { status, busy } = reminder;
   const can = status === 'on' || status === 'off';
   return (
     <section className="account reminder">
-      <h3>Rappels</h3>
+      <h3>Notifications</h3>
       <label className="switch-row">
         <span>Le soir à {reminderText(bounds)}, 20 min avant ton coucher</span>
         <input type="checkbox" role="switch" className="switch" checked={reminder.evening} disabled={!can || busy}
@@ -188,6 +188,11 @@ function ReminderBlock({ reminder, bounds }: { reminder: BedtimeReminder; bounds
         <span>Le matin à {morningText(bounds)}, « Bien dormi ? » si ta nuit n’est pas encore notée</span>
         <input type="checkbox" role="switch" className="switch" checked={reminder.morning} disabled={!can || busy}
           onChange={async (e) => setMsg(await reminder.set('morning', e.target.checked))} />
+      </label>
+      <label className="switch-row">
+        <span>Quand quelqu’un commente ta nuit</span>
+        <input type="checkbox" role="switch" className="switch" checked={reminder.comments} disabled={!can || busy}
+          onChange={async (e) => setMsg(await reminder.set('comments', e.target.checked))} />
       </label>
       {status === 'install-first' && (
         <p className="note">Sur iPhone, les notifications marchent seulement dans l’app : ouvre Slip depuis ton écran d’accueil (iOS 16.4 ou plus).</p>

@@ -21,8 +21,8 @@ Une seule adresse de test : c'est la **dernière PR poussée** qui l'occupe. Pou
 ouvrir https://ewenld.github.io/personal-project/test/version.txt (numéro de PR).
 
 La version de test a son propre compte, ses propres groupes et ses propres nuits : tu t'y connectes
-avec ton e-mail comme d'habitude, la 1re fois ça crée un compte de test. Les rappels (notifications)
-n'y partent pas : les fonctions Edge ne sont que sur la vraie base.
+avec ton e-mail comme d'habitude, la 1re fois ça crée un compte de test. Les notifications n'y partent
+que si la fonction Edge est aussi déployée dans `slip-test` (étape 6).
 
 ## À faire une seule fois (10 minutes)
 
@@ -69,6 +69,13 @@ Une fois qu'une PR a été publiée (Claude te le dit) :
 - **Android** : l'ouvrir dans Chrome › **⋮** › **Ajouter à l'écran d'accueil**.
 
 Ensuite, à chaque nouvelle PR, rouvre simplement « Slip test » : elle se met à jour toute seule.
+
+### 6. Notifications dans « Slip test » (facultatif)
+
+Dans `slip-test` : **Edge Functions › Deploy a new function › Via Editor**, nom `rappel-coucher`, remplacer
+tout le code par celui de `supabase/functions/rappel-coucher/index.ts`, **Deploy**, puis désactiver
+**Verify JWT** dans les réglages de la fonction. Attendre 1 minute, puis activer les notifications dans
+« Slip test » › Profil › Paramètres.
 
 ## Si quelque chose ne marche pas
 

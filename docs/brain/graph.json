@@ -196,6 +196,13 @@
       "date": "2026-12-23",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJEFRFyAeM67o8U63DREQk64",
       "resume": "Notification quand quelqu'un commente ta nuit dans le fil, d'abord sur la version de test."
+    },
+    {
+      "id": "S-parametres",
+      "titre": "Mettre l'écran Paramètres dans Figma",
+      "date": "2026-12-23",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJFgCERYph3cRXVnPqu8J4ob",
+      "resume": "Écran Paramètres rangé en cartes (Figma Projet Rising 1794:2, prototype), tiroirs, puis mise en ligne."
     }
   ],
   "entrees": [
@@ -2933,6 +2940,30 @@
       ],
       "citation": "Est-ce que je reçois une notif si quelqu’un commente sous ma nuit ?\n\nJuste sur les commentaires\n\nEst-ce qu'on peut la cocher par défaut pour tout le monde\n\nmet en ligne en prod sans test",
       "texte": "À la question « pour les commentaires seulement, ou aussi les vagues d'encouragement ? » :\n\n\nSur l'interrupteur « Quand quelqu'un commente ta nuit » :\n\n\nIl est donc activé d'office chez ceux qui ont déjà des notifications, et chez ceux qui en activent une plus tard (proposition de l'accueil ou n'importe quel interrupteur), sauf s'ils l'ont coupé. Le téléphone demande quand même à chacun d'autoriser les notifications une fois.\n\nD'abord sur la version de test, puis en ligne sans attendre l'essai sur téléphone :\n\n\nEn ligne par la PR 53 ; les notifications partent une fois la fonction Edge `rappel-coucher` recollée dans la vraie base.\n\nChoix de Claude (proposition) : titre « Emma a commenté ta nuit » et le commentaire en dessous ; part dans la minute, à toute heure ; jamais pour ses propres commentaires ; la toucher ouvre la discussion de la nuit ; un troisième interrupteur dans Profil › Paramètres › « Notifications » (au lieu de « Rappels ») ; les autres personnes qui ont commenté la même nuit ne sont pas prévenues.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-127",
+      "titre": "Paramètres rangés en cartes, sans photo de profil dans Compte",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-23T13:42+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-parametres",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJVkpi9HKUd9LANA1Ya3UiHC",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJFgCERYph3cRXVnPqu8J4ob",
+      "remplace": [],
+      "precise": [
+        "E-081",
+        "E-126"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Dans les paramètres j'aimerai bien avoir quelque chose comme Alan ou Gallack plus rangé ->\n\nok dans compte pas besoin de photo de profil\n\nEt ok met en prod le nouveau menu",
+      "texte": "Avec deux captures d'autres apps :\n\n\nAprès la première version :\n\n\nPuis, une fois les tiroirs montrés dans Figma (Projet Rising, section 1794:2) :\n\n\nTrois cartes dans Profil › Paramètres : « Sommeil » (fenêtre de sommeil), « Rappels » (soir, matin, commentaires, un interrupteur chacun), « Compte » (pseudo, e-mail), puis « Se déconnecter » en rouge. La fenêtre et le pseudo s'ouvrent dans un tiroir. La photo se change en touchant l'avatar en haut du profil.\n\nChoix de Claude, montrés à Ewen avant son accord mais sans phrase de sa part sur chacun : une seule ligne pour les deux bornes, les textes sous les rappels, et le titre « Rappels » au lieu de « Notifications ».",
       "remplace_par": []
     }
   ]

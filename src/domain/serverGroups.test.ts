@@ -379,6 +379,19 @@ describe('friend groups (SQL)', () => {
     expect(f[0].week.map((n) => n.day)).toEqual([T - 2, T]);
     expect(f[1].week.map((n) => n.day)).toEqual([T - 2, T - 1]);
 
+    // Endless scroll: older nights by the two days that have one, empty days skipped, until there is none.
+    const older = async (before: number, from: number | null = null) =>
+      (await db.query<{ f: Post[] }>('select public.night_feed($1, $2, $3) as f', [T, before, from])).rows[0].f;
+    await night(bob, T - 9, '22:00', '08:00');
+    await night(bob, T - 12, '22:00', '08:00');
+    await night(eve, T - 5, '22:00', '08:00'); // not in a group with Bob
+    await as(bob);
+    const page = await older(T - 1);
+    expect(page.map((p) => [p.name, p.day])).toEqual([['Fana', T - 2], ['Fbob', T - 2], ['Fbob', T - 9]]);
+    expect((await older(T - 9)).map((p) => p.day)).toEqual([T - 12]);
+    // a range reads every day of it again
+    expect((await older(T + 1, T - 9)).map((p) => p.day)).toEqual([T, T - 1, T - 2, T - 2, T - 9]);
+
     // Ana sees the cheer, not as hers; she can take back nothing she didn't send.
     await as(ana);
     expect((await feed())[1]).toMatchObject({ name: 'Fbob', cheers: 0 });

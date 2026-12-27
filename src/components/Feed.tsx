@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Day } from '../domain/types.ts';
-import { fmtDur } from '../domain/time.ts';
+import { fmtDur, fmtLong } from '../domain/time.ts';
 import { fmtClock } from '../domain/scoring.ts';
 import { windowOf } from '../domain/nights.ts';
 import type { FeedPost, LadderRow, Social } from '../data/social.ts';
@@ -8,7 +8,8 @@ import { Avatar } from './Avatar.tsx';
 
 /**
  * Fil des nuits (maquette du prototype, Ewen 14/12 → 20/12), 2e onglet en bas de l'app.
- * Ce matin puis hier : ta nuit et celles des membres de tes groupes, partagées d'office.
+ * Ce matin puis hier : ta nuit et celles des membres de tes groupes, partagées d'office. Les nuits plus anciennes se
+ * chargent quand on arrive en bas (scroll infini, Ewen 27/12).
  * Post façon Strava : « Horaire de sommeil » (21h40 → 7h30) puis « Durée », et le petit graphique de la semaine
  * de l'auteur, la nuit du post en couleur pleine. Une nuit courte n'affiche ni heures ni graphique (ton bienveillant).
  * Un like (pouce levé, un par personne) avec les petites photos de ceux qui ont liké, comme Strava ; le texte reste
@@ -28,23 +29,50 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
 }) {
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => social.feed(today).then(
-    (p) => { setPosts(p); setError(null); return p; },
-    (e: Error) => { setError(e.message); return []; },
-  ), [social, today]);
-  useEffect(() => { load(); }, [load]);
+  /** the oldest day already read: the next nights to load are before it */
+  const [oldest, setOldest] = useState<Day>(today - 1);
+  const [done, setDone] = useState(false);
+  const fail = (e: Error): FeedPost[] => { setError(e.message); return []; };
+  /** Reads every day from `from` to `to` and puts them in place of what the screen has for these days. */
+  const reload = useCallback((from: Day, to: Day) => social.feed(today, to + 1, from).then((fresh) => {
+    setPosts((old) => [...(old ?? []).filter((p) => p.day < from || p.day > to), ...fresh].sort((a, b) => b.day - a.day || b.night.wake - a.night.wake));
+    setError(null);
+    return fresh;
+  }, fail), [social, today]);
+  useEffect(() => { setOldest(today - 1); setDone(false); reload(today - 1, today); }, [reload, today]);
 
-  const mine = posts?.filter((p) => p.day === today) ?? [];
-  const yest = posts?.filter((p) => p.day !== today) ?? [];
+  // endless scroll: the line at the bottom of the feed loads the two days before when it comes near the screen
+  const end = useRef<HTMLParagraphElement>(null);
+  const ready = posts !== null;
+  useEffect(() => {
+    if (!end.current || !ready || done) return;
+    let alive = true, busy = false;
+    const seen = new IntersectionObserver((es) => {
+      if (busy || !es.some((x) => x.isIntersecting)) return;
+      busy = true;
+      social.feed(today, oldest).then((older) => {
+        if (!alive) return;
+        setError(null);
+        if (older.length === 0) { setDone(true); return; }
+        setPosts((old) => [...(old ?? []).filter((p) => p.day >= oldest), ...older]);
+        setOldest(Math.min(...older.map((p) => p.day)));
+      }, (e: Error) => { if (alive) fail(e); }).finally(() => { busy = false; });
+    }, { rootMargin: '200px' });
+    seen.observe(end.current);
+    return () => { alive = false; seen.disconnect(); };
+  }, [social, today, oldest, ready, done]);
+
   /** the post whose « Discussion » screen is open (slides in from the right, Ewen 22/12 with a Strava screenshot) */
   const [talk, setTalk] = useState<{ key: string } | null>(null);
   const keyOf = (p: FeedPost) => `${p.author.userId}|${p.day}`;
   useEffect(() => {
     if (!openNight) return;
     let alive = true;
-    // the feed may already be on screen without the new comment: read it again first
-    load().then((ps) => {
+    // the feed may already be on screen without the new comment: read it again first, down to that night if it is older
+    const from = Math.min(openNight.day, oldest);
+    reload(from, today).then((ps) => {
       if (!alive) return;
+      if (ps.length > 0) setOldest(from);
       const night = ps.find((p) => (openNight.owner ? p.author.userId === openNight.owner : p.author.isMe) && p.day === openNight.day);
       if (night) setTalk({ key: keyOf(night) });
       onOpened();
@@ -52,7 +80,7 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
     return () => { alive = false; };
   }, [openNight]); // eslint-disable-line react-hooks/exhaustive-deps
   const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
-  const props = { social, today, me, onLiked: load, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
+  const props = { social, today, me, onLiked: reload, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
   return (
     <>
       <button className="gear me-btn" onClick={onOpenProfile} aria-label="Mon profil"><Avatar name={me.name} photo={me.photo} /></button>
@@ -60,11 +88,12 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
       {error && <p className="err">{error}</p>}
       {posts === null && !error && <p className="note">Chargement…</p>}
       {/* no « Ce matin » / « Hier » headings: each post already says its day (Ewen 22/12) */}
-      {[...mine, ...yest].map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}
-      {posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
+      {posts?.map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}
+      {ready && !done && <p ref={end} className="note feed-more" role="status">Chargement…</p>}
+      {done && posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
       {talk && talkPost && (
         <Discussion key={talk.key} post={talkPost} today={today} onClose={() => setTalk(null)}
-          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(async () => { await load(); })} />
+          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(async () => { await reload(talkPost.day, talkPost.day); })} />
       )}
     </>
   );
@@ -74,22 +103,25 @@ function postText(p: FeedPost, today: Day) {
   const r = p.night.res;
   const kind = r.perfect ? 'perfect' : r.ratee ? 'short' : 'ok';
   const who = p.author.isMe ? null : p.author.name;
-  const when = p.day === today ? 'ce matin' : 'hier';
+  const when = p.day === today ? 'ce matin' : p.day === today - 1 ? 'hier' : fmtLong(p.day).toLowerCase();
+  /** « ce soir » only makes sense for the last two nights */
+  const recent = p.day >= today - 1;
   const title = kind === 'perfect' ? 'Nuit parfaite ✨'
+    : kind === 'short' && !recent ? 'Nuit courte'
     : kind === 'short' ? (who ? `Nuit courte. ${who} repart ce soir 💪` : 'Nuit courte. Ce soir, on repart 💪')
     : `${fmtDur(r.dur)} de sommeil`;
-  return { r, kind, who, when, title };
+  return { r, kind, who, when, recent, title };
 }
 
 function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onTalk }: {
   post: FeedPost; social: Social; today: Day; me: { name: string; photo: string | null };
   /** the like is saved: read the feed again, so that the discussion shows it too */
-  onLiked: () => void;
+  onLiked: (from: Day, to: Day) => void;
   onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost) => void;
 }) {
   const [cheered, setCheered] = useState(p.cheered);
   useEffect(() => setCheered(p.cheered), [p.cheered]);
-  const { r, kind, who, when, title } = postText(p, today);
+  const { r, kind, who, when, recent, title } = postText(p, today);
   const likes = p.cheers - (p.cheered ? 1 : 0) + (cheered ? 1 : 0);
   // your photo comes and goes at once, without waiting for the server
   const others = p.cheerers.filter((m) => !m.isMe);
@@ -100,7 +132,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
     const on = !cheered, tap = ++lastTap.current;
     setCheered(on);
     social.cheer(p.author.userId, p.day, on).then(
-      () => { if (tap === lastTap.current) onLiked(); },
+      () => { if (tap === lastTap.current) onLiked(p.day, p.day); },
       (e: Error) => { setCheered(!on); setError(e.message); },
     );
   };
@@ -118,7 +150,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
       )}
       <p className={`post-title${kind === 'perfect' ? ' pt-gold' : ''}`}>{title}</p>
       {kind === 'short' ? (
-        <p className="post-meta">Seconde chance ce soir : {who ? 'ses' : 'tes'} pdv x1,25</p>
+        recent && <p className="post-meta">Seconde chance ce soir : {who ? 'ses' : 'tes'} pdv x1,25</p>
       ) : (
         <>
           <div className="post-stats">

@@ -593,7 +593,10 @@ body * { font-stretch: 100% !important; }
 .rc-head p { margin: 0; color: var(--ink-muted); font-size: 17px; font-weight: 600; }
 .rc-back { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--panel); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .rc-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.rc-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
+.rc-body { display: flex; flex-direction: column; gap: 14px; padding: 0 var(--space-4) 8px; margin: 0 calc(-1 * var(--space-4)); flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* Ewen, 27/12 : « Voir ma semaine » visible sans défiler. Le récap tient dans l'écran (fixe, pas la hauteur de l'accueil),
+   seul le contenu défile et le bouton reste en bas. */
+.recap.rc { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; overflow: hidden; }
 .rc-hero { text-align: center; padding: 22px 16px 20px; border-radius: 22px; background: var(--panel); border: 1px solid var(--panel-line); }
 .rc-hero p { margin: 0; }
 .rc-k { font-size: 17px; color: var(--ink); }
@@ -623,7 +626,7 @@ body * { font-stretch: 100% !important; }
 .rc-from { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2f2760; display: grid; place-items: center; }
 .rc-from .coin { width: 28px; height: 28px; }
 .recap .rc-boost { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--gold); color: #252020; font-weight: 800; font-size: 14px; }
-.rc-foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--space-4)) 0; padding: 12px var(--space-4) calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(20,11,38,0), var(--sky-deep) 40%); }
+.rc-foot { flex: none; margin: 0 calc(-1 * var(--space-4)); padding: 12px var(--space-4) calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(20,11,38,0), var(--sky-deep) 40%); }
 .rc-foot .btn { width: 100%; margin: 0; min-height: 56px; }
 
 /* Back office (Ewen, 20/12) : page large pour l'ordinateur, sur fond blanc, à l'adresse ?admin. */
@@ -788,7 +791,7 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
   body { padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
   .app { min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-band)); }
   .night-done { padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
-  .recap.rc { padding-top: 14px; }
+  .recap.rc { padding-top: 14px; top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
   .page.talk-page { padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-band)); }
   /* une pastille étroite en haut au centre gênerait WebKit : l'étiquette TEST passe en bas à gauche */
   .test-tag { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); left: 8px; transform: none; }

@@ -82,7 +82,8 @@ override with `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`, or set `VIT
   `supabase/functions/rappel-coucher` (deployed with JWT verification off), which asks `rappels_a_envoyer()` who is due (at most once an evening or a morning,
   up to 15 min late) and sends the pushes. The VAPID keys are created by the function on its first run and kept in `app_private.push_keys`.
   « X a commenté ta nuit » (23/12): `comment_night` only saves the comment; within a minute the same function calls `notifs_a_envoyer()`, which returns the
-  comments not announced yet, text included (so new texts need no redeploy), for the phones that want them. It opens the discussion (`?fil=<day>`).
+  comments not announced yet, text included (so new texts need no redeploy), for the phones that want them. It tells the owner of the night and
+  everyone who already commented it (27/12), never the author. It opens the discussion (`?fil=<day>`, plus `&de=<owner>` for a friend's night).
   `public/push-sw.js` (imported by the service worker) shows the notification. `src/domain/serverReminder.test.ts` checks the SQL in PGlite.
 
 Code: `src/data/supabaseRepository.ts` (implements `Repository`, sends only what changed),

@@ -20,7 +20,8 @@ self.addEventListener('push', (event) => {
 });
 
 // Toucher la notification ouvre Slip (ou revient dessus s'il est déjà ouvert). Celle du matin
-// (path « ?nuit=1 ») ouvre directement la saisie de la nuit, celle d'un commentaire (path « ?fil=<jour> ») la discussion.
+// (path « ?nuit=1 ») ouvre directement la saisie de la nuit, celle d'un commentaire (path « ?fil=<jour> », et
+// « &de=<id> » pour la nuit d'un ami) la discussion.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const path = (event.notification.data && event.notification.data.path) || '';
@@ -29,8 +30,8 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
         if ('focus' in c) {
-          const fil = /^\?fil=(\d+)$/.exec(path);
-          if (fil) c.postMessage({ slip: 'fil', day: Number(fil[1]) });
+          const fil = /^\?fil=(\d+)(?:&de=([\w-]+))?$/.exec(path);
+          if (fil) c.postMessage({ slip: 'fil', day: Number(fil[1]), owner: fil[2] || null });
           else if (path) c.postMessage({ slip: 'saisie' });
           return c.focus();
         }

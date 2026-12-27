@@ -73,7 +73,7 @@ function Row({ icon, label, detail, value, onOpen }: { icon: ReactNode; label: s
     : <div className="set-row">{inner}</div>;
 }
 
-/** The notifications of this phone: 20 min before the window, at its end (Ewen, 06/12), comments on your night (Ewen, 23/12). */
+/** The notifications of this phone: 20 min before the window, at its end (Ewen, 06/12), comments on your night (Ewen, 23/12) or on one you commented (Ewen, 27/12). */
 function Reminders({ reminder }: { reminder: BedtimeReminder }) {
   const [msg, setMsg] = useState<string | null>(null);
   const { status, busy } = reminder;
@@ -103,7 +103,7 @@ function Reminders({ reminder }: { reminder: BedtimeReminder }) {
     }>
       {row('evening', <BellIcon />, 'Rappel du soir', '20 min avant ton coucher')}
       {row('morning', <SunIcon />, 'Rappel du matin', 'Pour te souhaiter une bonne journée')}
-      {row('comments', <MessageIcon />, 'Commentaires', 'Quand quelqu’un commente ta nuit')}
+      {row('comments', <MessageIcon />, 'Commentaires', 'Sous ta nuit, ou une nuit que tu as commentée')}
     </Group>
   );
 }

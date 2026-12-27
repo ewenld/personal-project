@@ -15,11 +15,12 @@ import { Avatar } from './Avatar.tsx';
  * « N vagues d'encouragement » (Ewen, 23/12). Une bulle
  * pour commenter ; « N commentaires » ouvre la discussion, sans aperçu du dernier (Ewen, 20/12).
  */
-export function FeedTab({ social, today, openMine, onOpened, me, onOpenProfile, onOpenFriend }: {
+export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile, onOpenFriend }: {
   social: Social;
   today: Day;
-  /** from the « X a commenté ta nuit » notification: open the discussion of my night of that day */
-  openMine: { day: Day } | null;
+  /** from the « X a commenté ta nuit » notification: open the discussion of my night of that day,
+   * or of the night of `owner` (someone answered under a night I commented, Ewen 27/12) */
+  openNight: { day: Day; owner: string | null } | null;
   onOpened: () => void;
   me: { name: string; photo: string | null };
   onOpenProfile: () => void;
@@ -39,17 +40,17 @@ export function FeedTab({ social, today, openMine, onOpened, me, onOpenProfile, 
   const [talk, setTalk] = useState<{ key: string } | null>(null);
   const keyOf = (p: FeedPost) => `${p.author.userId}|${p.day}`;
   useEffect(() => {
-    if (!openMine) return;
+    if (!openNight) return;
     let alive = true;
     // the feed may already be on screen without the new comment: read it again first
     load().then((ps) => {
       if (!alive) return;
-      const mineOfDay = ps.find((p) => p.author.isMe && p.day === openMine.day);
-      if (mineOfDay) setTalk({ key: keyOf(mineOfDay) });
+      const night = ps.find((p) => (openNight.owner ? p.author.userId === openNight.owner : p.author.isMe) && p.day === openNight.day);
+      if (night) setTalk({ key: keyOf(night) });
       onOpened();
     });
     return () => { alive = false; };
-  }, [openMine]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [openNight]); // eslint-disable-line react-hooks/exhaustive-deps
   const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
   const props = { social, today, me, onLiked: load, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
   return (

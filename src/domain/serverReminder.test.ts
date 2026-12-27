@@ -136,6 +136,40 @@ describe('bedtime reminder (SQL)', () => {
     await db.query('reset role');
   });
 
+  it('also tells those who already commented the night, never the author', async () => {
+    const [owner, ana, bob, gone] = [await newUser(1320), await newUser(1320), await newUser(1320), await newUser(1320)];
+    const names = new Map([[owner, 'Hugo'], [ana, 'Emma'], [bob, 'Tom'], [gone, 'Zoé']]);
+    for (const [id, name] of names) {
+      await db.query('update public.profiles set name = $1 where id = $2', [name, id]);
+      await subscribe(id, `https://push.example/r-${name}`, 'UTC');
+    }
+    await as(owner);
+    const g = (await db.query<{ id: string }>(`select public.create_group('Potes') as id`)).rows[0].id;
+    const code = (await db.query<{ code: string }>('select code from public.groups where id = $1', [g])).rows[0].code;
+    for (const id of [ana, bob, gone]) { await as(id); await db.query('select * from public.join_group($1)', [code]); }
+    await as(null);
+    const T = dayOf('2026-12-27');
+    const comment = (by: string, body: string, at: string) =>
+      db.query('insert into public.feed_comments (owner, day, user_id, body, created_at) values ($1, $2, $3, $4, $5)', [owner, T, by, body, at]);
+    const notifs = async (now: string) => (await db.query<{ endpoint: string; title: string; path: string }>(
+      'select endpoint, title, path from public.notifs_a_envoyer($1::timestamptz)', [now])).rows
+      .map((r) => [r.endpoint.split('r-')[1], r.title, r.path]);
+    const mine = `?fil=${T}`, his = `?fil=${T}&de=${owner}`;
+
+    await comment(gone, 'Salut', '2026-12-27T10:00:10Z');
+    await comment(ana, 'Bravo', '2026-12-27T10:00:20Z');
+    await comment(ana, 'Vraiment', '2026-12-27T10:00:30Z');
+    await db.query('update public.feed_comments set notified_at = now() where owner = $1', [owner]);
+    await db.query('delete from public.group_members where group_id = $1 and user_id = $2', [g, gone]); // no longer in the group
+
+    await comment(owner, 'Merci', '2026-12-27T10:01:00Z'); // the owner answers: Ana, once
+    expect(await notifs('2026-12-27T10:02:00Z')).toEqual([['Emma', 'Hugo a répondu sous sa nuit', his]]);
+    await comment(bob, 'Pareil', '2026-12-27T10:03:00Z');
+    expect(await notifs('2026-12-27T10:04:00Z')).toEqual([
+      ['Emma', 'Tom a aussi commenté la nuit de Hugo', his], ['Hugo', 'Tom a commenté ta nuit', mine]]);
+    expect(await notifs('2026-12-27T10:05:00Z')).toEqual([]);
+  });
+
   it('keeps the first VAPID keys', async () => {
     expect((await db.query('select public.push_public_key() as k')).rows).toEqual([{ k: null }]);
     await db.query(`select * from public.push_keys('PUB1', '{"d":"1"}')`);

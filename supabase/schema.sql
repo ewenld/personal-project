@@ -777,7 +777,7 @@ create table if not exists public.push_subscriptions (
 );
 alter table public.push_subscriptions add column if not exists evening boolean not null default true;
 alter table public.push_subscriptions add column if not exists morning boolean not null default true;
--- une notification quand quelqu'un commente ta nuit dans le fil (23/12)
+-- une notification quand quelqu'un commente ta nuit, ou une nuit que tu as commentée (23/12, 27/12)
 alter table public.push_subscriptions add column if not exists comments boolean not null default true;
 -- date (heure locale) du dernier « Bien dormi ? » envoyé : un seul par matin
 alter table public.push_subscriptions add column if not exists morning_on date;
@@ -1189,12 +1189,13 @@ begin
   insert into public.feed_comments (owner, day, user_id, body) values (p_owner, p_day, auth.uid(), btrim(p_body));
 end $$;
 
--- Notification « X a commenté ta nuit » (Ewen, 23/12 : « Juste sur les commentaires », pas les vagues).
+-- Notifications des commentaires (Ewen, 23/12 : « Juste sur les commentaires », pas les vagues).
 -- date d'envoi : un commentaire ne prévient qu'une fois
 alter table public.feed_comments add column if not exists notified_at timestamptz;
 
--- Fonction Edge seulement : les commentaires reçus sous ta nuit et pas encore annoncés, un par téléphone où tu
--- le veux. Jamais pour ses propres commentaires. Un commentaire de plus d'une heure n'est plus annoncé.
+-- Fonction Edge seulement : les commentaires pas encore annoncés, un par téléphone qui le veut. Sont prévenus :
+-- la personne à qui est la nuit, et ceux qui l'ont déjà commentée (Ewen, 27/12), s'ils partagent toujours un groupe
+-- avec elle. Jamais l'auteur du commentaire. Un commentaire de plus d'une heure n'est plus annoncé.
 -- Le texte est écrit ici, pas dans la fonction Edge : le changer ne demande pas de la redéployer.
 create or replace function public.notifs_a_envoyer(p_now timestamptz default now())
 returns table (endpoint text, p256dh text, auth text, title text, body text, path text, tag text)
@@ -1203,15 +1204,27 @@ begin
   return query
   with fresh as (
     update public.feed_comments c set notified_at = p_now
-    where c.notified_at is null and c.user_id <> c.owner and c.created_at > p_now - interval '1 hour'
+    where c.notified_at is null and c.created_at > p_now - interval '1 hour'
     returning c.id, c.owner, c.day, c.user_id, c.body
+  ), dest as (
+    select f.id, f.owner as u from fresh f
+    union -- sans doublon : une seule notification par personne et par commentaire
+    select f.id, c.user_id from fresh f
+      join public.feed_comments c on c.owner = f.owner and c.day = f.day and c.id < f.id
+    where c.user_id <> f.owner and app_private.share_group(c.user_id, f.owner)
   )
-  select s.endpoint, s.p256dh, s.auth, coalesce(nullif(btrim(p.name), ''), 'Quelqu’un') || ' a commenté ta nuit',
-    f.body, '?fil=' || f.day, 'commentaire-' || f.id
+  select s.endpoint, s.p256dh, s.auth,
+    coalesce(nullif(btrim(p.name), ''), 'Quelqu’un') || case
+      when d.u = f.owner then ' a commenté ta nuit'
+      when f.user_id = f.owner then ' a répondu sous sa nuit'
+      else ' a aussi commenté la nuit de ' || coalesce(nullif(btrim(o.name), ''), 'ton ami') end,
+    f.body, '?fil=' || f.day || case when d.u = f.owner then '' else '&de=' || f.owner end, 'commentaire-' || f.id
   from fresh f
+    join dest d on d.id = f.id and d.u <> f.user_id
     join public.profiles p on p.id = f.user_id
-    join public.push_subscriptions s on s.user_id = f.owner and s.comments
-  order by f.id;
+    join public.profiles o on o.id = f.owner
+    join public.push_subscriptions s on s.user_id = d.u and s.comments
+  order by f.id, s.endpoint;
 end $$;
 revoke all on function public.notifs_a_envoyer(timestamptz) from public, anon, authenticated;
 do $$ begin

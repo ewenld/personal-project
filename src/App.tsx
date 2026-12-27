@@ -43,15 +43,15 @@ export function App({ repo, account, onboarding }: Props) {
   // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
   // a message from the service worker when it was open.
   const [wantEntry, setWantEntry] = useState(takeEntryFromUrl);
-  // « X a commenté ta nuit » opens the discussion of that night, the same two ways (?fil=<day>).
+  // « X a commenté ta nuit » opens the discussion of that night, the same two ways (?fil=<day>, and &de=<id> for a friend's night).
   const [wantTalk, setWantTalk] = useState(takeTalkFromUrl);
-  const openTalk = (day: Day) => { setWantTalk({ day }); setTab('feed'); setPanel('none'); setFriend(null); setViewWeek(null); };
+  const openTalk = (day: Day, owner: string | null) => { setWantTalk({ day, owner }); setTab('feed'); setPanel('none'); setFriend(null); setViewWeek(null); };
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
     const onMsg = (e: MessageEvent) => {
-      const m = e.data as { slip?: string; day?: number } | null;
+      const m = e.data as { slip?: string; day?: number; owner?: string | null } | null;
       if (m?.slip === 'saisie') setWantEntry(true);
-      if (m?.slip === 'fil' && typeof m.day === 'number') openTalk(m.day);
+      if (m?.slip === 'fil' && typeof m.day === 'number') openTalk(m.day, m.owner ?? null);
     };
     navigator.serviceWorker.addEventListener('message', onMsg);
     return () => navigator.serviceWorker.removeEventListener('message', onMsg);
@@ -171,7 +171,7 @@ export function App({ repo, account, onboarding }: Props) {
       <>
         {simBar}
         <main className="app with-tabs">
-          <FeedTab social={social} today={today} openMine={wantTalk} onOpened={() => setWantTalk(null)} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }}
+          <FeedTab social={social} today={today} openNight={wantTalk} onOpened={() => setWantTalk(null)} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }}
             onOpenProfile={() => setPanel('profile')} onOpenFriend={(r) => { setFriend(r); setFriendFrom('feed'); setPanel('none'); }} />
           {profilePage}
           {tabBar}
@@ -229,7 +229,7 @@ export function App({ repo, account, onboarding }: Props) {
         )}
         {reminder.showOffer && !past && (
           <div className="banner offer" role="region" aria-label="Notifications">
-            <span>Active les notifications : à {reminderText(state.bounds)} pour aller au lit, un « Bien dormi ? » à {morningText(state.bounds)}, et quand quelqu’un commente ta nuit.</span>
+            <span>Active les notifications : à {reminderText(state.bounds)} pour aller au lit, un « Bien dormi ? » à {morningText(state.bounds)}, et quand quelqu’un commente ta nuit ou te répond.</span>
             <span className="offer-btns">
               <button className="link" onClick={reminder.dismissOffer}>Plus tard</button>
               <button className="btn primary small" disabled={reminder.busy}
@@ -336,14 +336,16 @@ function takeEntryFromUrl(): boolean {
   return true;
 }
 
-/** ?fil=<day> in the address (« X a commenté ta nuit » notification): read once, then removed. */
-function takeTalkFromUrl(): { day: Day } | null {
+/** ?fil=<day>[&de=<id>] in the address (« X a commenté ta nuit » notification): read once, then removed. */
+function takeTalkFromUrl(): { day: Day; owner: string | null } | null {
   const url = new URL(window.location.href);
   const v = url.searchParams.get('fil');
   if (v === null) return null;
+  const owner = url.searchParams.get('de');
   url.searchParams.delete('fil');
+  url.searchParams.delete('de');
   window.history.replaceState(null, '', url.toString());
-  return /^\d+$/.test(v) ? { day: Number(v) } : null;
+  return /^\d+$/.test(v) ? { day: Number(v), owner } : null;
 }
 
 /** Keeps the popover inside the screen, its arrow above today's bar. */

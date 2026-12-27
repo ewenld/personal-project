@@ -77,6 +77,19 @@ export function recapDue(s: AppState, today: Day, evening: boolean): Day | null 
 
 export const weekHasData = hasData;
 
+/**
+ * The week of the « Tes résultats de la semaine sont là ! » card of the home screen, or null (Ewen, 27/12: « tant que la
+ * semaine prochaine n'a pas commencé … jusqu'à 1h avant le Lundi matin à la borne du réveil »): from Sunday 20:00 until
+ * Monday, 1 h before the wake-up bound (`nowMin` = minutes since midnight); only if that week has data.
+ */
+export function recapCardWeek(s: AppState, today: Day, evening: boolean, nowMin: number): Day | null {
+  const wd = weekdayIdx(today);
+  const on = (wd === 6 && evening) || (wd === 0 && nowMin < s.bounds.end - 60);
+  if (!on) return null;
+  const target = recapTarget(today, evening);
+  return hasData(s, target) ? target : null;
+}
+
 /** Mondays from the current week back to the first week with data. */
 export function historyWeeks(s: AppState, today: Day): Day[] {
   const days = [...Object.keys(s.nights), ...Object.keys(s.naps)].map(Number);

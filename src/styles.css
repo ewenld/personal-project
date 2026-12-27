@@ -796,3 +796,8 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
   /* une pastille étroite en haut au centre gênerait WebKit : l'étiquette TEST passe en bas à gauche */
   .test-tag { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); left: 8px; transform: none; }
 }
+
+/* Encart « Tes résultats de la semaine sont là ! » sur l'accueil (Ewen, 27/12), textes à la taille d'« Ajouter une sieste ». */
+.recap-card { border-radius: 22px; background: linear-gradient(135deg, #2f2760, var(--panel)); border: 1px solid var(--panel-line); padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.recap-card p { margin: 0; font: 600 16px/22px var(--font-sans); }
+.recap-card .btn { width: auto; margin: 0; padding: 0 20px; min-height: 44px; font: 600 16px/22px var(--font-sans); }

@@ -2,7 +2,7 @@
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
 import { boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, nightTip, sleepPts, windowSpan, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
-import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapDue, setBounds } from './state.ts';
+import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapCardWeek, recapDue, setBounds } from './state.ts';
 import { avgText, dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
 const bounds = { start: 22 * 60, end: 8 * 60 };
@@ -258,6 +258,15 @@ describe('recap and history', () => {
     // the week after has no data
     expect(recapDue({ ...s, recapSeen: MON + 7 }, MON + 13, true)).toBe(null);
     expect(recapDue(s, MON + 15, false)).toBe(null);
+  });
+
+  it('shows the « résultats de la semaine » card from Sunday 20:00 to Monday 1 h before the wake-up bound', () => {
+    const s = withNights([['22:00', '08:00']]); // wake-up bound 08:00
+    expect(recapCardWeek(s, MON + 6, false, 19 * 60)).toBe(null);
+    expect(recapCardWeek(s, MON + 6, true, 20 * 60)).toBe(MON);
+    expect(recapCardWeek(s, MON + 7, false, 6 * 60 + 59)).toBe(MON);
+    expect(recapCardWeek(s, MON + 7, false, 7 * 60)).toBe(null);
+    expect(recapCardWeek(s, MON + 13, true, 20 * 60)).toBe(null); // next week has no data
   });
 
   it('lists weeks back to the first one with data', () => {

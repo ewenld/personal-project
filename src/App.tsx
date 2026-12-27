@@ -6,7 +6,7 @@ import { useSleepApp } from './hooks/useSleepApp.ts';
 import { useBedtimeReminder } from './hooks/useBedtimeReminder.ts';
 import { morningText, reminderText } from './domain/reminder.ts';
 import { RULES } from './domain/scoring.ts';
-import { recapTarget, weekHasData } from './domain/state.ts';
+import { recapCardWeek, recapTarget, weekHasData } from './domain/state.ts';
 import { badgeOf } from './domain/badge.ts';
 import type { Day } from './domain/types.ts';
 import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
@@ -126,6 +126,9 @@ export function App({ repo, account, onboarding }: Props) {
 
   const recapWeek = forceRecap ? recapTarget(today, app.evening) : derived.recapWeek;
   const showRecap = recapWeek !== null && panel === 'none' && weekHasData(state, recapWeek);
+  // Card that reopens the recap, Sunday 20:00 → Monday 1 h before the wake-up bound (Ewen, 27/12).
+  const now = new Date();
+  const cardWeek = recapCardWeek(state, today, app.evening, app.simulate ? 0 : now.getHours() * 60 + now.getMinutes());
 
   const avgTxt = avgText(st);
   const showBoost = !past && derived.boost;
@@ -250,6 +253,13 @@ export function App({ repo, account, onboarding }: Props) {
             <span>{notice}</span>
             <button className="link" onClick={() => setNotice(null)}>OK</button>
           </p>
+        )}
+
+        {!past && cardWeek !== null && (
+          <section className="recap-card" aria-label="Récap de la semaine">
+            <p>Tes résultats de la semaine sont là !</p>
+            <button type="button" className="btn primary" onClick={() => setForceRecap(true)}>Voir mon récap</button>
+          </section>
         )}
 
         {!past && (

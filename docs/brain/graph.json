@@ -3057,6 +3057,29 @@
       "citation": "je ne peux plus voir les anciens post du fil\n\nOk met juste un scroll infini genre charge que les nuit d'aujourd'hui et d'hiet et si la personne veut scroller plus alors on charge les trucs du dessous\n\nok met en prod",
       "texte": "Puis, le prototype essayé :\n\n\nLe fil s'arrêtait à hier (choix de Claude dans [[E-124]]). Il s'ouvre toujours sur ce matin et hier, puis charge les nuits plus anciennes quand on arrive en bas.\n\nChoix de Claude (proposition) : deux jours à la fois, les jours sans nuit sont sautés ; la date en toutes lettres à partir d'avant-hier ; une nuit courte ancienne dit seulement « Nuit courte », sans la seconde chance du soir ; la notification d'un commentaire ouvre aussi une nuit plus ancienne.",
       "remplace_par": []
+    },
+    {
+      "id": "E-132",
+      "titre": "Encart « Tes résultats de la semaine sont là ! » sur l'accueil jusqu'au lundi matin",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-27T20:15+01:00",
+      "sujet": "écrans",
+      "auteur": "Ewen",
+      "source": "S-recap-alan",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ17aEZZiLVq3GvxqX2kLmqZ",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJGwxrA4yabC9Rac5bXnhdKz",
+      "remplace": [],
+      "precise": [
+        "E-118"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Ok est-ce que on peut laisser le petit encart « recap de la semaine »\nTant que la semaine prochaine n'a pas commencé ?\nGenre c'est présent jusqu'à 1h avant le Lundi matin à la borne du réveil",
+      "texte": "Puis : titre et bouton à la taille du texte « Ajouter une sieste » (20:19-20:20), « Non résultats très bien » (20:20), « oui » pour la mise en prod (23:44).\n\nCe qui est fait : sur l'accueil, sous les pdv de la semaine, un encart « Tes résultats de la semaine sont là ! » + « Voir mon récap » qui rouvre le récap ([[E-118]]) autant de fois qu'on veut, du dimanche 20 h au lundi 1 h avant la borne du réveil (`recapCardWeek`), si la semaine a des nuits. Le récap s'ouvre toujours seul le dimanche soir (proposition de Claude).",
+      "remplace_par": []
     }
   ]
 }

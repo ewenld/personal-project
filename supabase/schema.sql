@@ -1124,14 +1124,26 @@ language sql stable as $$
 $$;
 
 -- Le fil : les nuits du jour p_today (ce matin) et de la veille (hier), les plus récentes d'abord.
+-- Scroll infini (Ewen, 27/12) : avec p_before, les 2 jours d'avant qui ont une nuit (les jours vides sont sautés) ;
+-- avec p_from en plus, tous les jours de p_from à p_before - 1 (relire une nuit déjà affichée).
 -- Pour chaque nuit : l'auteur, ses bornes, la nuit, les nuits de sa semaine (pour le petit graphique),
 -- le nombre de likes, si tu as liké, les 3 derniers à avoir liké, et les commentaires.
-create or replace function public.night_feed(p_today int)
+drop function if exists public.night_feed(int); -- l'ancienne, sans p_before
+create or replace function public.night_feed(p_today int, p_before int default null, p_from int default null)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
   return coalesce((
+    with people as materialized (select pr.id from public.profiles pr where app_private.can_see(pr.id)),
+    days as materialized (
+      select distinct x.day from public.nights x
+      where x.user_id in (select id from people)
+        and case when p_before is null then x.day in (p_today, p_today - 1)
+                 else x.day < p_before and x.day <= p_today and (p_from is null or x.day >= p_from) end
+      order by x.day desc
+      limit case when p_before is not null and p_from is null then 2 end
+    )
     select jsonb_agg(post order by (post->>'day')::int desc, (post->>'wake')::int desc)
     from (
       select jsonb_build_object(
@@ -1157,7 +1169,7 @@ begin
           where m.owner = n.user_id and m.day = n.day), '[]'::jsonb)
       ) as post
       from public.nights n join public.profiles p on p.id = n.user_id
-      where n.day in (p_today, p_today - 1) and app_private.can_see(n.user_id)
+      where n.day in (select day from days) and n.user_id in (select id from people)
     ) posts
   ), '[]'::jsonb);
 end $$;
@@ -1234,5 +1246,5 @@ do $$ begin
 end $$;
 
 revoke all on function app_private.can_see(uuid) from public, anon, authenticated;
-revoke all on function public.night_feed(int), public.cheer_night(uuid, int, boolean), public.comment_night(uuid, int, text) from public, anon;
-grant execute on function public.night_feed(int), public.cheer_night(uuid, int, boolean), public.comment_night(uuid, int, text) to authenticated;
+revoke all on function public.night_feed(int, int, int), public.cheer_night(uuid, int, boolean), public.comment_night(uuid, int, text) from public, anon;
+grant execute on function public.night_feed(int, int, int), public.cheer_night(uuid, int, boolean), public.comment_night(uuid, int, text) to authenticated;

@@ -174,9 +174,10 @@ export function createSocial(sb: SupabaseClient, userId: string) {
         }, () => undefined);
       }
     },
-    /** The feed: your nights and those of the people of your groups, this morning (`today`) and yesterday. */
-    async feed(today: Day): Promise<FeedPost[]> {
-      const { data, error } = await sb.rpc('night_feed', { p_today: today });
+    /** The feed: your nights and those of the people of your groups, this morning (`today`) and yesterday.
+     * With `before`: the two days before it that have a night (endless scroll, Ewen 27/12); with `from` too: every day from `from` to `before` - 1. */
+    async feed(today: Day, before: Day | null = null, from: Day | null = null): Promise<FeedPost[]> {
+      const { data, error } = await sb.rpc('night_feed', { p_today: today, p_before: before, p_from: from });
       if (error) return fail(error);
       type M = { user_id: string; name: string; photo_v: number | null };
       type Row = M & { is_me: boolean; badge: Badge | null; bounds_start: number; bounds_end: number; day: number; bed: number; wake: number;

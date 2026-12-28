@@ -122,6 +122,18 @@ export function demoState(today: Day): AppState {
   return s;
 }
 
+/** Example (simulation): the next Wednesday, whose night, once logged, passes last week (« Tu fais mieux que… »). */
+export function aheadDemoState(realToday: Day): AppState {
+  const wed = realToday + ((2 - weekdayIdx(realToday) + 7) % 7);
+  const last: [string, string][] = [
+    ['22:30', '07:30'], ['01:00', '07:00'], ['02:00', '07:00'], ['23:00', '07:00'], ['23:00', '08:00'], ['01:00', '08:30'], ['23:30', '08:30'],
+  ];
+  const now: [string, string][] = [['00:30', '06:30'], ['22:30', '07:00']];
+  let s: AppState = { ...emptyState(wed), simDays: wed - realToday };
+  [...last, ...now].forEach(([bed, wake], i) => { s = addNight(s, wed - 9 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
 /** Version 1 stored nights as epoch milliseconds, without frozen points: rebuild them in order. */
 export function migrateV1(old: { bounds?: Bounds; nights?: { bed: number; wake: number; demo?: boolean }[]; simDays?: number }, today: Day): AppState {
   let s: AppState = { ...emptyState(today, old.bounds ?? DEFAULT_BOUNDS), simDays: old.simDays ?? 0 };

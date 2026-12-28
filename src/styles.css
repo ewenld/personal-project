@@ -804,3 +804,12 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .recap-card { border-radius: 22px; background: linear-gradient(135deg, #2f2760, var(--panel)); border: 1px solid var(--panel-line); padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .recap-card p { margin: 0; font: 600 16px/22px var(--font-sans); }
 .recap-card .btn { width: auto; margin: 0; padding: 0 20px; min-height: 44px; font: 600 16px/22px var(--font-sans); }
+
+/* « Tu fais mieux que la semaine dernière » (28/12), after « pdv récoltés » */
+.night-done.ahead { overflow-y: auto; gap: var(--space-8); }
+.ahead .cmp-card { width: 100%; max-width: 350px; margin-top: auto; flex: none; }
+.ahead-text { max-width: 330px; text-align: center; }
+.ahead-text h2 { margin: 0 0 12px; font: 800 26px/32px var(--font-ds); color: #fff; text-wrap: balance; }
+.ahead-text p { font-size: 17px; line-height: 24px; color: var(--ink-muted); }
+.ahead-text b { color: #57d48a; font-weight: 800; }
+.ahead .nd-cta { flex: none; }

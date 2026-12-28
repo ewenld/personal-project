@@ -203,6 +203,13 @@
       "date": "2026-12-23",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJFgCERYph3cRXVnPqu8J4ob",
       "resume": "Écran Paramètres rangé en cartes (Figma Projet Rising 1794:2, prototype), tiroirs, puis mise en ligne."
+    },
+    {
+      "id": "S-mieux-semaine",
+      "titre": "Fêter une semaine de sommeil meilleure",
+      "date": "2026-12-28",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJHd53giyDCaS6RyKaT9rCza",
+      "resume": "Écran après les pdv gagnés quand le sommeil de la semaine dépasse celui de la semaine dernière."
     }
   ],
   "entrees": [
@@ -3146,6 +3153,26 @@
       ],
       "citation": "Ok par contre le proto ressemble pas à la prod\nFait en sorte qu'il ressemble à la prod",
       "texte": "Choix de Claude (proposition) : le prototype est construit avec `src/`, un compte et des amis simulés (dossier `proto/`, mode d'emploi dans `proto/README.md`). Ce qui n'est pas dans l'app (ornements à choisir, titre de la nuit, défi de la semaine) reste dans l'ancien prototype, gardé à part.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-136",
+      "titre": "Écran « Tu fais mieux que la semaine dernière » après les pdv gagnés",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:04+01:00",
+      "sujet": "ecrans",
+      "auteur": "Ewen",
+      "source": "S-mieux-semaine",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJHd53giyDCaS6RyKaT9rCza",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJHd53giyDCaS6RyKaT9rCza",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "J’me dis que ça pourrait être sympa que au moment dans la semaine où ma courbe de sommeil dépasse celle de la semaine précédente alors on met met un msg genre\nVous faites mieux que la semaine dernière pour votre sommeil ! Continuez\n\nL’idée c’est que ça fasse suite à l’écran sur lequel on me montre les pdv gagnés",
+      "texte": "Référence : un écran d'Alan (carte « Cette semaine / La semaine dernière », puis « Vous êtes en avance sur la semaine dernière »).\n\nChoix de Claude (proposition) : la courbe est le cumul des heures de sommeil depuis lundi (siestes comprises), comparé au même jour de la semaine dernière ; une seule fois par semaine ; jamais le lundi ; tutoiement comme le reste de l'app.",
       "remplace_par": []
     }
   ]

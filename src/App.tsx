@@ -49,7 +49,9 @@ export function App({ repo, account, onboarding }: Props) {
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
   /** the « Gel de série » proposed while saving a night that would empty cells of the gauge */
   const [freeze, setFreeze] = useState<{ offer: FreezeOffer; bed: string; wake: string; error: string | null } | null>(null);
-  const nightSaved = () => { setFreeze(null); setDetailDay(today); setPanel('feedback'); setFlash(true); };
+  /** the « Bonus chargé à fond » animation was seen: the pdv of the night come next (Ewen, 28/12 23:36) */
+  const [goalSeen, setGoalSeen] = useState(false);
+  const nightSaved = () => { setFreeze(null); setGoalSeen(false); setDetailDay(today); setPanel('feedback'); setFlash(true); };
   // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
   // a message from the service worker when it was open.
   const [wantEntry, setWantEntry] = useState(takeEntryFromUrl);
@@ -348,11 +350,12 @@ export function App({ repo, account, onboarding }: Props) {
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />
         )}
-        {panel === 'feedback' && detailDay !== null && state.nights[detailDay] && (
+        {panel === 'feedback' && reachedGoal && !goalSeen && <GaugeFullScreen onClose={() => setGoalSeen(true)} />}
+        {panel === 'feedback' && !(reachedGoal && !goalSeen) && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds}
-            onClose={() => (reachedGoal ? setPanel('goal') : afterPts())} />
+            onClose={afterPts} />
         )}
-        {panel === 'goal' && <GaugeFullScreen onClose={afterPts} />}
+        {panel === 'goal' && <GaugeFullScreen onClose={close} />}
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} day={detailDay}

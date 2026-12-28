@@ -40,7 +40,7 @@ export function GaugeResult({ r }: { r: NightResult }) {
   const regular = !!r.gaugePct;
   return (
     <div className="nd-gauge">
-      <Gauge cells={cells} fresh={regular} lost={regular ? 0 : lost} />
+      <Gauge cells={cells} fresh={regular && cells < GAUGE_CELLS} lost={regular ? 0 : lost} />
       {regular && <p>Bonus de régularité <b>+{r.gaugePct}{'\u00a0'}% (+{r.simBonus} pdv)</b></p>}
       {r.prevMissing && !r.freeze && lost > 0 && regular && <p>{GAUGE_LOSS} cases perdues pour hier, 1 regagnée</p>}
       {r.freeze === 'night' ? <p>Gel de série utilisé : <b>ta jauge ne bouge pas</b></p>
@@ -55,7 +55,7 @@ const START = 350, STEP = 260;
 const SPARKS = Array.from({ length: 18 }, (_, i) => ({ angle: i * 20 + (i % 3) * 5, far: 120 + (i % 4) * 28, size: 4 + (i % 3) * 2 }));
 
 /**
- * Full screen when the gauge fills up, after the pdv. The cells charge one by one while the bonus climbs,
+ * Full screen when the gauge fills up, before the pdv of the night (Ewen, 28/12 23:36). The cells charge one by one while the bonus climbs,
  * then a burst of light (Ewen, 28/12: « une animation quand la charge se charge au maximum »).
  */
 export function GaugeFullScreen({ onClose }: { onClose: () => void }) {

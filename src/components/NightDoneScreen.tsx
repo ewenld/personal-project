@@ -23,6 +23,8 @@ interface Props {
  * Orange with a dark card for a perfect night or a boost; violet glow without a card otherwise.
  * Shown right after saving a night, and the same screen opens from a bar of the chart (yours or a friend's).
  */
+const pct = (streak: number) => Math.round(streak * RULES.streakStep * 100);
+
 export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true, friendName, onClose }: Props) {
   const r = night.res;
   const b = night.bounds;
@@ -74,9 +76,9 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
       {(!r.isFirst || r.buff || r.boost) && (
         <div className="nd-bonus">
           <p className="nd-bonus-title">Bonus</p>
-          {r.freeze && <p>Gel de série utilisé : <b>{r.freeze === 'day' ? 'pour hier' : `série gardée à +${(r.streak ?? 0) * 10} %`}</b></p>}
+          {r.freeze && <p>Gel de série utilisé : <b>{r.freeze === 'day' ? 'pour hier' : `série gardée à +${pct(r.streak ?? 0)} %`}</b></p>}
           {!r.isFirst && r.freeze !== 'night' && (r.streak
-            ? <p>{r.streak === 1 ? '1re nuit régulière' : r.streak >= RULES.streakMax ? '7 nuits régulières ou plus' : `${r.streak}e nuit régulière de suite`} <b>+{r.streak * 10} % (+{r.simBonus} pdv)</b></p>
+            ? <p>{r.streak === 1 ? '1re nuit régulière' : r.streak >= RULES.streakMax ? `${RULES.streakMax} nuits régulières ou plus` : `${r.streak}e nuit régulière de suite`} <b>+{pct(r.streak)} % (+{r.simBonus} pdv)</b></p>
             : <p>Régularité avec hier <b>+{r.simBonus}</b></p>)}
           {r.buff && <p>Retour dans les rails <b>+25 %</b></p>}
           {r.boost && <p>Boost <b>x2</b></p>}

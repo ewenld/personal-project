@@ -12,12 +12,13 @@ export const RULES = {
   /** regularity with yesterday of at least this earns the bonus (Ewen, 06/12) */
   similarityThreshold: 0.8,
   /** each regular night in a row adds this share of the pdv of the hours slept… (Ewen, 28/12) */
-  streakStep: 0.1,
-  /** …up to this many nights (+70 %) */
-  streakMax: 7,
+  streakStep: 0.05,
+  /** …up to this many nights (+20 %) */
+  streakMax: 4,
   /** a streak shorter than this is not worth a « Gel de série » (proposal of Claude, 28/12) */
   freezeMinStreak: 3,
-  perfectBonus: 50,
+  /** a perfect night adds this share of the pdv of the hours slept (Ewen, 28/12; was +50 pdv) */
+  perfectShare: 0.1,
   /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
   /** after an off-track night, at least this window ratio the next night earns the comeback multiplier */
@@ -147,13 +148,13 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   if (!isFirst) {
     if (prev) {
       sim = regularity(night, before.ref ?? prev);
-      // A frozen night is not an off-track one: no +25 % after it.
-      prevRatee = prev.res.ratee && !prev.res.freeze;
+      prevRatee = prev.res.ratee;
       if (canFreeze && !isRegular(sim, ratee)) freeze = 'night';
     } else if (canFreeze && before.ref && isRegular(regularity(night, before.ref), ratee)) {
       // Yesterday was not saved: that day is skipped and the streak goes on.
       sim = regularity(night, before.ref);
       freeze = 'day';
+      prevRatee = true;
     } else {
       // A night not saved counts as an off-track night with 0 % regularity.
       sim = 0;
@@ -166,15 +167,15 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const perfect = inWin >= win.len;
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
-  const perfectBonus = perfect ? RULES.perfectBonus : 0;
-  // +10 % of the pdv of the hours slept (not of the perfect night bonus) for the 1st regular night, +20 % for the 2nd… up to +70 %.
+  const perfectBonus = perfect ? Math.round((ptsIn + ptsOut) * RULES.perfectShare) : 0;
+  // +5 % of the pdv of the hours slept (not of the perfect night bonus) for the 1st regular night, +10 % for the 2nd… up to +20 %.
   // A frozen night keeps the streak as it was, without a bonus.
   const regular = isRegular(sim, ratee);
   const streak = regular ? Math.min(RULES.streakMax, (prev || freeze ? before.streak : 0) + 1) : freeze ? before.streak : 0;
   const simBonus = regular ? Math.round((ptsIn + ptsOut) * streak * RULES.streakStep) : 0;
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const buff = prevRatee && ratio >= RULES.comebackThreshold && comebackLeft(day, nights);
-  const secondChance = ratee && !freeze && comebackLeft(day + 1, nights);
+  const secondChance = ratee && comebackLeft(day + 1, nights);
   const boost = boostFor(day, 'night', nights);
   const pts = Math.round(base * (buff ? RULES.comebackMultiplier : 1) * (boost ? RULES.perfectWeekBoost : 1));
   return {

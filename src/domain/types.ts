@@ -41,13 +41,13 @@ export interface NightResult {
   ratee: boolean;
   ptsIn: number;
   ptsOut: number;
-  /** regular nights in a row, this one included (0 to 7); missing on nights saved before this rule */
+  /** regular nights in a row, this one included (0 to 4); missing on nights saved before this rule */
   streak?: number;
   /** a « Gel de série » was used: for this night (off its usual times) or for the day before (not saved) */
   freeze?: 'night' | 'day';
   /** off-track night: the next one can still earn the +25 % comeback; missing on nights saved before this rule */
   secondChance?: boolean;
-  /** pdv of the regularity bonus: 10 % of the hours' pdv per regular night in a row */
+  /** pdv of the regularity bonus: 5 % of the hours' pdv per regular night in a row */
   simBonus: number;
   perfectBonus: number;
   base: number;

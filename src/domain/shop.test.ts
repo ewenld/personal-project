@@ -57,17 +57,17 @@ describe('gel de série (Ewen, 28/12)', () => {
   const P: [string, string] = ['22:00', '08:00'], LATE: [string, string] = ['02:00', '09:00'];
   const res = (s: ReturnType<typeof from>, i: number) => s.nights[D + 4 + i].res;
 
-  it('keeps the streak through one late night, without its bonus and without +25 % after', () => {
+  it('keeps the streak through one late night, without its bonus; the +25 % after a short night stays', () => {
     const s = from([LATE, P], true);
-    expect([res(s, 0).freeze, res(s, 0).streak, res(s, 0).simBonus, res(s, 0).pts, res(s, 0).secondChance]).toEqual(['night', 3, 0, 65, false]);
-    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, false, 190]);
+    expect([res(s, 0).freeze, res(s, 0).streak, res(s, 0).simBonus, res(s, 0).pts, res(s, 0).secondChance]).toEqual(['night', 3, 0, 65, true]);
+    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, true, 163]);
     expect(res(from([LATE, P], false), 1).streak).toBe(0);
   });
 
   it('skips one day not saved: no pdv for it, the streak goes on', () => {
     const s = from([null, P], true);
     expect(s.nights[D + 4]).toBeUndefined();
-    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff]).toEqual(['day', 4, false]);
+    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff]).toEqual(['day', 4, true]);
     // two days in a row are too many: the gel stays in reserve
     const two = from([null, null, P], true);
     expect([res(two, 2).freeze, res(two, 2).streak, freezeInReserve(two)]).toEqual([undefined, 0, true]);
@@ -75,7 +75,7 @@ describe('gel de série (Ewen, 28/12)', () => {
 
   it('is not spent on a regular night or on a short streak', () => {
     expect(freezeInReserve(from([P], true))).toBe(true);
-    let s = buy({ ...emptyState(D), bonuses: { [D]: 200 } }, 'gel', D).state!;
+    let s = buy({ ...emptyState(D), bonuses: { [D]: 50 } }, 'gel', D).state!;
     s = addNight(addNight(s, D, ...P).state!, D + 1, ...LATE).state!;
     expect(freezeInReserve(s)).toBe(true);
   });
@@ -83,8 +83,8 @@ describe('gel de série (Ewen, 28/12)', () => {
   it('is only proposed: nothing is used without a yes, and it can be bought on the spot', () => {
     const s = from([], false);
     expect(freezeOffer(s, D + 4, ...P)).toBeNull();
-    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', streak: 3, price: 200 });
-    expect(freezeOffer(s, D + 5, ...P)).toEqual({ kind: 'day', streak: 3, price: 200 });
+    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', streak: 3, price: 50 });
+    expect(freezeOffer(s, D + 5, ...P)).toEqual({ kind: 'day', streak: 3, price: 50 });
     expect(freezeOffer(from([], true), D + 4, ...LATE)!.price).toBe(0);
     const no = addNight(from([], true), D + 4, ...LATE).state!;
     expect([no.nights[D + 4].res.freeze, freezeInReserve(no)]).toEqual([undefined, true]);

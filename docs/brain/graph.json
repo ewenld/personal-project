@@ -3187,7 +3187,7 @@
       "id": "E-137",
       "titre": "Le bonus de régularité monte chaque nuit, de +10 % à +70 %",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-12-28T19:06+01:00",
       "sujet": "regularite",
       "auteur": "Ewen",
@@ -3203,7 +3203,9 @@
       ],
       "citation": "Ok et le bonus de régularité ce serait bien de la changer\nGenre +10% si c’est le 1er jour régulier par rapport au premier\n+20% si c’est le 2e\nEtc jusqu’à +70%\n\nEt surtout que ça soit plus intéressant que de rater une nuit puis de faire une bonne nuit et de rater une nuit puis de faire une bonne nuit",
       "texte": "Prototype seulement : dans l'app, la règle reste [[E-096]] (+10 pdv).\n\nChoix de Claude (propositions, à valider) :\n- le pourcentage porte sur les pdv des heures dormies, pas sur le bonus nuit parfaite (corrigé après « Est-ce que c'est pas un peu abusé le bonus de série ? », Ewen, 28/12 19:48) : une nuit parfaite au maximum vaut 220 pdv au lieu de 255 ;\n- chaque nuit est comparée à la veille ([[E-024]]), pas à la première de la série ;\n- une nuit irrégulière, ratée ou non saisie remet la série à zéro ;\n- le retour dans les rails (+25 %) compte une seule fois en 7 jours. Sans cette limite, alterner 6 h et 10 h rapportait 3719 pdv en 4 semaines contre 3584 pour 8 h régulières chaque nuit ; avec elle, 3302.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-140"
+      ]
     },
     {
       "id": "E-138",
@@ -3247,7 +3249,31 @@
         "prototype"
       ],
       "citation": "Il y en a une, c'est créer un item dans le shop pour permettre de conserver une série. […] Donc il y a le gel de série, il y a le gel de jour. Il y aurait deux items.\n\nUn seul item\n\nNon juste proposé de l’utilisé quand j’ai casser un jour",
-      "texte": "À la question « Je fais un seul item dans le proto, ou tu préfères les deux ? » :\n\n\nPuis, à propos du gel qui s'utilisait tout seul :\n\n\nLe gel est donc proposé au moment de saisir la nuit qui casse la série, jamais utilisé sans accord. Le même gel couvre une nuit décalée ou ratée, et une nuit pas saisie. Prototype seulement.\n\nChoix de Claude (propositions, à valider) :\n- 200 pdv ; un seul en réserve, et le suivant s'achète 7 jours après l'utilisation du précédent ;\n- il est proposé seulement si la série a au moins 3 nuits ;\n- sans gel en réserve, on peut l'acheter à ce moment-là ;\n- nuit décalée : pdv normaux, sans bonus de régularité, et la nuit suivante est comparée à la dernière nuit régulière ;\n- nuit pas saisie : 0 pdv et 0 heure, un seul jour peut être sauté ;\n- pas de « +25 % » après une nuit gelée.\n\nEffet « gel » demandé par Ewen le 28/12 à 19:47 (« est-ce que tu peux ajouter un effet « gel » sur le jour gelé ? ») : barre de glace dans le graphique de la semaine, écran bleu givré pour la nuit gelée (dessin de Claude).",
+      "texte": "À la question « Je fais un seul item dans le proto, ou tu préfères les deux ? » :\n\n\nPuis, à propos du gel qui s'utilisait tout seul :\n\n\nLe gel est donc proposé au moment de saisir la nuit qui casse la série, jamais utilisé sans accord. Le même gel couvre une nuit décalée ou ratée, et une nuit pas saisie. Prototype seulement.\n\nChoix de Claude (propositions, à valider) :\n- 50 pdv depuis [[E-140]] ; un seul en réserve, et le suivant s'achète 7 jours après l'utilisation du précédent ;\n- il est proposé seulement si la série a au moins 3 nuits ;\n- sans gel en réserve, on peut l'acheter à ce moment-là ;\n- nuit décalée : pdv normaux, sans bonus de régularité, et la nuit suivante est comparée à la dernière nuit régulière ;\n- nuit pas saisie : 0 pdv et 0 heure, un seul jour peut être sauté ;\n- le « +25 % » du lendemain reste possible après une nuit gelée ([[E-140]]).\n\nEffet « gel » demandé par Ewen le 28/12 à 19:47 (« est-ce que tu peux ajouter un effet « gel » sur le jour gelé ? ») : barre de glace dans le graphique de la semaine, écran bleu givré pour la nuit gelée (dessin de Claude).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-140",
+      "titre": "Nuit parfaite +10 % et série de +5 % à +20 %",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:53+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJBc9tuPgoBPYMLi6b2t8bxF",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [
+        "E-137"
+      ],
+      "precise": [
+        "E-095"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "On peut être que pour une nuit parfaite on peut faire +10% ?\nEt pour une série le premier jour c’est +5% et ça monte de 5 en 5 ? Jusqu’à +20% ?",
+      "texte": "Prototype seulement : dans l'app, la nuit parfaite reste à +50 pdv et la régularité à +10 pdv ([[E-095]], [[E-096]]).\n\nChoix de Claude (propositions, à valider) :\n- les deux pourcentages portent sur les pdv des heures dormies et s'additionnent ;\n- les autres règles de la série ne changent pas ([[E-137]]) : comparaison avec la veille, série à zéro si nuit irrégulière, ratée ou non saisie, retour dans les rails « +25 % » une fois en 7 jours ;\n- le gel de série passe à 50 pdv, et n'empêche plus le « +25 % » du lendemain.\n\nÀ savoir : sur 4 semaines, 8 h régulières (2648 pdv) et une alternance 6 h / 10 h (2662 pdv) sont à égalité. Avec une série jusqu'à +30 %, 8 h régulières passeraient devant.",
       "remplace_par": []
     }
   ]

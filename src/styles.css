@@ -810,7 +810,7 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .night-done.ahead::before { display: none; }
 .ahead .cmp-card { width: 100%; max-width: 350px; margin-top: auto; flex: none; }
 .ahead-text { --gap: clamp(0px, 22dvh - 110px, 90px); width: 100%; margin: var(--gap) 0; text-align: center; }
-.ahead-text h2 { margin: 0 0 8px; font: 800 20px/26px var(--font-ds); color: #fff; text-wrap: balance; }
+.ahead-text h2 { margin: 0 0 8px; font: 800 19px/25px var(--font-ds); color: #fff; text-wrap: balance; }
 .ahead-text p { text-wrap: pretty; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .ahead-text b { color: #57d48a; font-weight: 800; }
 .night-done.ahead .nd-cta { flex: none; margin-top: 0; }

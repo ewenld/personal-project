@@ -3386,7 +3386,7 @@
       "id": "E-145",
       "titre": "Parier sur son heure de coucher, résultat dans le fil",
       "type": "décision",
-      "statut": "active",
+      "statut": "annulée",
       "date": "2026-12-29T00:13+01:00",
       "sujet": "produit",
       "auteur": "Ewen",
@@ -3395,12 +3395,12 @@
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJB6kJX7uDTkpsxYjP4MsqrT",
       "remplace": [],
       "precise": [],
-      "dans": [
-        "prototype"
-      ],
+      "dans": [],
       "citation": "J’aimerai bien ajouter un truc qui dit « je te parie que la nuit prochaine je me couche à X heures »\nEt une autre personne du groupe peut accepter le pari\nPuis dans le fil on voit le résultat du pari",
       "texte": "Choix de Claude (propositions, à valider) :\n- gagné si on se couche à l'heure pariée ou avant ; une nuit jamais saisie fait perdre le pari ;\n- un pari par personne et par nuit, visible par tous ses groupes ; la première personne qui accepte le prend ; on peut le retirer tant que personne n'a accepté ;\n- pari sans preneur : il disparaît le lendemain ;\n- pour l'honneur, sans pdv en jeu (question posée à Ewen) ;\n- le résultat est sur le post de la nuit ; une nuit courte ne montre pas l'heure réelle.\n\nL'heure de coucher est saisie par la personne qui a parié : rien n'empêche de tricher.\n\nPour la prod : table des paris et règles côté serveur (prendre un pari une seule fois), pari et acceptation fermés à l'heure pariée, « nuit prochaine » après minuit, notifications.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-147"
+      ]
     },
     {
       "id": "E-146",
@@ -3422,6 +3422,28 @@
       ],
       "citation": "Met la sur le proto et fait en sorte que pour être régulier il faut au moins 80% de la fenêtre dormie aussi\nOu genre être à moins d’une heure de la fenêtre tout simplement ?\n\nQuelle option tu penses est le plus simple ?",
       "texte": "Claude a choisi la deuxième option, à la demande d'Ewen : couché au plus tard 1 h après la borne du soir, levé au plus tôt 1 h avant celle du matin (22 h → 8 h : 23 h et 7 h). Avec une fenêtre de 10 h, cela garantit 80 % de la fenêtre. On ne compare plus à la veille dans le prototype ; [[E-024]] et [[E-096]] restent en place dans l'app en ligne.\n\nConséquences (propositions de Claude) : se coucher plus tôt ou se lever plus tard ne coûte rien ; la première nuit peut remplir une case ; la première case après une nuit pas régulière, jauge vide, reste sans bonus.\n\nSur 4 semaines : 8 h (23 h → 7 h) 2872 pdv, alternance 6 h / 10 h 2550, mais 8 h en 23 h 30 → 7 h 30 avec une fenêtre 22 h → 8 h 2240 (jauge jamais remplie : il faut régler sa fenêtre).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-147",
+      "titre": "Paris sur l'heure de coucher retirés du prototype",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T00:47+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-pari-coucher",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJY8XQWzjcXdk9kUsfT8nFqS",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ",
+      "remplace": [
+        "E-145"
+      ],
+      "precise": [],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Ok enlève",
+      "texte": "Réponse dans le chat du projet, sous la présentation des paris et la question sur la mise en pdv. Lecture de Claude : retirer les paris, pas seulement la mise. Le code reste sur la branche `pari-coucher` (commit 4843594).",
       "remplace_par": []
     }
   ]

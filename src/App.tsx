@@ -192,7 +192,7 @@ export function App({ repo, account, onboarding }: Props) {
       <>
         {simBar}
         <main className="app with-tabs">
-          <FeedTab social={social} today={today} openNight={wantTalk} onOpened={() => setWantTalk(null)} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }} bedtime={state.bounds.start}
+          <FeedTab social={social} today={today} openNight={wantTalk} onOpened={() => setWantTalk(null)} me={{ name: account?.profile?.name ?? '', photo: account?.profile?.photo ?? null }}
             onOpenProfile={() => setPanel('profile')} onOpenFriend={(r) => { setFriend(r); setFriendFrom('feed'); setPanel('none'); }} />
           {profilePage}
           {tabBar}

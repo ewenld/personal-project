@@ -316,7 +316,7 @@ export function App({ repo, account, onboarding }: Props) {
               social.groups(derived.monday).then((g) => { setGroups(g); setPanel('group'); }, (e: Error) => setGroupsError(e.message));
             }} />
         )}
-        {panel === 'shop' && <ShopPage state={state} onBuy={app.buy} onBack={close} />}
+        {panel === 'shop' && <ShopPage state={state} today={today} onBuy={app.buy} onBack={close} />}
         {panel === 'weeks' && (
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />

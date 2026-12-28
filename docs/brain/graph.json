@@ -3226,6 +3226,29 @@
       "citation": "Au lieu de x1,25 dit +25%",
       "texte": "Même calcul, seul le texte change, partout où l'app l'écrit. Prototype seulement.",
       "remplace_par": []
+    },
+    {
+      "id": "E-139",
+      "titre": "Un « Gel de série » dans le shop, un seul item",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:37+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ1LahhUFQpumhb5gGxPP8DV",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-137",
+        "E-117"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Il y en a une, c'est créer un item dans le shop pour permettre de conserver une série. […] Donc il y a le gel de série, il y a le gel de jour. Il y aurait deux items.\n\nUn seul item",
+      "texte": "À la question « Je fais un seul item dans le proto, ou tu préfères les deux ? » :\n\n\nLe même gel couvre une nuit décalée ou ratée, et une nuit pas saisie. Prototype seulement.\n\nChoix de Claude (propositions, à valider) :\n- 300 pdv ; un seul en réserve, et le suivant s'achète 7 jours après l'utilisation du précédent ;\n- il s'utilise tout seul, seulement si la série a au moins 3 nuits ;\n- nuit décalée : pdv normaux, sans bonus de régularité, et la nuit suivante est comparée à la dernière nuit régulière ;\n- nuit pas saisie : 0 pdv et 0 heure, un seul jour peut être sauté ;\n- pas de « +25 % » après une nuit gelée.",
+      "remplace_par": []
     }
   ]
 }

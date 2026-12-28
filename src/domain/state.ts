@@ -2,6 +2,7 @@
 import type { AppState, Bounds, Day, Nap, Night } from './types.ts';
 import { boundsError, nightError, toNight } from './nights.ts';
 import { RULES, evaluateNap, evaluateNight, napError } from './scoring.ts';
+import { freezeInReserve } from './shop.ts';
 import { dateOf, mondayOf, parseHM, weekdayIdx } from './time.ts';
 
 export const DEFAULT_BOUNDS: Bounds = { start: 22 * 60, end: 8 * 60 };
@@ -18,7 +19,7 @@ export function addNight(s: AppState, day: Day, bed: string, wake: string, demo 
   const times = toNight(bed, wake);
   const error = nightError(times);
   if (error) return { state: null, error };
-  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds) };
+  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds, freezeInReserve(s)) };
   if (demo) night.demo = true;
   return { state: { ...s, nights: { ...s.nights, [day]: night } }, error: null };
 }

@@ -190,7 +190,7 @@ describe('perfect week boost', () => {
     // so check the formula on a boost Monday whose Sunday night counts as off track.
     const week = withNights(PERFECT_WEEK);
     const sunday = week.nights[MON + 6];
-    const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true } } } };
+    const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true, streak: 0 } } } };
     const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
     expect([r.buff, r.boost, r.pts]).toEqual([true, true, 413]);
   });

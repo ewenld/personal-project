@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
-import { fmtClock, nightTip, sleepPts, windowSpan } from '../domain/scoring.ts';
+import { RULES, fmtClock, nightTip, sleepPts, windowSpan } from '../domain/scoring.ts';
 import { fmtDur, fmtLong, fmtMin } from '../domain/time.ts';
 
 interface Props {
@@ -74,8 +74,9 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
       {(!r.isFirst || r.buff || r.boost) && (
         <div className="nd-bonus">
           <p className="nd-bonus-title">Bonus</p>
-          {!r.isFirst && (r.streak
-            ? <p>{r.streak === 1 ? '1re nuit régulière' : `${r.streak}e nuit régulière de suite`} <b>+{r.streak * 10} % (+{r.simBonus} pdv)</b></p>
+          {r.freeze && <p>Gel de série utilisé : <b>{r.freeze === 'day' ? 'pour hier' : `série gardée à +${(r.streak ?? 0) * 10} %`}</b></p>}
+          {!r.isFirst && r.freeze !== 'night' && (r.streak
+            ? <p>{r.streak === 1 ? '1re nuit régulière' : r.streak >= RULES.streakMax ? '7 nuits régulières ou plus' : `${r.streak}e nuit régulière de suite`} <b>+{r.streak * 10} % (+{r.simBonus} pdv)</b></p>
             : <p>Régularité avec hier <b>+{r.simBonus}</b></p>)}
           {r.buff && <p>Retour dans les rails <b>+25 %</b></p>}
           {r.boost && <p>Boost <b>x2</b></p>}

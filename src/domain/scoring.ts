@@ -15,6 +15,8 @@ export const RULES = {
   streakStep: 0.1,
   /** …up to this many nights (+70 %) */
   streakMax: 7,
+  /** a streak shorter than this is not worth a « Gel de série » (proposal of Claude, 28/12) */
+  freezeMinStreak: 3,
   perfectBonus: 50,
   /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
@@ -60,6 +62,16 @@ export function regularStreak(day: Day, nights: Nights): number {
   let k = 0;
   for (let d = day; k < RULES.streakMax && nights[d] && isRegular(nights[d].res.sim, nights[d].res.ratee); d--) k++;
   return k;
+}
+
+/**
+ * The streak as it stands after the night of `day`, and the night the next one is compared with.
+ * A frozen night (« Gel de série ») is skipped: the streak and the reference are those of the night before it.
+ */
+function streakAfter(day: Day, nights: Nights): { streak: number; ref: Night | undefined } {
+  const n = nights[day];
+  if (n?.res.freeze === 'night') return streakAfter(day - 1, nights);
+  return { streak: n ? n.res.streak ?? regularStreak(day, nights) : 0, ref: n };
 }
 
 /** The +25 % comeback is still available on `day`: not used in the 6 days before. */
@@ -112,8 +124,11 @@ export function boostBadge(today: Day, evening: boolean, nights: Nights): boolea
   return weekdayIdx(today) === 6 && evening && boostEarned(mondayOf(today), nights);
 }
 
-/** Points of a night, frozen when the night is saved. `nights` holds the nights already saved. */
-export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds): NightResult {
+/**
+ * Points of a night, frozen when the night is saved. `nights` holds the nights already saved.
+ * `freezeReady`: a « Gel de série » is in reserve; it is used by itself when it saves the streak (Ewen, 28/12).
+ */
+export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, freezeReady = false): NightResult {
   const win = windowOf(bounds);
   const dur = night.wake - night.bed;
   const inWin = inWindow(night, bounds);
@@ -124,10 +139,21 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   let sim: number | null = null;
   let prevRatee = false;
   let prevMissing = false;
+  let freeze: NightResult['freeze'];
+  // Off-track night: less than 70 % of the window slept (regularity no longer counts).
+  const ratee = ratio < RULES.offTrackThreshold;
+  const before = streakAfter(prev ? day - 1 : day - 2, nights);
+  const canFreeze = freezeReady && before.streak >= RULES.freezeMinStreak;
   if (!isFirst) {
     if (prev) {
-      sim = regularity(night, prev);
-      prevRatee = prev.res.ratee;
+      sim = regularity(night, before.ref ?? prev);
+      // A frozen night is not an off-track one: no +25 % after it.
+      prevRatee = prev.res.ratee && !prev.res.freeze;
+      if (canFreeze && !isRegular(sim, ratee)) freeze = 'night';
+    } else if (canFreeze && before.ref && isRegular(regularity(night, before.ref), ratee)) {
+      // Yesterday was not saved: that day is skipped and the streak goes on.
+      sim = regularity(night, before.ref);
+      freeze = 'day';
     } else {
       // A night not saved counts as an off-track night with 0 % regularity.
       sim = 0;
@@ -138,22 +164,22 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   // Perfect night: the whole window slept (in bed by the evening bound, up after the morning one).
   // No regularity needed, so the first night can be perfect too (Ewen, 06/12).
   const perfect = inWin >= win.len;
-  // Off-track night: less than 70 % of the window slept (regularity no longer counts).
-  const ratee = ratio < RULES.offTrackThreshold;
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const perfectBonus = perfect ? RULES.perfectBonus : 0;
   // +10 % of the night's pdv for the 1st regular night, +20 % for the 2nd… up to +70 %.
-  const streak = isRegular(sim, ratee) ? Math.min(RULES.streakMax, regularStreak(day - 1, nights) + 1) : 0;
-  const simBonus = Math.round((ptsIn + ptsOut + perfectBonus) * streak * RULES.streakStep);
+  // A frozen night keeps the streak as it was, without a bonus.
+  const regular = isRegular(sim, ratee);
+  const streak = regular ? Math.min(RULES.streakMax, (prev || freeze ? before.streak : 0) + 1) : freeze ? before.streak : 0;
+  const simBonus = regular ? Math.round((ptsIn + ptsOut + perfectBonus) * streak * RULES.streakStep) : 0;
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const buff = prevRatee && ratio >= RULES.comebackThreshold && comebackLeft(day, nights);
-  const secondChance = ratee && comebackLeft(day + 1, nights);
+  const secondChance = ratee && !freeze && comebackLeft(day + 1, nights);
   const boost = boostFor(day, 'night', nights);
   const pts = Math.round(base * (buff ? RULES.comebackMultiplier : 1) * (boost ? RULES.perfectWeekBoost : 1));
   return {
     dur, inWin, outside, ratio, winLen: win.len, sim, isFirst, prevMissing, perfect, ratee,
-    ptsIn, ptsOut, streak, secondChance, simBonus, perfectBonus, base, buff, boost, pts,
+    ptsIn, ptsOut, streak, freeze, secondChance, simBonus, perfectBonus, base, buff, boost, pts,
   };
 }
 

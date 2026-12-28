@@ -1,5 +1,5 @@
 import { emptyState, addNight, addNap } from './state.ts';
-import { balanceOf, buy, earnedPts, fmtPts } from './shop.ts';
+import { freezeInReserve, freezeWait, balanceOf, buy, earnedPts, fmtPts } from './shop.ts';
 
 describe('pdv shop (Ewen, 17/12)', () => {
   const day = 20412;
@@ -42,5 +42,48 @@ describe('pdv shop (Ewen, 17/12)', () => {
 
   it('writes numbers the French way', () => {
     expect(fmtPts(3695)).toBe('3 695');
+  });
+});
+
+describe('gel de série (Ewen, 28/12)', () => {
+  const D = 20413;
+  const from = (list: ([string, string] | null)[], gel: boolean) => {
+    let s = emptyState(D);
+    for (let i = 0; i < 4; i++) s = addNight(s, D + i, '22:00', '08:00').state!;
+    if (gel) s = buy(s, 'gel', D + 3).state!;
+    list.forEach((n, i) => { if (n) s = addNight(s, D + 4 + i, n[0], n[1]).state!; });
+    return s;
+  };
+  const P: [string, string] = ['22:00', '08:00'], LATE: [string, string] = ['02:00', '09:00'];
+  const res = (s: ReturnType<typeof from>, i: number) => s.nights[D + 4 + i].res;
+
+  it('keeps the streak through one late night, without its bonus and without +25 % after', () => {
+    const s = from([LATE, P], true);
+    expect([res(s, 0).freeze, res(s, 0).streak, res(s, 0).simBonus, res(s, 0).pts, res(s, 0).secondChance]).toEqual(['night', 3, 0, 65, false]);
+    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, false, 210]);
+    expect(res(from([LATE, P], false), 1).streak).toBe(0);
+  });
+
+  it('skips one day not saved: no pdv for it, the streak goes on', () => {
+    const s = from([null, P], true);
+    expect(s.nights[D + 4]).toBeUndefined();
+    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff]).toEqual(['day', 4, false]);
+    // two days in a row are too many: the gel stays in reserve
+    const two = from([null, null, P], true);
+    expect([res(two, 2).freeze, res(two, 2).streak, freezeInReserve(two)]).toEqual([undefined, 0, true]);
+  });
+
+  it('is not spent on a regular night or on a short streak', () => {
+    expect(freezeInReserve(from([P], true))).toBe(true);
+    let s = buy({ ...emptyState(D), bonuses: { [D]: 300 } }, 'gel', D).state!;
+    s = addNight(addNight(s, D, ...P).state!, D + 1, ...LATE).state!;
+    expect(freezeInReserve(s)).toBe(true);
+  });
+
+  it('allows one in reserve and one per week', () => {
+    expect(buy(from([], true), 'gel', D + 3).error).toMatch(/déjà un gel/);
+    const used = from([LATE], true);
+    expect([freezeWait(used, D + 5), buy(used, 'gel', D + 10).error]).toEqual([6, 'Un seul gel par semaine.']);
+    expect(buy(used, 'gel', D + 11).error).toBeNull();
   });
 });

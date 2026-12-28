@@ -43,6 +43,8 @@ export interface NightResult {
   ptsOut: number;
   /** regular nights in a row, this one included (0 to 7); missing on nights saved before this rule */
   streak?: number;
+  /** a « Gel de série » was used: for this night (off its usual times) or for the day before (not saved) */
+  freeze?: 'night' | 'day';
   /** off-track night: the next one can still earn the +25 % comeback; missing on nights saved before this rule */
   secondChance?: boolean;
   /** pdv of the regularity bonus: 10 % of the night per regular night in a row */

@@ -1,5 +1,5 @@
 // Profile page, « Activité » tab (Ewen, 05/12): this week against last week, day by day,
-// in pdv (nights, naps and bonuses) or in hours of sleep (nights and naps).
+// in pdv (nights and naps) or in hours of sleep (nights and naps).
 import type { AppState, Day } from './types.ts';
 import { weekdayIdx } from './time.ts';
 import { weekHasData } from './state.ts';

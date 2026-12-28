@@ -54,7 +54,7 @@ export function FriendHome({ social, friend, monday, today, weeks, onExit, exitL
     };
   }, [social, friend.userId, shown]);
 
-  const st = useMemo(() => (week ? weekStats(shown, today, week.nights, week.naps, week.bonuses) : null), [week, shown, today]);
+  const st = useMemo(() => (week ? weekStats(shown, today, week.nights, week.naps) : null), [week, shown, today]);
   const name = week?.name ?? friend.name;
   const close = () => setPanel('none');
   const detail = panel === 'detail' && detailDay !== null && week?.nights[detailDay];

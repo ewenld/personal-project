@@ -3,7 +3,7 @@
 /** Cells of the gauge; full from the 5th regular night in a row. */
 export const GAUGE_CELLS = 5;
 /** cells lost by a night that is not regular, too short, or not saved */
-export const GAUGE_LOSS = 2;
+export const GAUGE_LOSS = 3;
 
 export const afterLoss = (cells: number): number => Math.max(0, cells - GAUGE_LOSS);
 

@@ -3211,7 +3211,7 @@
       "id": "E-138",
       "titre": "« +25 % » au lieu de « x1,25 » pour le retour dans les rails",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-12-28T19:07+01:00",
       "sujet": "regularite",
       "auteur": "Ewen",
@@ -3227,7 +3227,9 @@
       ],
       "citation": "Au lieu de x1,25 dit +25%",
       "texte": "Même calcul, seul le texte change, partout où l'app l'écrit. Prototype seulement.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-144"
+      ]
     },
     {
       "id": "E-139",
@@ -3347,6 +3349,30 @@
       ],
       "citation": "Un progressif avec une jauge qui se rempli et qui fait qu’au bout de 5 jours consécutifs on a chargé le bonus à fond et on en profite pour toute prochaine nuit régulière\n\nOk j’adore le concept de la jauge",
       "texte": "Le concept de la flamme ([[E-142]]) est retiré. La nuit parfaite à +10 % ne change pas ([[E-140]]).\n\nChoix de Claude (propositions, à valider) :\n- +10 % à la 1re case, puis 5 de plus par case, +30 % à la 5e ;\n- une nuit trop courte, décalée ou pas saisie fait perdre 2 cases au lieu de vider la jauge. Ewen, 23:19 : « Quand je tombe à 3 (à cause d’une nuit courte) comment je fais pour être régulier de nouveau ? » ;\n- une seule bonne nuit suffit pour regagner une case : elle est comparée à la dernière nuit régulière, ou à la veille si elle ressemble plus à la veille (nouveaux horaires réguliers dès la 2e nuit) ; une nuit ratée n'est jamais une référence.\n\nSur 4 semaines : 8 h régulières 2848 pdv, alternance 6 h / 10 h 2808, alternance 5 h / 10 h 2658.\n\nAnimation demandée par Ewen le 28/12 à 23:21 (« une animation quand la charge se charge au maximum ») : les cases se chargent une à une, le pourcentage monte, puis un éclat de lumière (dessin de Claude).\n\nOrdre des écrans, Ewen, 28/12 23:36 : « commence par l’animation de la jauge puis ensuite montre le nuit avec les pdv complètes ».",
+      "remplace_par": []
+    },
+    {
+      "id": "E-144",
+      "titre": "Plus de « Retour dans les rails » : la jauge le remplace",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T00:10+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ6FVuTTykZGdxzKbDUFvgoQ",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [
+        "E-138"
+      ],
+      "precise": [
+        "E-143"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Enlève le retour dans les rails alors\n\nLa jauge fait office de retour dans les rails non ?",
+      "texte": "Dans l'app en ligne, [[E-006]] et [[E-069]] restent en place jusqu'à la mise en prod.\n\nChoix de Claude (propositions, à valider) :\n- une nuit cassée coûte 3 cases au lieu de 2 (Ewen, 28/12 23:52 : « Faudrait être plus punitif alors sur la perte du boost ? ») ;\n- jauge vide après une nuit ratée : la nuit suivante remplit la première case sans bonus, sinon alterner 6 h et 10 h bat 8 h avec un samedi tard.\n\nSur 4 semaines : 8 h régulières 2848 pdv, 8 h avec un samedi tard 2648, alternance 6 h / 10 h 2550.",
       "remplace_par": []
     }
   ]

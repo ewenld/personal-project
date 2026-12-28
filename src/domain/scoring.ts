@@ -3,7 +3,7 @@
 import type { Bounds, Day, Nap, NapResult, Night, NightResult, NightTimes } from './types.ts';
 import { inWindow, windowOf } from './nights.ts';
 import { GAUGE_CELLS, afterLoss, gaugePct } from './gauge.ts';
-import { fmtDur, pad, weekdayIdx, mondayOf } from './time.ts';
+import { pad, weekdayIdx, mondayOf } from './time.ts';
 
 export const RULES = {
   /** pdv per hour slept inside the window */
@@ -18,12 +18,6 @@ export const RULES = {
   perfectShare: 0.1,
   /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
-  /** after an off-track night, at least this window ratio the next night earns the comeback multiplier */
-  comebackThreshold: 0.8,
-  /** multiplier when you get back on track after an off-track night */
-  comebackMultiplier: 1.25,
-  /** the comeback counts once in this many days, so that swinging never beats regular nights (proposal of Claude, 28/12) */
-  comebackEvery: 7,
   /** bedtime and wake-up within this many minutes of yesterday: 100 % on that side */
   regularityTolerance: 30,
   /** each extra half hour of gap removes this from that side */
@@ -62,7 +56,7 @@ function regularStreak(day: Day, nights: Nights): number {
   return k;
 }
 
-/** Cells of the gauge just before the night of `day`: each day not saved since the last night costs 2 cells. */
+/** Cells of the gauge just before the night of `day`: each day not saved since the last night costs 3 cells. */
 export function cellsBefore(day: Day, nights: Nights): { cells: number; missed: number } {
   for (let d = day - 1; d >= day - 1 - GAUGE_CELLS; d--) {
     if (!nights[d]) continue;
@@ -92,12 +86,6 @@ export function gaugeNow(today: Day, nights: Nights): { cells: number; atRisk: b
   if (nights[today]) return { cells: cellsBefore(today + 1, nights).cells, atRisk: false };
   const { cells, missed } = cellsBefore(today, nights);
   return missed === 1 ? { cells: cellsBefore(today - 1, nights).cells, atRisk: true } : { cells, atRisk: false };
-}
-
-/** The +25 % comeback is still available on `day`: not used in the 6 days before. */
-function comebackLeft(day: Day, nights: Nights): boolean {
-  for (let d = day - RULES.comebackEvery + 1; d < day; d++) if (nights[d]?.res.buff) return false;
-  return true;
 }
 
 /** The whole window slept. */
@@ -157,7 +145,6 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const isFirst = !Object.keys(nights).some((k) => Number(k) < day);
   const prev = nights[day - 1];
   let sim: number | null = null;
-  let prevRatee = false;
   let prevMissing = false;
   let freeze: NightResult['freeze'];
   // Off-track night: less than 70 % of the window slept (regularity no longer counts).
@@ -167,7 +154,6 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const canFreeze = useFreeze && kept >= RULES.freezeMinCells;
   if (!isFirst) {
     sim = bestRegularity(night, day, nights);
-    prevRatee = prev ? prev.res.ratee : true; // a night not saved counts as an off-track night
     prevMissing = !prev;
     if (canFreeze && prev && !isRegular(sim, ratee)) freeze = 'night';
     if (canFreeze && before.missed === 1 && isRegular(sim, ratee)) freeze = 'day';
@@ -179,20 +165,21 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const perfectBonus = perfect ? Math.round((ptsIn + ptsOut) * RULES.perfectShare) : 0;
   // Share of the pdv of the hours slept (not of the perfect night bonus), growing with the gauge.
-  // A regular night fills a cell; another one loses 2, except with a « Gel de série ».
+  // A regular night fills a cell; another one loses 3, except with a « Gel de série ».
   const regular = isRegular(sim, ratee);
   const from = freeze ? kept : before.cells;
   const cells = regular ? Math.min(GAUGE_CELLS, from + 1) : freeze || isFirst ? from : afterLoss(from);
   const cellsLost = kept > cells ? kept - cells : 0;
-  const simBonus = regular ? Math.round((ptsIn + ptsOut) * gaugePct(cells) / 100) : 0;
+  // Empty gauge after an off-track night: the first cell fills without a bonus, so that swinging between short
+  // and long nights does not pay (proposal of Claude, 28/12).
+  const pct = regular && !(from === 0 && prev?.res.ratee) ? gaugePct(cells) : 0;
+  const simBonus = Math.round((ptsIn + ptsOut) * pct / 100);
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
-  const buff = prevRatee && ratio >= RULES.comebackThreshold && comebackLeft(day, nights);
-  const secondChance = ratee && comebackLeft(day + 1, nights);
   const boost = boostFor(day, 'night', nights);
-  const pts = Math.round(base * (buff ? RULES.comebackMultiplier : 1) * (boost ? RULES.perfectWeekBoost : 1));
+  const pts = Math.round(base * (boost ? RULES.perfectWeekBoost : 1));
   return {
     dur, inWin, outside, ratio, winLen: win.len, sim, isFirst, prevMissing, perfect, ratee,
-    ptsIn, ptsOut, cells, cellsLost, gaugePct: regular ? gaugePct(cells) : 0, freeze, secondChance, simBonus, perfectBonus, base, buff, boost, pts,
+    ptsIn, ptsOut, cells, cellsLost, gaugePct: pct, freeze, simBonus, perfectBonus, base, buff: false, boost, pts,
   };
 }
 
@@ -263,13 +250,8 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
 }
 
 /** Advice under a saved night (same text on the full screen and in the detail sheet). */
-export function nightTip(r: NightResult, bounds: Bounds): string {
-  if (r.ratee) {
-    if (r.secondChance === false) return '';
-    const need = Math.ceil((windowOf(bounds).len * RULES.comebackThreshold) / 10) * 10;
-    return `Dors au moins ${fmtDur(need)} dans les bornes demain et gagne 25 % de pdv en plus.`;
-  }
-  if (r.isFirst) return 'Première nuit : la régularité se calcule à partir de demain.';
+export function nightTip(r: NightResult): string {
+  if (r.isFirst && !r.ratee) return 'Première nuit : la régularité se calcule à partir de demain.';
   // No « Dors de 22h à 8h demain pour une nuit parfaite » advice any more (Ewen, 06/12 22:20).
   return '';
 }

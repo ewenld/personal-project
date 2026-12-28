@@ -352,13 +352,13 @@ export function App({ repo, account, onboarding }: Props) {
         )}
         {panel === 'feedback' && reachedGoal && !goalSeen && <GaugeFullScreen onClose={() => setGoalSeen(true)} />}
         {panel === 'feedback' && !(reachedGoal && !goalSeen) && detailDay !== null && state.nights[detailDay] && (
-          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds}
+          <NightDoneScreen night={state.nights[detailDay]}
             onClose={afterPts} />
         )}
         {panel === 'goal' && <GaugeFullScreen onClose={close} />}
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
-          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} day={detailDay}
+          <NightDoneScreen night={state.nights[detailDay]} day={detailDay}
             naps={state.naps[detailDay] ?? []} showTip={detailDay === app.today} onClose={close} />
         )}
         {showRecap && recapWeek !== null && (

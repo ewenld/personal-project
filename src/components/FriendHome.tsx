@@ -98,7 +98,7 @@ export function FriendHome({ social, friend, monday, today, weeks, onExit, exitL
           onPick={(w) => { setShown(w); close(); }} />
       )}
       {detail && detailDay !== null && week && (
-        <NightDoneScreen night={detail} bounds={week.bounds} day={detailDay} naps={week.naps[detailDay] ?? []}
+        <NightDoneScreen night={detail} day={detailDay} naps={week.naps[detailDay] ?? []}
           showTip={false} friendName={name} onClose={close} />
       )}
     </main>

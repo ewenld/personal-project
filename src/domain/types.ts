@@ -49,13 +49,12 @@ export interface NightResult {
   gaugePct?: number;
   /** a « Gel de série » was used: for this night (off its usual times) or for the day before (not saved) */
   freeze?: 'night' | 'day';
-  /** off-track night: the next one can still earn the +25 % comeback; missing on nights saved before this rule */
-  secondChance?: boolean;
   /** pdv of the regularity bonus: 5 % of the hours' pdv per regular night in a row */
   simBonus: number;
   perfectBonus: number;
   base: number;
   /** back on track after an off-track night: × 1.25 */
+  /** « Retour dans les rails » (+25 %), removed on 29/12 (Ewen): only on nights saved before */
   buff: boolean;
   /** perfect-week boost: × 2 */
   boost: boolean;

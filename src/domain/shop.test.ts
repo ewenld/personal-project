@@ -57,17 +57,17 @@ describe('gel de série (Ewen, 28/12)', () => {
   const P: [string, string] = ['22:00', '08:00'], LATE: [string, string] = ['02:00', '09:00'];
   const res = (s: ReturnType<typeof from>, i: number) => s.nights[D + 4 + i].res;
 
-  it('keeps the gauge through one late night, without its bonus; the +25 % after a short night stays', () => {
+  it('keeps the gauge through one late night, without its bonus', () => {
     const s = from([LATE, P], true);
-    expect([res(s, 0).freeze, res(s, 0).cells, res(s, 0).simBonus, res(s, 0).pts, res(s, 0).secondChance]).toEqual(['night', 3, 0, 65, true]);
-    expect([res(s, 1).freeze, res(s, 1).cells, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, true, 169]);
-    expect(res(from([LATE, P], false), 1).cells).toBe(2); // without it: 3 − 2 + 1
+    expect([res(s, 0).freeze, res(s, 0).cells, res(s, 0).simBonus, res(s, 0).pts]).toEqual(['night', 3, 0, 65]);
+    expect([res(s, 1).freeze, res(s, 1).cells, res(s, 1).pts]).toEqual([undefined, 4, 135]);
+    expect(res(from([LATE, P], false), 1).cells).toBe(1); // without it: 3 − 3 + 1
   });
 
   it('skips one day not saved: no pdv for it, the gauge goes on', () => {
     const s = from([null, P], true);
     expect(s.nights[D + 4]).toBeUndefined();
-    expect([res(s, 1).freeze, res(s, 1).cells, res(s, 1).buff]).toEqual(['day', 4, true]);
+    expect([res(s, 1).freeze, res(s, 1).cells]).toEqual(['day', 4]);
     // two days in a row are too many: the gel stays in reserve
     const two = from([null, null, P], true);
     expect([res(two, 2).freeze, res(two, 2).cells, freezeInReserve(two)]).toEqual([undefined, 1, true]);

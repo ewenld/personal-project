@@ -37,12 +37,15 @@ export function GaugeCard({ cells, atRisk }: { cells: number; atRisk: boolean })
 /** Night result: the cell that fills with the pdv it brings, or the cells lost. */
 export function GaugeResult({ r }: { r: NightResult }) {
   const cells = r.cells ?? 0, lost = r.cellsLost ?? 0;
-  const regular = !!r.gaugePct;
+  // first cell after an off-track night with an empty gauge: filled, but no bonus yet
+  const warm = cells === 1 && !r.gaugePct && !lost && !r.freeze;
+  const regular = !!r.gaugePct || warm;
   return (
     <div className="nd-gauge">
       <Gauge cells={cells} fresh={regular && cells < GAUGE_CELLS} lost={regular ? 0 : lost} />
-      {regular && <p>Bonus de régularité <b>+{r.gaugePct}{'\u00a0'}% (+{r.simBonus} pdv)</b></p>}
-      {r.prevMissing && !r.freeze && lost > 0 && regular && <p>{GAUGE_LOSS} cases perdues pour hier, 1 regagnée</p>}
+      {warm && <p><b>1re case remplie.</b> Ton bonus revient à la prochaine nuit régulière.</p>}
+      {!warm && regular && <p>Bonus de régularité <b>+{r.gaugePct}{'\u00a0'}% (+{r.simBonus} pdv)</b></p>}
+      {r.prevMissing && !r.freeze && lost > 0 && regular && <p>{plural(lost + 1)} perdues pour hier, 1 regagnée</p>}
       {r.freeze === 'night' ? <p>Gel de série utilisé : <b>ta jauge ne bouge pas</b></p>
         : !regular && lost > 0 ? <p><b>{plural(lost)} perdue{lost > 1 ? 's' : ''}.</b> Une nuit à tes heures habituelles en remplit une.</p>
         : !regular && <p>Une nuit à tes heures habituelles remplit une case.</p>}

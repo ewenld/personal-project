@@ -168,7 +168,7 @@ function WeekScreen({ s, p }: { s: WeekStats; p: WeekStats | null }) {
   // Boost x2 (Ewen, 20/12) : une nuit parfaite de plus que la semaine d'avant (N+1), ou une semaine parfaite.
   const target = Math.min(7, s.full + 1);
   const note = s.isPerfect
-    ? 'Semaine parfaite ! Tes 7 nuits ont rempli toute ta fenêtre. Ta nuit de dimanche à lundi et tes siestes de lundi comptent double, en plus des +25 %.'
+    ? 'Semaine parfaite ! Tes 7 nuits ont rempli toute ta fenêtre. Ta nuit de dimanche à lundi et tes siestes de lundi comptent double.'
     : s.boost
       ? `${s.full} ${nights(s.full)} cette semaine, contre ${s.prevFull} la semaine d'avant : bravo ! Ta nuit de dimanche à lundi et tes siestes de lundi comptent double.`
       : `${s.full ? `${s.full} ${nights(s.full)}` : 'Aucune nuit parfaite'} cette semaine. Fais-en au moins ${target} d'ici dimanche prochain pour décrocher le boost x2 le lundi suivant.`;

@@ -118,13 +118,13 @@ describe('night points', () => {
     expect([0, 1, 2, 3, 4, 5].map(gaugePct)).toEqual([0, 10, 15, 20, 25, 30]);
   });
 
-  it('loses 2 cells for one bad night, and one good night is enough to fill again (Ewen, 28/12)', () => {
+  it('loses 3 cells for one bad night, and one good night is enough to fill again (Ewen, 28/12)', () => {
     const R: [string, string] = ['23:00', '07:00'], SHORT: [string, string] = ['03:00', '08:00'];
     const s = withNights([R, R, R, R, R, R, SHORT, R, R]);
-    expect([5, 6, 7, 8].map((i) => [res(s, MON + i).cells, res(s, MON + i).cellsLost, res(s, MON + i).gaugePct])).toEqual([[5, 0, 30], [3, 2, 0], [4, 0, 25], [5, 0, 30]]);
-    // a day not saved costs the same 2 cells, then the regular night fills one
+    expect([5, 6, 7, 8].map((i) => [res(s, MON + i).cells, res(s, MON + i).cellsLost, res(s, MON + i).gaugePct])).toEqual([[5, 0, 30], [2, 3, 0], [3, 0, 20], [4, 0, 25]]);
+    // a day not saved costs the same 3 cells, then the regular night fills one
     const m = withNights([R, R, R, R, R, R, null, R]);
-    expect([res(m, MON + 7).cells, res(m, MON + 7).cellsLost]).toEqual([4, 1]);
+    expect([res(m, MON + 7).cells, res(m, MON + 7).cellsLost]).toEqual([3, 2]);
     // never below 0, and a short night is never regular, even at the same times
     expect(res(withNights([SHORT, SHORT, SHORT]), MON + 2).cells).toBe(0);
   });
@@ -132,39 +132,28 @@ describe('night points', () => {
   it('counts new hours from their second night', () => {
     const R: [string, string] = ['22:00', '06:00'], N: [string, string] = ['00:00', '08:30'];
     const s = withNights([R, R, R, R, N, N]);
-    expect([3, 4, 5].map((i) => res(s, MON + i).cells)).toEqual([3, 1, 2]);
-  });
-
-  it('gives the +25 % comeback once in 7 days', () => {
-    const bad: [string, string] = ['02:00', '08:00'], P: [string, string] = ['22:00', '08:00'];
-    const s = withNights([bad, P, bad, P, bad, P, bad, P, bad, P]);
-    expect([1, 3, 5, 7, 9].map((i) => res(s, MON + i).buff)).toEqual([true, false, false, false, true]);
-    expect([0, 2, 6].map((i) => res(s, MON + i).secondChance)).toEqual([true, false, false]);
-    expect(nightTip(res(s, MON + 2), bounds)).toBe('');
+    expect([3, 4, 5].map((i) => res(s, MON + i).cells)).toEqual([3, 0, 1]);
   });
 
   it('pays regular 8 h nights more than swinging between 6 h and a perfect night', () => {
     const total = (s: AppState) => Object.values(s.nights).reduce((t, n) => t + n.res.pts, 0);
     const fill = (a: [string, string], b: [string, string]) => withNights(Array.from({ length: 28 }, (_, i) => (i % 2 ? b : a)));
-    expect(total(fill(['23:00', '07:00'], ['23:00', '07:00']))).toBeGreaterThan(total(fill(['02:00', '08:00'], ['22:00', '08:00'])));
+    const swing = total(fill(['01:00', '07:00'], ['22:00', '08:00']));
+    expect(total(fill(['23:00', '07:00'], ['23:00', '07:00']))).toBeGreaterThan(swing);
+    // even with one late Saturday a week
+    const late = withNights(Array.from({ length: 28 }, (_, i): [string, string] => (i % 7 === 5 ? ['02:30', '10:30'] : ['23:00', '07:00'])));
+    expect(total(late)).toBeGreaterThan(swing);
+  });
+
+  it('gives no +25 % after an off-track night any more (Ewen, 29/12); an empty gauge fills its first cell without a bonus', () => {
+    const P: [string, string] = ['22:00', '08:00'];
+    const s = withNights([P, ['02:00', '08:00'], P, P]);
+    expect([2, 3].map((i) => [res(s, MON + i).buff, res(s, MON + i).cells, res(s, MON + i).gaugePct, res(s, MON + i).pts])).toEqual([[false, 1, 0, 110], [false, 2, 15, 125]]);
   });
 
   it('allows 30 minutes of gap and sleeping past the bounds for a perfect night', () => {
     expect(res(withNights([['22:00', '08:00'], ['21:30', '08:30']]), MON + 1).perfect).toBe(true);
     expect(res(withNights([['22:00', '08:00'], ['22:00', '06:00']]), MON + 1).perfect).toBe(false);
-  });
-
-  it('multiplies the total by 1.25 when getting back on track', () => {
-    const r = res(withNights([['01:30', '06:00'], ['22:00', '07:00']]), MON + 1);
-    expect([r.buff, r.pts]).toEqual([true, 113]);
-  });
-
-  it('needs at least 80 % of the window to get back on track', () => {
-    // 7h30 of a 10h window after an off-track night: not off track, but no × 1.25
-    const r = res(withNights([['01:30', '06:00'], ['00:30', '08:00']]), MON + 1);
-    expect([r.ratee, r.buff]).toEqual([false, false]);
-    // 8h: × 1.25
-    expect(res(withNights([['01:30', '06:00'], ['00:00', '08:00']]), MON + 1).buff).toBe(true);
   });
 
   it('calls a night off track below 70 % of the window, whatever the regularity', () => {
@@ -174,14 +163,11 @@ describe('night points', () => {
     // whole window but 2 h later than yesterday: regularity 40 %, not off track any more
     const late = res(withNights([['20:00', '06:00'], ['22:00', '08:00']]), MON + 1);
     expect([late.sim, late.ratee]).toEqual([0.4, false]);
-    // so the next night gets no × 1.25
-    const next = res(withNights([['20:00', '06:00'], ['22:00', '08:00'], ['22:00', '08:00']]), MON + 2);
-    expect(next.buff).toBe(false);
   });
 
-  it('treats a night not saved as off track, then × 1.25; the night is still compared with the last regular one', () => {
+  it('treats a night not saved as off track; the next one is still compared with the last regular one', () => {
     const r = res(withNights([['22:00', '08:00'], null, ['22:00', '08:00']]), MON + 2);
-    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 1, false, true, 150]);
+    expect([r.prevMissing, r.sim, r.ratee, r.pts]).toEqual([true, 1, false, 120]);
   });
 });
 
@@ -196,16 +182,6 @@ describe('perfect week boost', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']]);
     expect([res(s, MON + 6).boost, res(s, MON + 7).boost, res(s, MON + 8).boost]).toEqual([false, true, false]);
     expect(res(s, MON + 7).pts).toBe(280);
-  });
-
-  it('stacks with the × 1.25 comeback', () => {
-    // The rule multiplies both; after a perfect week the Sunday night is never off track,
-    // so check the formula on a boost Monday whose Sunday night counts as off track.
-    const week = withNights(PERFECT_WEEK);
-    const sunday = week.nights[MON + 6];
-    const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true, cells: 0 } } } };
-    const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
-    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 300]);
   });
 
   it('shows the « x2 boost » badge from Sunday 20:00 of a perfect week, then all Monday', () => {
@@ -270,7 +246,7 @@ describe('week stats', () => {
     const s = withNights([['22:00', '08:00'], null, ['22:00', '07:00']]);
     // seen on Thursday before saving: Monday and Wednesday count, the missed Tuesday does not
     const st = weekStats(MON, MON + 3, s.nights, s.naps);
-    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([2, '9h30', 110 + 124]);
+    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([2, '9h30', 110 + 99]);
     // Ewen's example: 7 h slept, then a missed night = 7 h on average
     const t = withNights([['00:00', '07:00'], null]);
     expect(fmtDur(weekStats(MON, MON + 2, t.nights, t.naps).avg!)).toBe('7h');
@@ -334,15 +310,11 @@ describe('recap and history', () => {
 
 describe('nightTip and the saved-night pill', () => {
   const B = { start: 22 * 60, end: 8 * 60 };
-  it('asks for 80 % of the window after an off-track night', () => {
-    const r = res(withNights([['01:30', '06:00']]), MON);
-    expect(nightTip(r, B)).toBe('Dors au moins 8h dans les bornes demain et gagne 25 % de pdv en plus.');
-  });
   it('gives no perfect-night advice when part of the window was missed', () => {
     const r = res(withNights([['22:00', '08:00'], ['22:30', '07:00']]), MON + 1);
-    expect([r.perfect, nightTip(r, B)]).toEqual([false, '']);
+    expect([r.perfect, nightTip(r)]).toEqual([false, '']);
     const p = res(withNights([['22:00', '08:00'], ['21:00', '08:00']]), MON + 1);
-    expect([p.perfect, nightTip(p, B)]).toEqual([true, '']);
+    expect([p.perfect, nightTip(p)]).toEqual([true, '']);
   });
   it('writes the times like Ewen asked (« entre 00h30 et 6h »)', () => {
     expect([fmtClock(30), fmtClock(360), fmtClock(1410), fmtClock(1440 + 540)]).toEqual(['00h30', '6h', '23h30', '9h']);

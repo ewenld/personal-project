@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../domain/types.ts';
 import { fmtDur, fmtLong } from '../domain/time.ts';
 import { fmtClock } from '../domain/scoring.ts';
 import { windowOf } from '../domain/nights.ts';
-import type { FeedPost, LadderRow, Social } from '../data/social.ts';
+import type { FeedPost, LadderRow, NewsPost, Social, Talk } from '../data/social.ts';
 import { Avatar } from './Avatar.tsx';
 
 /**
@@ -40,6 +40,11 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
     return fresh;
   }, fail), [social, today]);
   useEffect(() => { setOldest(today - 1); setDone(false); reload(today - 1, today); }, [reload, today]);
+
+  const [news, setNews] = useState<NewsPost[]>([]);
+  // no message shown if it can't be read: the nights matter more
+  const loadNews = useCallback(() => social.news().then(setNews, () => undefined), [social]);
+  useEffect(() => { loadNews(); }, [loadNews]);
 
   // endless scroll: the line at the bottom of the feed loads the two days before when it comes near the screen
   const end = useRef<HTMLParagraphElement>(null);
@@ -79,6 +84,14 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
     });
     return () => { alive = false; };
   }, [openNight]); // eslint-disable-line react-hooks/exhaustive-deps
+  const talkNews = talk ? news.find((n) => n.id === talk.key) ?? null : null;
+  const newsCard = (n: NewsPost) => (
+    <NewsCard key={n.id} news={n} social={social} today={today} me={me} onLiked={loadNews} setError={setError} onTalk={() => setTalk({ key: n.id })} />
+  );
+  // each message sits above the nights of its day, and goes down with the feed
+  const shownNews = news.filter((n) => n.day <= today && (done || n.day >= oldest));
+  const newsBefore = (i: number) => shownNews.filter((n) => n.day >= posts![i].day && (i === 0 || n.day < posts![i - 1].day));
+  const lastDay = posts?.length ? posts[posts.length - 1].day : Infinity;
   const talkPost = talk ? posts?.find((p) => keyOf(p) === talk.key) ?? null : null;
   const props = { social, today, me, onLiked: reload, onOpenFriend, setError, onTalk: (p: FeedPost) => setTalk({ key: keyOf(p) }) };
   return (
@@ -88,12 +101,27 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
       {error && <p className="err">{error}</p>}
       {posts === null && !error && <p className="note">Chargement…</p>}
       {/* no « Ce matin » / « Hier » headings: each post already says its day (Ewen 22/12) */}
-      {posts?.map((p) => <Post key={p.author.userId + p.day} post={p} {...props} />)}
+      {posts?.map((p, i) => (
+        <Fragment key={p.author.userId + p.day}>
+          {newsBefore(i).map(newsCard)}
+          <Post post={p} {...props} />
+        </Fragment>
+      ))}
+      {ready && shownNews.filter((n) => n.day < lastDay).map(newsCard)}
       {ready && !done && <p ref={end} className="note feed-more" role="status">Chargement…</p>}
       {done && posts?.length === 0 && <p className="note">Les nuits de tes amis apparaîtront ici chaque matin.</p>}
       {talk && talkPost && (
-        <Discussion key={talk.key} post={talkPost} today={today} onClose={() => setTalk(null)}
-          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(async () => { await reload(talkPost.day, talkPost.day); })} />
+        <Discussion key={talk.key} talk={talkPost} onClose={() => setTalk(null)}
+          onSend={(body) => social.comment(talkPost.author.userId, talkPost.day, body).then(async () => { await reload(talkPost.day, talkPost.day); })}>
+          <NightHead post={talkPost} today={today} />
+        </Discussion>
+      )}
+      {talkNews && (
+        <Discussion key={talkNews.id} talk={talkNews} onClose={() => setTalk(null)}
+          onSend={(body) => social.commentNews(talkNews.id, body).then(loadNews)}>
+          <p className="post-title">{talkNews.title}</p>
+          <p className="talk-meta">{newsWhen(talkNews.day, today)}</p>
+        </Discussion>
       )}
     </>
   );
@@ -115,27 +143,10 @@ function postText(p: FeedPost, today: Day) {
 
 function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onTalk }: {
   post: FeedPost; social: Social; today: Day; me: { name: string; photo: string | null };
-  /** the like is saved: read the feed again, so that the discussion shows it too */
   onLiked: (from: Day, to: Day) => void;
   onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost) => void;
 }) {
-  const [cheered, setCheered] = useState(p.cheered);
-  useEffect(() => setCheered(p.cheered), [p.cheered]);
   const { r, kind, who, when, recent, title } = postText(p, today);
-  const likes = p.cheers - (p.cheered ? 1 : 0) + (cheered ? 1 : 0);
-  // your photo comes and goes at once, without waiting for the server
-  const others = p.cheerers.filter((m) => !m.isMe);
-  const likers = (cheered ? [{ userId: 'me', ...me }, ...others] : others).slice(0, 3);
-  const lastTap = useRef(0);
-
-  const toggle = () => {
-    const on = !cheered, tap = ++lastTap.current;
-    setCheered(on);
-    social.cheer(p.author.userId, p.day, on).then(
-      () => { if (tap === lastTap.current) onLiked(p.day, p.day); },
-      (e: Error) => { setCheered(!on); setError(e.message); },
-    );
-  };
   const head = (
     <>
       <Avatar name={p.author.name} photo={p.author.photo} badge={p.author.badge} />
@@ -160,11 +171,43 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
           <WeekMini post={p} today={today} />
         </>
       )}
+      <PostFoot talk={p} me={me} onTalk={() => onTalk(p)} setError={setError}
+        onCheer={(on) => social.cheer(p.author.userId, p.day, on)} onLiked={() => onLiked(p.day, p.day)} />
+    </article>
+  );
+}
+
+/** Under a post: who liked, how many comments, then the like and comment buttons. */
+function PostFoot({ talk: p, me, onCheer, onLiked, onTalk, setError }: {
+  talk: Talk; me: { name: string; photo: string | null };
+  onCheer: (on: boolean) => Promise<void>;
+  /** the like is saved: read the post again, so that the discussion shows it too */
+  onLiked: () => void;
+  onTalk: () => void; setError: (e: string | null) => void;
+}) {
+  const [cheered, setCheered] = useState(p.cheered);
+  useEffect(() => setCheered(p.cheered), [p.cheered]);
+  const likes = p.cheers - (p.cheered ? 1 : 0) + (cheered ? 1 : 0);
+  // your photo comes and goes at once, without waiting for the server
+  const others = p.cheerers.filter((m) => !m.isMe);
+  const likers = (cheered ? [{ userId: 'me', ...me }, ...others] : others).slice(0, 3);
+  const lastTap = useRef(0);
+
+  const toggle = () => {
+    const on = !cheered, tap = ++lastTap.current;
+    setCheered(on);
+    onCheer(on).then(
+      () => { if (tap === lastTap.current) onLiked(); },
+      (e: Error) => { setCheered(!on); setError(e.message); },
+    );
+  };
+  return (
+    <>
       {(likes > 0 || p.comments.length > 0) && (
         <div className="post-sum">
           <span className="post-likes">{likes > 0 && <><Likers people={likers} />{likes} vague{likes > 1 ? 's' : ''} d'encouragement</>}</span>
           {p.comments.length > 0 && (
-            <button type="button" className="link" onClick={() => onTalk(p)}>
+            <button type="button" className="link" onClick={() => onTalk()}>
               {p.comments.length} commentaire{p.comments.length > 1 ? 's' : ''}
             </button>
           )}
@@ -174,10 +217,28 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
         <button type="button" className={`act like${cheered ? ' on' : ''}`} onClick={toggle} aria-pressed={cheered} aria-label="Envoyer une vague d'encouragement">
           {ICON_LIKE}
         </button>
-        <button type="button" className="act" onClick={() => onTalk(p)} aria-label="Commenter">
+        <button type="button" className="act" onClick={() => onTalk()} aria-label="Commenter">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" /></svg>
         </button>
       </div>
+    </>
+  );
+}
+
+/** « aujourd'hui », « hier », « vendredi 25 décembre » */
+const newsWhen = (day: Day, today: Day) => (day >= today ? "aujourd'hui" : day === today - 1 ? 'hier' : fmtLong(day).toLowerCase());
+
+/** A message of Slip (Ewen, 28/12: « Mise à jour : … »): no author, a violet card, liked and commented like a night. */
+function NewsCard({ news: n, social, today, me, onLiked, onTalk, setError }: {
+  news: NewsPost; social: Social; today: Day; me: { name: string; photo: string | null };
+  onLiked: () => void; onTalk: () => void; setError: (e: string | null) => void;
+}) {
+  return (
+    <article className="post post-news" aria-label={n.title}>
+      <span className="note">{newsWhen(n.day, today)}</span>
+      <p className="post-title">{n.title}</p>
+      {n.body.map((t) => <p key={t}>{t}</p>)}
+      <PostFoot talk={n} me={me} onTalk={onTalk} setError={setError} onCheer={(on) => social.cheerNews(n.id, on)} onLiked={onLiked} />
     </article>
   );
 }
@@ -215,14 +276,16 @@ export function ago(iso: string, now = Date.now()): string {
  * the back arrow sends it back to the right. Top: the week chart, the title, « name · ce matin · duration »,
  * the likes with the photos of who liked, then the comments; « Ajouter un commentaire » + « Envoyer » at the bottom.
  */
-function Discussion({ post: p, today, onClose, onSend }: {
-  post: FeedPost; today: Day; onClose: () => void; onSend: (body: string) => Promise<void>;
+function Discussion({ talk: p, children, onClose, onSend }: {
+  talk: Talk;
+  /** what it is about: the night, or the message of Slip */
+  children: ReactNode;
+  onClose: () => void; onSend: (body: string) => Promise<void>;
 }) {
   const [leaving, setLeaving] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const { r, kind, when, title } = postText(p, today);
   const back = () => { setLeaving(true); setTimeout(onClose, 220); };
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -239,9 +302,7 @@ function Discussion({ post: p, today, onClose, onSend }: {
         <h1>Discussion</h1>
       </header>
       <div className="talk-body">
-        {kind !== 'short' && <WeekMini post={p} today={today} />}
-        <p className="post-title">{title}</p>
-        <p className="talk-meta">{p.author.name} · {when}{kind !== 'short' && ` · ${fmtDur(r.dur)}`}</p>
+        {children}
         <div className="talk-cheers">
           {ICON_LIKE}
           <b>{p.cheers}</b>
@@ -264,6 +325,18 @@ function Discussion({ post: p, today, onClose, onSend }: {
         <button type="submit" className="talk-send" disabled={!text.trim() || busy}>Envoyer</button>
       </form>
     </div>
+  );
+}
+
+/** Top of the discussion of a night: the week chart, the title, « name · ce matin · duration ». */
+function NightHead({ post: p, today }: { post: FeedPost; today: Day }) {
+  const { r, kind, when, title } = postText(p, today);
+  return (
+    <>
+      {kind !== 'short' && <WeekMini post={p} today={today} />}
+      <p className="post-title">{title}</p>
+      <p className="talk-meta">{p.author.name} · {when}{kind !== 'short' && ` · ${fmtDur(r.dur)}`}</p>
+    </>
   );
 }
 

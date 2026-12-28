@@ -698,6 +698,9 @@ div.post-who { cursor: default; }
 .post-title { font: 700 17px/22px var(--font-ds); }
 .post-title.pt-gold { color: #f3be4f; }
 .post-meta { font: 400 13px/18px var(--font-ds); color: #cbb8f5; }
+/* message de Slip dans le fil (Ewen, 28/12) */
+.post.post-news { background: linear-gradient(160deg, rgba(154,120,220,.34), rgba(154,120,220,.12)); border-color: rgba(185,162,236,.5); font: 400 15px/22px var(--font-ds); color: var(--ink); }
+.post-news > .note { font-size: 12px; line-height: 16px; }
 .post-stats { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 28px; }
 .post-stats div { display: flex; flex-direction: column; gap: 2px; }
 .post-stats div + div { padding-left: 28px; border-left: 1px solid rgba(255,255,255,.12); margin-left: -14px; }

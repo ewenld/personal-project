@@ -819,3 +819,5 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .freeze-sheet { align-items: center; text-align: center; }
 .freeze-sheet .si-emoji { margin-inline: auto; background: rgba(120,200,255,.14); }
 .freeze-sheet .btn { width: 100%; flex: none; }
+.freeze-sheet h2 { padding-inline: 44px; }
+.freeze-sheet .btn.secondary { background: transparent; border-color: var(--panel-line); color: var(--ink); }

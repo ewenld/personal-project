@@ -440,7 +440,8 @@ revoke all on public.groups, public.group_members from anon, authenticated;
 -- Deux classements ont chacun leur zone (Ewen, 22/12) : points de vie, et heures de sommeil (siestes comprises).
 -- Il faut un score au-dessus de 0 dans la semaine et au moins 2 membres dans le groupe. Une personne reçoit un seul
 -- bonus par semaine, le meilleur de tous ses groupes et des deux classements (Ewen, 22/12 : « Seul le meilleur des deux »).
--- Le bonus de la semaine `week` compte dans les pdv de la semaine suivante (week + 7).
+-- Le bonus s'ajoute au total de pdv (shop, pdv_balance), jamais aux pdv d'une semaine : il ne donne pas d'avance
+-- dans le classement de la semaine d'après (Ewen, 28/12).
 -- Même règle que zoneEnd / ZONE_PTS (src/domain/results.ts).
 create table if not exists public.zone_bonuses (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -463,18 +464,11 @@ create policy "zone bonus : lecture des siens" on public.zone_bonuses
 revoke all on public.zone_bonuses from anon, authenticated;
 grant select on public.zone_bonuses to authenticated;
 
--- Bonus versé dans la semaine qui commence le lundi p_monday (gagné le dimanche d'avant).
-create or replace function app_private.bonus_in(p_user uuid, p_monday int) returns int
-language sql stable as $$
-  select coalesce((select b.pts from public.zone_bonuses b where b.user_id = p_user and b.week = p_monday - 7), 0)
-$$;
-
--- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes + zone bonus versé ce lundi).
+-- pdv d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes, sans la zone bonus).
 create or replace function app_private.week_pts(p_user uuid, p_monday int) returns int
 language sql stable as $$
   select (coalesce((select sum(n.pts) from public.nights n where n.user_id = p_user and n.day between p_monday and p_monday + 6), 0)
-        + coalesce((select sum(z.pts) from public.naps z where z.user_id = p_user and z.day between p_monday and p_monday + 6), 0)
-        + app_private.bonus_in(p_user, p_monday))::int
+        + coalesce((select sum(z.pts) from public.naps z where z.user_id = p_user and z.day between p_monday and p_monday + 6), 0))::int
 $$;
 
 -- Minutes dormies d'une personne sur la semaine qui commence le lundi p_monday (nuits + siestes). Même calcul que activity.ts.
@@ -634,7 +628,6 @@ begin
     'bounds_start', p.bounds_start,
     'bounds_end', p.bounds_end,
     'badge', app_private.badge_of(p_friend),
-    'bonus', app_private.bonus_in(p_friend, p_monday),
     'nights', coalesce((
       select jsonb_agg(jsonb_build_object('day', n.day, 'bed', n.bed, 'wake', n.wake,
         'bounds_start', n.bounds_start, 'bounds_end', n.bounds_end, 'res', n.res) order by n.day)
@@ -643,6 +636,7 @@ begin
       select jsonb_agg(jsonb_build_object('day', z.day, 'start_min', z.start_min, 'end_min', z.end_min, 'res', z.res) order by z.id)
       from public.naps z where z.user_id = p_friend and z.day between p_monday and p_monday + 6), '[]'::jsonb));
 end $$;
+drop function if exists app_private.bonus_in(uuid, int); -- le bonus ne compte plus dans une semaine (Ewen, 28/12)
 
 create or replace function public.create_group(p_name text)
 returns uuid

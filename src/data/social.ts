@@ -58,8 +58,6 @@ export interface FriendWeek {
   naps: Record<string, Nap[]>;
   /** ornament around the avatar (all their nights, not only this week's) */
   badge: Badge | null;
-  /** zone bonus pdv paid into a week, keyed by its Monday */
-  bonuses: Record<string, number>;
 }
 
 export interface FriendWeekRow {
@@ -70,8 +68,6 @@ export interface FriendWeekRow {
   nights: NightRow[];
   naps: NapRow[];
   badge?: Badge | null;
-  /** zone bonus pdv paid into the week asked for */
-  bonus?: number;
 }
 
 /** Address of the profile photo of `userId`, or null without a photo. Photos live in the public bucket « avatars »
@@ -79,13 +75,12 @@ export interface FriendWeekRow {
 export type PhotoUrl = (userId: string, version: number | null | undefined) => string | null;
 
 /** Turns the answer of friend_week (supabase/schema.sql) into what SleepChart draws. */
-export function toFriendWeek(r: FriendWeekRow, photo: string | null = null, monday?: Day): FriendWeek {
+export function toFriendWeek(r: FriendWeekRow, photo: string | null = null): FriendWeek {
   const nights: FriendWeek['nights'] = {};
   for (const n of r.nights) nights[n.day] = toNight(n);
   const naps: FriendWeek['naps'] = {};
   for (const z of r.naps) (naps[z.day] ??= []).push(toNap(z));
-  return { name: r.name, photo, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps, badge: r.badge ?? null,
-    bonuses: monday !== undefined && r.bonus ? { [monday]: r.bonus } : {} };
+  return { name: r.name, photo, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps, badge: r.badge ?? null };
 }
 
 /** A night in the feed (Ewen, 14/12 then 17/12 and 20/12 on the prototype): Strava-like post. */
@@ -206,7 +201,7 @@ export function createSocial(sb: SupabaseClient, userId: string) {
       const { data, error } = await sb.rpc('friend_week', { p_friend: friendId, p_monday: monday });
       if (error) return fail(error);
       const row = data as FriendWeekRow;
-      return toFriendWeek(row, photoUrl(friendId, row.photo_v), monday);
+      return toFriendWeek(row, photoUrl(friendId, row.photo_v));
     },
     /** Notes that you opened a friend's home or profile, for the back office (Ewen, 20/12). Never fails. */
     logView(friendId: string, kind: 'home' | 'profile'): void {

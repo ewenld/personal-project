@@ -335,13 +335,13 @@ describe('friend groups (SQL)', () => {
       { name: 'P0', place: 1, pts: 100 }, { name: 'P1', place: 1, pts: 100 }, { name: 'P2', place: 3, pts: 50 }, { name: 'Zoé', place: 1, pts: 100 },
     ]);
 
-    // The bonus counts in the next week: in the ladder, in friend_week and readable by its owner only.
+    // The bonus goes to the total of the shop, not to the next week's ladder (Ewen, 28/12); readable by its owner only.
     await login(big[0]);
     const next = await fresh.query<{ name: string; pts: number }>('select name, pts from public.group_ladder($1, $2, $3) where pts > 0', [gBig, W + 7, W + 7]);
-    expect(next.rows).toEqual([{ name: 'P0', pts: 100 }, { name: 'P1', pts: 100 }, { name: 'P2', pts: 50 }]);
-    const fw = (await fresh.query<{ w: FriendWeekRow }>('select public.friend_week($1, $2) as w', [big[1], W + 7])).rows[0].w;
-    expect(toFriendWeek(fw, null, W + 7).bonuses).toEqual({ [W + 7]: 100 });
-    expect(weekStats(W + 7, W + 7, {}, {}, { [W + 7]: 100 })).toMatchObject({ pts: 100, bonus: 100, avg: null });
+    expect(next.rows).toEqual([]);
+    const total = (await fresh.query<{ b: number; n: number }>(
+      'select app_private.pdv_balance($1) as b, app_private.week_pts($1, $2) as n', [big[0], W])).rows[0];
+    expect(total.b).toBe(total.n + 100);
     await fresh.query('set role authenticated');
     expect((await fresh.query('select user_id from public.zone_bonuses')).rows).toEqual([{ user_id: big[0] }]);
     await fresh.query('reset role');

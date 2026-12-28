@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-27",
+  "genere": "2026-12-28",
   "sources": [
     {
       "id": "S-origine",
@@ -3079,6 +3079,29 @@
       ],
       "citation": "Ok est-ce que on peut laisser le petit encart « recap de la semaine »\nTant que la semaine prochaine n'a pas commencé ?\nGenre c'est présent jusqu'à 1h avant le Lundi matin à la borne du réveil",
       "texte": "Puis : titre et bouton à la taille du texte « Ajouter une sieste » (20:19-20:20), « Non résultats très bien » (20:20), « oui » pour la mise en prod (23:44).\n\nCe qui est fait : sur l'accueil, sous les pdv de la semaine, un encart « Tes résultats de la semaine sont là ! » + « Voir mon récap » qui rouvre le récap ([[E-118]]) autant de fois qu'on veut, du dimanche 20 h au lundi 1 h avant la borne du réveil (`recapCardWeek`), si la semaine a des nuits. Le récap s'ouvre toujours seul le dimanche soir (proposition de Claude).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-133",
+      "titre": "Le bonus de la zone ne compte plus dans le classement de la semaine d'après",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T17:23+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJHQMiuvaHtjcmzfjcVWvBQW",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [
+        "E-116",
+        "E-125"
+      ],
+      "dans": [
+        "app"
+      ],
+      "citation": "Est-ce que tu peux faire en sorte... que genre les points de vie bonus qui sont accordés aux gens quand ils terminent premier du classement, ils soient distribués, mais qu'ils apparaissent pas dans le classement de la semaine d'après. Sinon ça donne un trop gros avantage.",
+      "texte": "Les 100 / 80 / 50 / 30 pdv sont toujours versés le dimanche à 20h. Ils s'ajoutent au total de pdv (le cœur violet, le shop), plus aux pdv de la semaine suivante. Cela remplace « comptés dans la semaine suivante » de [[E-116]].\n\nChoix de Claude (proposition) : « X pdv cette semaine » sur l'accueil et chez un ami ne compte plus le bonus non plus, pour afficher le même nombre que le classement. Les semaines passées sont recalculées sans bonus ; les bonus déjà versés ne changent pas.",
       "remplace_par": []
     }
   ]

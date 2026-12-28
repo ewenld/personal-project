@@ -74,8 +74,10 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
       {(!r.isFirst || r.buff || r.boost) && (
         <div className="nd-bonus">
           <p className="nd-bonus-title">Bonus</p>
-          {!r.isFirst && <p>Régularité avec hier <b>+{r.simBonus}</b></p>}
-          {r.buff && <p>Retour dans les rails <b>x1,25</b></p>}
+          {!r.isFirst && (r.streak
+            ? <p>{r.streak === 1 ? '1re nuit régulière' : `${r.streak}e nuit régulière de suite`} <b>+{r.streak * 10} % (+{r.simBonus} pdv)</b></p>
+            : <p>Régularité avec hier <b>+{r.simBonus}</b></p>)}
+          {r.buff && <p>Retour dans les rails <b>+25 %</b></p>}
           {r.boost && <p>Boost <b>x2</b></p>}
         </div>
       )}

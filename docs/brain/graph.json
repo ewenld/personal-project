@@ -210,6 +210,13 @@
       "date": "2026-12-28",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJHd53giyDCaS6RyKaT9rCza",
       "resume": "Écran après les pdv gagnés quand le sommeil de la semaine dépasse celui de la semaine dernière."
+    },
+    {
+      "id": "S-regularite-progressive",
+      "titre": "Rendre le bonus de régularité progressif",
+      "date": "2026-12-28",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "resume": "Bonus de +10 % à +70 % selon le nombre de nuits régulières de suite, comparé à l'alternance nuit ratée / bonne nuit."
     }
   ],
   "entrees": [
@@ -3173,6 +3180,50 @@
       ],
       "citation": "J’me dis que ça pourrait être sympa que au moment dans la semaine où ma courbe de sommeil dépasse celle de la semaine précédente alors on met met un msg genre\nVous faites mieux que la semaine dernière pour votre sommeil ! Continuez\n\nL’idée c’est que ça fasse suite à l’écran sur lequel on me montre les pdv gagnés",
       "texte": "Référence : un écran d'Alan (carte « Cette semaine / La semaine dernière », puis « Vous êtes en avance sur la semaine dernière »).\n\nChoix de Claude (proposition) : la courbe est le cumul des heures de sommeil depuis lundi (siestes comprises), comparé au même jour de la semaine dernière ; une seule fois par semaine ; jamais le lundi ; tutoiement comme le reste de l'app.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-137",
+      "titre": "Le bonus de régularité monte chaque nuit, de +10 % à +70 %",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:06+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-096"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Ok et le bonus de régularité ce serait bien de la changer\nGenre +10% si c’est le 1er jour régulier par rapport au premier\n+20% si c’est le 2e\nEtc jusqu’à +70%\n\nEt surtout que ça soit plus intéressant que de rater une nuit puis de faire une bonne nuit et de rater une nuit puis de faire une bonne nuit",
+      "texte": "Prototype seulement : dans l'app, la règle reste [[E-096]] (+10 pdv).\n\nChoix de Claude (propositions, à valider) :\n- le pourcentage porte sur les pdv de la nuit (heures + bonus nuit parfaite) ;\n- chaque nuit est comparée à la veille ([[E-024]]), pas à la première de la série ;\n- une nuit irrégulière, ratée ou non saisie remet la série à zéro ;\n- le retour dans les rails (+25 %) compte une seule fois en 7 jours. Sans cette limite, alterner 6 h et 10 h rapportait 3719 pdv en 4 semaines contre 3584 pour 8 h régulières chaque nuit ; avec elle, 3302.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-138",
+      "titre": "« +25 % » au lieu de « x1,25 » pour le retour dans les rails",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:07+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJGR3kHcPZLH218td9driSNH",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-006"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Au lieu de x1,25 dit +25%",
+      "texte": "Même calcul, seul le texte change, partout où l'app l'écrit. Prototype seulement.",
       "remplace_par": []
     }
   ]

@@ -161,7 +161,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
       )}
       <p className={`post-title${kind === 'perfect' ? ' pt-gold' : ''}`}>{title}</p>
       {kind === 'short' ? (
-        recent && <p className="post-meta">Seconde chance ce soir : {who ? 'ses' : 'tes'} pdv x1,25</p>
+        recent && r.secondChance !== false && <p className="post-meta">Seconde chance ce soir : +25 % sur {who ? 'ses' : 'tes'} pdv</p>
       ) : (
         <>
           <div className="post-stats">

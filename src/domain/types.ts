@@ -41,6 +41,11 @@ export interface NightResult {
   ratee: boolean;
   ptsIn: number;
   ptsOut: number;
+  /** regular nights in a row, this one included (0 to 7); missing on nights saved before this rule */
+  streak?: number;
+  /** off-track night: the next one can still earn the +25 % comeback; missing on nights saved before this rule */
+  secondChance?: boolean;
+  /** pdv of the regularity bonus: 10 % of the night per regular night in a row */
   simBonus: number;
   perfectBonus: number;
   base: number;

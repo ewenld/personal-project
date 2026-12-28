@@ -11,7 +11,10 @@ export const RULES = {
   perHourOut: 5,
   /** regularity with yesterday of at least this earns the bonus (Ewen, 06/12) */
   similarityThreshold: 0.8,
-  similarityBonus: 10,
+  /** each regular night in a row adds this share of the night's pdv… (Ewen, 28/12) */
+  streakStep: 0.1,
+  /** …up to this many nights (+70 %) */
+  streakMax: 7,
   perfectBonus: 50,
   /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
@@ -19,6 +22,8 @@ export const RULES = {
   comebackThreshold: 0.8,
   /** multiplier when you get back on track after an off-track night */
   comebackMultiplier: 1.25,
+  /** the comeback counts once in this many days, so that swinging never beats regular nights (proposal of Claude, 28/12) */
+  comebackEvery: 7,
   /** bedtime and wake-up within this many minutes of yesterday: 100 % on that side */
   regularityTolerance: 30,
   /** each extra half hour of gap removes this from that side */
@@ -45,6 +50,22 @@ export function sideScore(gap: number): number {
 export function regularity(a: NightTimes, b: NightTimes): number {
   const s = (sideScore(Math.abs(a.bed - b.bed)) + sideScore(Math.abs(a.wake - b.wake))) / 2;
   return Math.round(s * 100) / 100;
+}
+
+/** A night that keeps the regular streak going: close to yesterday's times, and not off track (proposal of Claude). */
+const isRegular = (sim: number | null, ratee: boolean): boolean => sim !== null && sim >= RULES.similarityThreshold && !ratee;
+
+/** Regular nights in a row up to `day`, counted from the saved nights (at most `streakMax`). */
+export function regularStreak(day: Day, nights: Nights): number {
+  let k = 0;
+  for (let d = day; k < RULES.streakMax && nights[d] && isRegular(nights[d].res.sim, nights[d].res.ratee); d--) k++;
+  return k;
+}
+
+/** The +25 % comeback is still available on `day`: not used in the 6 days before. */
+function comebackLeft(day: Day, nights: Nights): boolean {
+  for (let d = day - RULES.comebackEvery + 1; d < day; d++) if (nights[d]?.res.buff) return false;
+  return true;
 }
 
 /** The whole window slept. */
@@ -121,15 +142,18 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const ratee = ratio < RULES.offTrackThreshold;
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
-  const simBonus = sim !== null && sim >= RULES.similarityThreshold ? RULES.similarityBonus : 0;
   const perfectBonus = perfect ? RULES.perfectBonus : 0;
+  // +10 % of the night's pdv for the 1st regular night, +20 % for the 2nd… up to +70 %.
+  const streak = isRegular(sim, ratee) ? Math.min(RULES.streakMax, regularStreak(day - 1, nights) + 1) : 0;
+  const simBonus = Math.round((ptsIn + ptsOut + perfectBonus) * streak * RULES.streakStep);
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
-  const buff = prevRatee && ratio >= RULES.comebackThreshold;
+  const buff = prevRatee && ratio >= RULES.comebackThreshold && comebackLeft(day, nights);
+  const secondChance = ratee && comebackLeft(day + 1, nights);
   const boost = boostFor(day, 'night', nights);
   const pts = Math.round(base * (buff ? RULES.comebackMultiplier : 1) * (boost ? RULES.perfectWeekBoost : 1));
   return {
     dur, inWin, outside, ratio, winLen: win.len, sim, isFirst, prevMissing, perfect, ratee,
-    ptsIn, ptsOut, simBonus, perfectBonus, base, buff, boost, pts,
+    ptsIn, ptsOut, streak, secondChance, simBonus, perfectBonus, base, buff, boost, pts,
   };
 }
 
@@ -202,6 +226,7 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
 /** Advice under a saved night (same text on the full screen and in the detail sheet). */
 export function nightTip(r: NightResult, bounds: Bounds): string {
   if (r.ratee) {
+    if (r.secondChance === false) return '';
     const need = Math.ceil((windowOf(bounds).len * RULES.comebackThreshold) / 10) * 10;
     return `Dors au moins ${fmtDur(need)} dans les bornes demain et gagne 25 % de pdv en plus.`;
   }

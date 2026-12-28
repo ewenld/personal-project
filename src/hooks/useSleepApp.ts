@@ -101,6 +101,9 @@ export function useSleepApp(repo: Repository) {
     derived,
     statsOf: (monday: Day) => (state ? weekStats(monday, today, state.nights, state.naps) : null),
     addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),
+    /** The « Gel de série » to propose before saving, or null. */
+    freezeOffer: (bed: string, wake: string) => (state ? S.freezeOffer(state, today, bed, wake) : null),
+    addTodayNightFrozen: (bed: string, wake: string) => (state ? apply(S.addNightWithFreeze(state, today, bed, wake)) : 'Chargement…'),
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),
     /** Trades pdv for a shop item (Ewen, 17/12); returns the error message, or null. */

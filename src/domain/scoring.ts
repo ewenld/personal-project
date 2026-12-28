@@ -126,9 +126,9 @@ export function boostBadge(today: Day, evening: boolean, nights: Nights): boolea
 
 /**
  * Points of a night, frozen when the night is saved. `nights` holds the nights already saved.
- * `freezeReady`: a « Gel de série » is in reserve; it is used by itself when it saves the streak (Ewen, 28/12).
+ * `useFreeze`: the player accepted to use a « Gel de série » (Ewen, 28/12: only proposed when the streak breaks).
  */
-export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, freezeReady = false): NightResult {
+export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, useFreeze = false): NightResult {
   const win = windowOf(bounds);
   const dur = night.wake - night.bed;
   const inWin = inWindow(night, bounds);
@@ -143,7 +143,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   // Off-track night: less than 70 % of the window slept (regularity no longer counts).
   const ratee = ratio < RULES.offTrackThreshold;
   const before = streakAfter(prev ? day - 1 : day - 2, nights);
-  const canFreeze = freezeReady && before.streak >= RULES.freezeMinStreak;
+  const canFreeze = useFreeze && before.streak >= RULES.freezeMinStreak;
   if (!isFirst) {
     if (prev) {
       sim = regularity(night, before.ref ?? prev);

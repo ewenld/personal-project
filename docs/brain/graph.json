@@ -3246,8 +3246,8 @@
       "dans": [
         "prototype"
       ],
-      "citation": "Il y en a une, c'est créer un item dans le shop pour permettre de conserver une série. […] Donc il y a le gel de série, il y a le gel de jour. Il y aurait deux items.\n\nUn seul item",
-      "texte": "À la question « Je fais un seul item dans le proto, ou tu préfères les deux ? » :\n\n\nLe même gel couvre une nuit décalée ou ratée, et une nuit pas saisie. Prototype seulement.\n\nChoix de Claude (propositions, à valider) :\n- 300 pdv ; un seul en réserve, et le suivant s'achète 7 jours après l'utilisation du précédent ;\n- il s'utilise tout seul, seulement si la série a au moins 3 nuits ;\n- nuit décalée : pdv normaux, sans bonus de régularité, et la nuit suivante est comparée à la dernière nuit régulière ;\n- nuit pas saisie : 0 pdv et 0 heure, un seul jour peut être sauté ;\n- pas de « +25 % » après une nuit gelée.",
+      "citation": "Il y en a une, c'est créer un item dans le shop pour permettre de conserver une série. […] Donc il y a le gel de série, il y a le gel de jour. Il y aurait deux items.\n\nUn seul item\n\nNon juste proposé de l’utilisé quand j’ai casser un jour",
+      "texte": "À la question « Je fais un seul item dans le proto, ou tu préfères les deux ? » :\n\n\nPuis, à propos du gel qui s'utilisait tout seul :\n\n\nLe gel est donc proposé au moment de saisir la nuit qui casse la série, jamais utilisé sans accord. Le même gel couvre une nuit décalée ou ratée, et une nuit pas saisie. Prototype seulement.\n\nChoix de Claude (propositions, à valider) :\n- 300 pdv ; un seul en réserve, et le suivant s'achète 7 jours après l'utilisation du précédent ;\n- il est proposé seulement si la série a au moins 3 nuits ;\n- sans gel en réserve, on peut l'acheter à ce moment-là ;\n- nuit décalée : pdv normaux, sans bonus de régularité, et la nuit suivante est comparée à la dernière nuit régulière ;\n- nuit pas saisie : 0 pdv et 0 heure, un seul jour peut être sauté ;\n- pas de « +25 % » après une nuit gelée.",
       "remplace_par": []
     }
   ]

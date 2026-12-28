@@ -2,7 +2,7 @@
 import type { AppState, Bounds, Day, Nap, Night } from './types.ts';
 import { boundsError, nightError, toNight } from './nights.ts';
 import { RULES, evaluateNap, evaluateNight, napError } from './scoring.ts';
-import { freezeInReserve } from './shop.ts';
+import { balanceOf, buy, freezeInReserve, freezeWait, itemOf, priceOf } from './shop.ts';
 import { dateOf, mondayOf, parseHM, weekdayIdx } from './time.ts';
 
 export const DEFAULT_BOUNDS: Bounds = { start: 22 * 60, end: 8 * 60 };
@@ -14,14 +14,41 @@ export const emptyState = (today: Day, bounds: Bounds = DEFAULT_BOUNDS): AppStat
 });
 
 /** Saves the night that ends on `day`. Only once per day: a saved night cannot be changed. */
-export function addNight(s: AppState, day: Day, bed: string, wake: string, demo = false): Result {
+export function addNight(s: AppState, day: Day, bed: string, wake: string, demo = false, useFreeze = false): Result {
   if (s.nights[day]) return { state: null, error: 'La nuit du jour est déjà saisie.' };
   const times = toNight(bed, wake);
   const error = nightError(times);
   if (error) return { state: null, error };
-  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds, freezeInReserve(s)) };
+  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds, useFreeze && freezeInReserve(s)) };
   if (demo) night.demo = true;
   return { state: { ...s, nights: { ...s.nights, [day]: night } }, error: null };
+}
+
+export interface FreezeOffer {
+  /** why the streak breaks: this night, or yesterday not saved */
+  kind: 'night' | 'day';
+  streak: number;
+  /** pdv to pay now, or 0 with a gel in reserve */
+  price: number;
+}
+
+/** The « Gel de série » to propose before saving a night that breaks the streak, or null (Ewen, 28/12). */
+export function freezeOffer(s: AppState, day: Day, bed: string, wake: string): FreezeOffer | null {
+  const times = toNight(bed, wake);
+  if (s.nights[day] || nightError(times)) return null;
+  const { freeze, streak = 0 } = evaluateNight(times, day, s.nights, s.bounds, true);
+  if (!freeze) return null;
+  const price = freezeInReserve(s) ? 0 : priceOf(s, itemOf('gel')!);
+  if (price && (freezeWait(s, day) > 0 || balanceOf(s) < price)) return null;
+  // With yesterday frozen, this night is already counted in the streak.
+  const before = freeze === 'day' ? s.nights[day - 2].res : null;
+  return { kind: freeze, streak: before?.streak ?? streak, price };
+}
+
+/** Saves the night with a « Gel de série », bought on the spot when none is in reserve. */
+export function addNightWithFreeze(s: AppState, day: Day, bed: string, wake: string): Result {
+  const got = freezeInReserve(s) ? { state: s, error: null } : buy(s, 'gel', day);
+  return got.state ? addNight(got.state, day, bed, wake, false, true) : { state: null, error: got.error! };
 }
 
 /** Saves a nap of `day` (2 per day at most). */

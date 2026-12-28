@@ -1,4 +1,4 @@
-import { emptyState, addNight, addNap } from './state.ts';
+import { emptyState, addNight, addNap, addNightWithFreeze, freezeOffer } from './state.ts';
 import { freezeInReserve, freezeWait, balanceOf, buy, earnedPts, fmtPts } from './shop.ts';
 
 describe('pdv shop (Ewen, 17/12)', () => {
@@ -51,7 +51,7 @@ describe('gel de série (Ewen, 28/12)', () => {
     let s = emptyState(D);
     for (let i = 0; i < 4; i++) s = addNight(s, D + i, '22:00', '08:00').state!;
     if (gel) s = buy(s, 'gel', D + 3).state!;
-    list.forEach((n, i) => { if (n) s = addNight(s, D + 4 + i, n[0], n[1]).state!; });
+    list.forEach((n, i) => { if (n) s = (gel && freezeOffer(s, D + 4 + i, n[0], n[1]) ? addNightWithFreeze : addNight)(s, D + 4 + i, n[0], n[1]).state!; });
     return s;
   };
   const P: [string, string] = ['22:00', '08:00'], LATE: [string, string] = ['02:00', '09:00'];
@@ -78,6 +78,20 @@ describe('gel de série (Ewen, 28/12)', () => {
     let s = buy({ ...emptyState(D), bonuses: { [D]: 300 } }, 'gel', D).state!;
     s = addNight(addNight(s, D, ...P).state!, D + 1, ...LATE).state!;
     expect(freezeInReserve(s)).toBe(true);
+  });
+
+  it('is only proposed: nothing is used without a yes, and it can be bought on the spot', () => {
+    const s = from([], false);
+    expect(freezeOffer(s, D + 4, ...P)).toBeNull();
+    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', streak: 3, price: 300 });
+    expect(freezeOffer(s, D + 5, ...P)).toEqual({ kind: 'day', streak: 3, price: 300 });
+    expect(freezeOffer(from([], true), D + 4, ...LATE)!.price).toBe(0);
+    const no = addNight(from([], true), D + 4, ...LATE).state!;
+    expect([no.nights[D + 4].res.freeze, freezeInReserve(no)]).toEqual([undefined, true]);
+    const yes = addNightWithFreeze(s, D + 4, ...LATE).state!;
+    expect([yes.purchases!.length, yes.nights[D + 4].res.freeze, freezeInReserve(yes)]).toEqual([1, 'night', false]);
+    // a second break in the same week: no offer
+    expect(freezeOffer(addNight(yes, D + 5, ...P).state!, D + 6, ...LATE)).toBeNull();
   });
 
   it('allows one in reserve and one per week', () => {

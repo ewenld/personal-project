@@ -25,6 +25,8 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
+import { FreezeSheet } from './components/FreezeSheet.tsx';
+import type { FreezeOffer } from './domain/state.ts';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
 import { FeedTab, TabBar } from './components/Feed.tsx';
 
@@ -42,6 +44,9 @@ export function App({ repo, account, onboarding }: Props) {
   const app = useSleepApp(repo);
   const reminder = useBedtimeReminder(account?.sb ?? null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+  /** the « Gel de série » proposed while saving a night that breaks the streak */
+  const [freeze, setFreeze] = useState<{ offer: FreezeOffer; bed: string; wake: string; error: string | null } | null>(null);
+  const nightSaved = () => { setFreeze(null); setDetailDay(today); setPanel('feedback'); setFlash(true); };
   // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
   // a message from the service worker when it was open.
   const [wantEntry, setWantEntry] = useState(takeEntryFromUrl);
@@ -284,11 +289,24 @@ export function App({ repo, account, onboarding }: Props) {
 
         {past && <button className="btn primary float-cta" onClick={() => setViewWeek(null)}>Voir la semaine en cours</button>}
 
+        {panel === 'entry' && freeze && (
+          <FreezeSheet offer={freeze.offer} error={freeze.error} onClose={() => setFreeze(null)}
+            onUse={() => {
+              const error = app.addTodayNightFrozen(freeze.bed, freeze.wake);
+              if (error) setFreeze({ ...freeze, error }); else nightSaved();
+            }}
+            onSkip={() => {
+              const error = app.addTodayNight(freeze.bed, freeze.wake);
+              if (error) setFreeze({ ...freeze, error }); else nightSaved();
+            }} />
+        )}
         {panel === 'entry' && (
           <NightSheet bounds={state.bounds} yesterday={state.nights[today - 1] ?? null} onClose={close}
             onSave={(bed, wake) => {
+              const offer = app.freezeOffer(bed, wake);
+              if (offer) { setFreeze({ offer, bed, wake, error: null }); return null; }
               const err = app.addTodayNight(bed, wake);
-              if (!err) { setDetailDay(today); setPanel('feedback'); setFlash(true); }
+              if (!err) nightSaved();
               return err;
             }} />
         )}

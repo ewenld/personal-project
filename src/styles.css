@@ -814,3 +814,8 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .ahead-text p { text-wrap: pretty; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .ahead-text b { color: #57d48a; font-weight: 800; }
 .night-done.ahead .nd-cta { flex: none; margin-top: 0; }
+
+/* Gel de série proposé quand la série va s'arrêter (Ewen, 28/12) */
+.freeze-sheet { align-items: center; text-align: center; }
+.freeze-sheet .si-emoji { margin-inline: auto; background: rgba(120,200,255,.14); }
+.freeze-sheet .btn { width: 100%; flex: none; }

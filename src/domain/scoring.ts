@@ -13,8 +13,8 @@ export const RULES = {
   similarityThreshold: 0.8,
   /** each regular night in a row adds this share of the pdv of the hours slept… (Ewen, 28/12) */
   streakStep: 0.05,
-  /** …up to this many nights (+20 %) */
-  streakMax: 4,
+  /** …up to this many nights (+30 %) */
+  streakMax: 6,
   /** a streak shorter than this is not worth a « Gel de série » (proposal of Claude, 28/12) */
   freezeMinStreak: 3,
   /** a perfect night adds this share of the pdv of the hours slept (Ewen, 28/12; was +50 pdv) */
@@ -168,7 +168,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const perfectBonus = perfect ? Math.round((ptsIn + ptsOut) * RULES.perfectShare) : 0;
-  // +5 % of the pdv of the hours slept (not of the perfect night bonus) for the 1st regular night, +10 % for the 2nd… up to +20 %.
+  // +5 % of the pdv of the hours slept (not of the perfect night bonus) for the 1st regular night, +10 % for the 2nd… up to +30 %.
   // A frozen night keeps the streak as it was, without a bonus.
   const regular = isRegular(sim, ratee);
   const streak = regular ? Math.min(RULES.streakMax, (prev || freeze ? before.streak : 0) + 1) : freeze ? before.streak : 0;

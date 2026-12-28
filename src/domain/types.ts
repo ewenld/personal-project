@@ -41,7 +41,7 @@ export interface NightResult {
   ratee: boolean;
   ptsIn: number;
   ptsOut: number;
-  /** regular nights in a row, this one included (0 to 4); missing on nights saved before this rule */
+  /** regular nights in a row, this one included (0 to 6); missing on nights saved before this rule */
   streak?: number;
   /** a « Gel de série » was used: for this night (off its usual times) or for the day before (not saved) */
   freeze?: 'night' | 'day';

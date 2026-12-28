@@ -107,10 +107,10 @@ describe('night points', () => {
     expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 5, 10, 115]);
   });
 
-  it('grows by 5 % per regular night in a row, up to 20 %', () => {
+  it('grows by 5 % per regular night in a row, up to 30 %', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']], MON + 1);
-    expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).streak)).toEqual([0, 1, 2, 3, 4, 4, 4, 4, 4]);
-    expect(res(s, MON + 9).simBonus).toBe(20);
+    expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).streak)).toEqual([0, 1, 2, 3, 4, 5, 6, 6, 6]);
+    expect(res(s, MON + 9).simBonus).toBe(30);
   });
 
   it('starts again after an irregular, an off-track or a missed night', () => {
@@ -130,10 +130,10 @@ describe('night points', () => {
     expect(nightTip(res(s, MON + 2), bounds)).toBe('');
   });
 
-  it('keeps regular 8 h nights level with swinging between 6 h and a perfect night (within 1 %)', () => {
+  it('pays regular 8 h nights more than swinging between 6 h and a perfect night', () => {
     const total = (s: AppState) => Object.values(s.nights).reduce((t, n) => t + n.res.pts, 0);
     const fill = (a: [string, string], b: [string, string]) => withNights(Array.from({ length: 28 }, (_, i) => (i % 2 ? b : a)));
-    expect(total(fill(['23:00', '07:00'], ['23:00', '07:00']))).toBeGreaterThan(0.99 * total(fill(['02:00', '08:00'], ['22:00', '08:00'])));
+    expect(total(fill(['23:00', '07:00'], ['23:00', '07:00']))).toBeGreaterThan(total(fill(['02:00', '08:00'], ['22:00', '08:00'])));
   });
 
   it('allows 30 minutes of gap and sleeping past the bounds for a perfect night', () => {
@@ -182,7 +182,7 @@ describe('perfect week boost', () => {
   it('doubles the Sunday→Monday night only (saved on Monday morning)', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']]);
     expect([res(s, MON + 6).boost, res(s, MON + 7).boost, res(s, MON + 8).boost]).toEqual([false, true, false]);
-    expect(res(s, MON + 7).pts).toBe(260);
+    expect(res(s, MON + 7).pts).toBe(280);
   });
 
   it('stacks with the × 1.25 comeback', () => {

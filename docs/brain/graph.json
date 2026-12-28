@@ -3275,6 +3275,28 @@
       "citation": "On peut être que pour une nuit parfaite on peut faire +10% ?\nEt pour une série le premier jour c’est +5% et ça monte de 5 en 5 ? Jusqu’à +20% ?",
       "texte": "Prototype seulement : dans l'app, la nuit parfaite reste à +50 pdv et la régularité à +10 pdv ([[E-095]], [[E-096]]).\n\nChoix de Claude (propositions, à valider) :\n- les deux pourcentages portent sur les pdv des heures dormies et s'additionnent ;\n- les autres règles de la série ne changent pas ([[E-137]]) : comparaison avec la veille, série à zéro si nuit irrégulière, ratée ou non saisie, retour dans les rails « +25 % » une fois en 7 jours ;\n- le gel de série passe à 50 pdv, et n'empêche plus le « +25 % » du lendemain.\n\nÀ savoir : sur 4 semaines, 8 h régulières (2648 pdv) et une alternance 6 h / 10 h (2662 pdv) sont à égalité. Avec une série jusqu'à +30 %, 8 h régulières passeraient devant.",
       "remplace_par": []
+    },
+    {
+      "id": "E-141",
+      "titre": "La série monte jusqu'à +30 %",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:58+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ4Z6akikssskktkq4VVkvYj",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-140"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Oui",
+      "texte": "À la question « Je garde donc mon conseil : +30 % maximum. Je le passe à +30 % ? » :\n\n\nToujours de 5 en 5, donc +30 % à la 6e nuit régulière de suite, au lieu de +20 % à la 4e ([[E-140]]). Sur 4 semaines, 8 h régulières rapportent 2828 pdv, contre 2662 pour une alternance 6 h / 10 h. Prototype seulement.",
+      "remplace_par": []
     }
   ]
 }

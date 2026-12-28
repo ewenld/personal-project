@@ -807,6 +807,7 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 
 /* « Tu fais mieux que la semaine dernière » (28/12), after « pdv récoltés » */
 .night-done.ahead { overflow-y: auto; gap: var(--space-8); }
+.night-done.ahead::before { display: none; }
 .ahead .cmp-card { width: 100%; max-width: 350px; margin-top: auto; flex: none; }
 .ahead-text { --gap: clamp(0px, 22dvh - 110px, 90px); width: 100%; margin: var(--gap) 0; text-align: center; }
 .ahead-text h2 { margin: 0 0 8px; font: 800 20px/26px var(--font-ds); color: #fff; text-wrap: balance; }

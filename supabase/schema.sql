@@ -1195,6 +1195,77 @@ begin
   insert into public.feed_comments (owner, day, user_id, body) values (p_owner, p_day, auth.uid(), btrim(p_body));
 end $$;
 
+-- ─────────────────────────── Messages de Slip dans le fil (Ewen, 28/12) ───────────────────────────
+-- Les textes sont dans l'app (src/domain/news.ts) ; ici, seulement les likes et les commentaires, rangés par identifiant de message.
+-- Comme pour une nuit, on ne voit que ceux des membres de ses groupes et les siens.
+create table if not exists public.news_cheers (
+  news text not null check (news ~ '^[a-z0-9-]{1,60}$'),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (news, user_id)
+);
+create table if not exists public.news_comments (
+  id bigint generated always as identity primary key,
+  news text not null check (news ~ '^[a-z0-9-]{1,60}$'),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists news_comments_news on public.news_comments (news);
+alter table public.news_cheers enable row level security;
+alter table public.news_comments enable row level security;
+revoke all on public.news_cheers, public.news_comments from anon, authenticated;
+
+create or replace function public.news_talk()
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  return coalesce((
+    with people as materialized (
+      select pr.id, coalesce(pr.name, 'Sans pseudo') as name, pr.photo_v from public.profiles pr where app_private.can_see(pr.id)),
+    likes as materialized (
+      select c.news, c.created_at, p.* from public.news_cheers c join people p on p.id = c.user_id),
+    words as materialized (
+      select m.news, m.id as word, m.body, m.created_at, p.* from public.news_comments m join people p on p.id = m.user_id)
+    select jsonb_agg(jsonb_build_object(
+      'news', n.news,
+      'cheers', (select count(*) from likes l where l.news = n.news),
+      'cheered', exists (select 1 from likes l where l.news = n.news and l.id = auth.uid()),
+      'cheerers', coalesce((
+        select jsonb_agg(jsonb_build_object('user_id', x.id, 'name', x.name, 'photo_v', x.photo_v) order by x.created_at desc)
+        from (select l.* from likes l where l.news = n.news order by l.created_at desc limit 3) x), '[]'::jsonb),
+      'comments', coalesce((
+        select jsonb_agg(jsonb_build_object('id', w.word, 'user_id', w.id, 'name', w.name, 'photo_v', w.photo_v,
+                                            'body', w.body, 'at', w.created_at) order by w.created_at, w.word)
+        from words w where w.news = n.news), '[]'::jsonb)))
+    from (select news from likes union select news from words) n
+  ), '[]'::jsonb);
+end $$;
+
+create or replace function public.cheer_news(p_news text, p_on boolean)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if p_on then
+    insert into public.news_cheers (news, user_id) values (p_news, auth.uid()) on conflict do nothing;
+  else
+    delete from public.news_cheers where news = p_news and user_id = auth.uid();
+  end if;
+end $$;
+
+create or replace function public.comment_news(p_news text, p_body text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  if p_body is null or char_length(btrim(p_body)) not between 1 and 300 then raise exception 'Le commentaire doit faire de 1 à 300 caractères.'; end if;
+  insert into public.news_comments (news, user_id, body) values (p_news, auth.uid(), btrim(p_body));
+end $$;
+revoke all on function public.news_talk(), public.cheer_news(text, boolean), public.comment_news(text, text) from public, anon;
+grant execute on function public.news_talk(), public.cheer_news(text, boolean), public.comment_news(text, text) to authenticated;
+
 -- Notifications des commentaires (Ewen, 23/12 : « Juste sur les commentaires », pas les vagues).
 -- date d'envoi : un commentaire ne prévient qu'une fois
 alter table public.feed_comments add column if not exists notified_at timestamptz;

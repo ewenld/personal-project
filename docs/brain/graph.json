@@ -3103,6 +3103,50 @@
       "citation": "Est-ce que tu peux faire en sorte... que genre les points de vie bonus qui sont accordés aux gens quand ils terminent premier du classement, ils soient distribués, mais qu'ils apparaissent pas dans le classement de la semaine d'après. Sinon ça donne un trop gros avantage.",
       "texte": "Les 100 / 80 / 50 / 30 pdv sont toujours versés le dimanche à 20h. Ils s'ajoutent au total de pdv (le cœur violet, le shop), plus aux pdv de la semaine suivante. Cela remplace « comptés dans la semaine suivante » de [[E-116]].\n\nChoix de Claude (proposition) : « X pdv cette semaine » sur l'accueil et chez un ami ne compte plus le bonus non plus, pour afficher le même nombre que le classement. Les semaines passées sont recalculées sans bonus ; les bonus déjà versés ne changent pas.",
       "remplace_par": []
+    },
+    {
+      "id": "E-134",
+      "titre": "Message de mise à jour dans le fil, avec likes et commentaires",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T17:42+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJUXL77e6xBLqyKabYyGKsfY",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [
+        "E-124",
+        "E-133"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Est-ce que dans le fil tu peux mettre un message de mise à jour\n\nEt fait en sorte que ce message soit dans le fil, genre il ne reste pas en tête il part avec le fil d'actualité\n\nLaisse les gens mettre des commentaires et des likes dessus\n\nGo pour la prod",
+      "texte": "Le texte est celui d'Ewen (28/12 17:49 et 17:54), « pas besoin de dire que c'est moi ». Puis :\n\n\n\n\nLe message est un post daté, sans auteur, sur une carte violette, au-dessus des nuits de son jour. Les textes sont dans `src/domain/news.ts`.\n\nChoix de Claude (proposition) : on voit les likes et les commentaires des membres de ses groupes et les siens, comme pour une nuit ; pas de notification.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-135",
+      "titre": "Le prototype est fait avec le vrai code de l'app",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T18:00+01:00",
+      "sujet": "groupes",
+      "auteur": "Ewen",
+      "source": "S-groupe-epure",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJLJmQFULwVJpUXjAZcNkTMh",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJWTkYi7uMFcQ7ci8WZb3DV9",
+      "remplace": [],
+      "precise": [],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Ok par contre le proto ressemble pas à la prod\nFait en sorte qu'il ressemble à la prod",
+      "texte": "Choix de Claude (proposition) : le prototype est construit avec `src/`, un compte et des amis simulés (dossier `proto/`, mode d'emploi dans `proto/README.md`). Ce qui n'est pas dans l'app (ornements à choisir, titre de la nuit, défi de la semaine) reste dans l'ancien prototype, gardé à part.",
+      "remplace_par": []
     }
   ]
 }

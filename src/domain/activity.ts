@@ -43,3 +43,21 @@ export function compareWeeks(s: Pick<AppState, 'nights' | 'naps'>, today: Day, m
   const prevV = prev ? prev[idx] : null;
   return { idx, cur, prev, curV, prevV, delta: prevV === null ? null : curV - prevV };
 }
+
+/**
+ * True when the night of `today` is the first of the week to put the hours of sleep above last week's at the same day
+ * (Ewen, 28/12), so the message shows once a week and nothing has to be stored. Each day is judged as it was when its
+ * night was logged, without that day's naps: a nap that passes last week leaves the message to the next night.
+ * Not on Monday: one night does not make a week (choice of Claude).
+ */
+export function passesLastWeek(s: Pick<AppState, 'nights' | 'naps'>, today: Day): boolean {
+  const { idx, cur, prev } = compareWeeks(s, today, 'sleep');
+  if (!prev) return false;
+  const monday = today - idx;
+  const ahead = (i: number) => {
+    const n = s.nights[monday + i];
+    return i > 0 && !!n && cur[i - 1] + n.res.dur > prev[i];
+  };
+  for (let i = 1; i < idx; i++) if (ahead(i)) return false;
+  return ahead(idx);
+}

@@ -1,6 +1,6 @@
-import { compareWeeks, cumulWeek, dayValue } from './activity.ts';
+import { compareWeeks, cumulWeek, dayValue, passesLastWeek } from './activity.ts';
 import { hueOf, initialOf } from './avatar.ts';
-import { addNap, addNight, emptyState } from './state.ts';
+import { addNap, addNight, aheadDemoState, emptyState } from './state.ts';
 import type { AppState } from './types.ts';
 
 const MON = 20416; // a Monday
@@ -40,6 +40,38 @@ describe('profile activity', () => {
     const c = compareWeeks(withNights(), MON + 23, 'pts');
     expect(c.prev).toBeNull();
     expect(c.delta).toBeNull();
+  });
+});
+
+describe('passing last week in hours of sleep', () => {
+  const log = (s: AppState, day: number, bed: string, wake: string) => addNight(s, day, bed, wake).state!;
+
+  it('is true once, on the night that passes last week', () => {
+    let s = aheadDemoState(MON + 7);
+    const wed = MON + 9;
+    expect(s.simDays).toBe(2);
+    expect(passesLastWeek(s, wed - 1)).toBe(false); // 14 h 30 against 15 h
+    expect(passesLastWeek(s, wed)).toBe(false); // night not logged yet
+    s = log(s, wed, '22:00', '08:00');
+    expect(passesLastWeek(s, wed)).toBe(true);
+    expect(passesLastWeek(log(s, wed + 1, '22:00', '08:00'), wed + 1)).toBe(false);
+  });
+
+  it('waits for Tuesday, and needs a last week', () => {
+    let s = log(log(emptyState(MON + 7), MON, '23:00', '07:00'), MON + 1, '23:00', '07:00');
+    s = log(s, MON + 7, '22:00', '08:00');
+    expect(passesLastWeek(s, MON + 7)).toBe(false);
+    s = log(s, MON + 8, '22:00', '08:00');
+    expect(passesLastWeek(s, MON + 8)).toBe(true);
+    expect(passesLastWeek(s, MON + 1)).toBe(false);
+  });
+
+  it('leaves the message to the next night when a nap passed last week', () => {
+    let s = log(log(log(emptyState(MON + 7), MON, '23:00', '07:00'), MON + 1, '23:00', '07:00'), MON + 2, '23:00', '07:00');
+    s = log(log(s, MON + 7, '23:00', '07:00'), MON + 8, '23:00', '07:00');
+    s = addNap(s, MON + 8, '14:00', '14:30').state!;
+    expect(passesLastWeek(s, MON + 8)).toBe(false);
+    expect(passesLastWeek(log(s, MON + 9, '23:00', '07:00'), MON + 9)).toBe(true);
   });
 });
 

@@ -121,6 +121,10 @@ export function useSleepApp(repo: Repository) {
     loadDemo() {
       if (state) save({ ...S.demoState(dayNum(new Date()) + state.simDays), simDays: state.simDays });
     },
+    loadAheadDemo() {
+      setSimEvening(false);
+      save(S.aheadDemoState(dayNum(new Date())));
+    },
     nextDay() {
       setSimEvening(false);
       if (state) save({ ...state, simDays: state.simDays + 1 });

@@ -7,6 +7,7 @@ import { useBedtimeReminder } from './hooks/useBedtimeReminder.ts';
 import { morningText, reminderText } from './domain/reminder.ts';
 import { RULES } from './domain/scoring.ts';
 import { recapCardWeek, recapTarget, weekHasData } from './domain/state.ts';
+import { compareWeeks, passesLastWeek } from './domain/activity.ts';
 import { badgeOf } from './domain/badge.ts';
 import type { Day } from './domain/types.ts';
 import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
@@ -14,6 +15,7 @@ import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
 import { NapDoneSheet } from './components/NapDoneSheet.tsx';
 import { NightDoneScreen } from './components/NightDoneScreen.tsx';
+import { AheadScreen } from './components/AheadScreen.tsx';
 import { ProfilePage } from './components/ProfilePage.tsx';
 import { Avatar } from './components/Avatar.tsx';
 import { HistoryIcon } from './components/icons.tsx';
@@ -26,7 +28,7 @@ import { FriendHome } from './components/FriendHome.tsx';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
 import { FeedTab, TabBar } from './components/Feed.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'detail' | 'group' | 'newGroup' | 'shop';
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
 
 interface Props {
   repo: Repository;
@@ -144,6 +146,7 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { app.loadDemo(); resetUi(); }}>Démo</button>
       <button className="link" onClick={() => { app.wipe(); resetUi(); }}>Zéro</button>
       <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
+      <button className="link" onClick={() => { app.loadAheadDemo(); resetUi(); setTab('home'); setPanel('entry'); }}>Mieux que la semaine dernière</button>
     </div>
   );
 
@@ -319,8 +322,10 @@ export function App({ repo, account, onboarding }: Props) {
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />
         )}
         {panel === 'feedback' && detailDay !== null && state.nights[detailDay] && (
-          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} onClose={close} />
+          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds}
+            onClose={() => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close())} />
         )}
+        {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} day={detailDay}
             naps={state.naps[detailDay] ?? []} showTip={detailDay === app.today} onClose={close} />

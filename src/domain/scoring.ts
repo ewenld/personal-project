@@ -10,18 +10,14 @@ export const RULES = {
   perHourIn: 10,
   /** pdv per hour slept outside the window */
   perHourOut: 5,
-  /** regularity with yesterday of at least this earns the bonus (Ewen, 06/12) */
-  similarityThreshold: 0.8,
+  /** a night is regular up to this many minutes from each bound of the window (Ewen, 29/12) */
+  regularGap: 60,
   /** a gauge with fewer cells is not worth a « Gel de série » (proposal of Claude, 28/12) */
   freezeMinCells: 3,
   /** a perfect night adds this share of the pdv of the hours slept (Ewen, 28/12; was +50 pdv) */
   perfectShare: 0.1,
   /** below this window ratio, the night is off track (a night not saved too) */
   offTrackThreshold: 0.7,
-  /** bedtime and wake-up within this many minutes of yesterday: 100 % on that side */
-  regularityTolerance: 30,
-  /** each extra half hour of gap removes this from that side */
-  regularityStep: 0.2,
   /** multiplier after a perfect week (the Sunday→Monday night and the Monday naps) */
   perfectWeekBoost: 2,
   /** pdv per hour of nap */
@@ -31,35 +27,19 @@ export const RULES = {
 
 type Nights = Record<string, Night>;
 
-/** Score of one side (bedtime or wake-up) from its gap with yesterday, in minutes. */
-export function sideScore(gap: number): number {
-  const halfHoursOver = Math.max(0, Math.ceil(gap / RULES.regularityTolerance) - 1);
-  return Math.max(0, 1 - halfHoursOver * RULES.regularityStep);
-}
-
 /**
- * Regularity with yesterday (shown as « Régularité avec hier »; « similitude » in the PRD):
- * bedtime and wake-up compared with yesterday's, then averaged. Rounded to 1 %.
+ * A regular night: in bed at most 1 h after the evening bound and up at most 1 h before the morning one
+ * (Ewen, 29/12: « être à moins d'une heure de la fenêtre tout simplement »). Earlier to bed or later up is fine.
  */
-export function regularity(a: NightTimes, b: NightTimes): number {
-  const s = (sideScore(Math.abs(a.bed - b.bed)) + sideScore(Math.abs(a.wake - b.wake))) / 2;
-  return Math.round(s * 100) / 100;
+export function isRegular(night: NightTimes, bounds: Bounds): boolean {
+  const win = windowOf(bounds);
+  return night.bed <= win.ws + RULES.regularGap && night.wake >= win.we - RULES.regularGap;
 }
-
-/** Regularity with your window (e.g. 22:00 → 08:00); going to bed earlier or getting up later costs nothing. */
-export function windowRegularity(night: NightTimes, bounds: Bounds): number {
-  const { from, to } = windowSpan(night, bounds);
-  const { len } = windowOf(bounds);
-  return Math.round(((sideScore(from * len) + sideScore((1 - to) * len)) / 2) * 100) / 100;
-}
-
-/** A regular night: close to your usual times, and not off track (proposal of Claude). */
-const isRegular = (sim: number | null, ratee: boolean): boolean => sim !== null && sim >= RULES.similarityThreshold && !ratee;
 
 /** Regular nights in a row up to `day`, for nights saved before the gauge. */
 function regularStreak(day: Day, nights: Nights): number {
   let k = 0;
-  for (let d = day; k < GAUGE_CELLS && nights[d] && isRegular(nights[d].res.sim, nights[d].res.ratee); d--) k++;
+  for (let d = day; k < GAUGE_CELLS && nights[d] && isRegular(nights[d], nights[d].bounds); d--) k++;
   return k;
 }
 
@@ -73,20 +53,6 @@ export function cellsBefore(day: Day, nights: Nights): { cells: number; missed: 
     return { cells, missed };
   }
   return { cells: 0, missed: 0 };
-}
-
-/**
- * Regularity of the night of `day`: compared with your last regular night (so one good night is enough after a bad
- * one, Ewen 28/12) and with the night before (so new hours count from their second night); the best of the two.
- * Off-track nights are never a reference, nor nights more than a week old.
- * Your own window counts too: coming back to it after a week that drifted is never a broken night (Ewen, 29/12).
- */
-function bestRegularity(night: NightTimes, day: Day, nights: Nights, bounds: Bounds): number {
-  const past: Night[] = [];
-  for (let d = day - 1; d >= day - 7; d--) if (nights[d] && !nights[d].res.ratee) past.push(nights[d]);
-  const usual = past.find((n) => isRegular(n.res.sim, false)) ?? past[0];
-  const eve = nights[day - 1];
-  return Math.max(windowRegularity(night, bounds), ...[usual, eve && !eve.res.ratee ? eve : undefined].map((n) => (n ? regularity(night, n) : 0)));
 }
 
 /** The gauge shown on the home screen; `atRisk`: last night's cells are at stake because yesterday was not saved. */
@@ -152,7 +118,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const ratio = inWin / win.len;
   const isFirst = !Object.keys(nights).some((k) => Number(k) < day);
   const prev = nights[day - 1];
-  let sim: number | null = null;
+  const regular = isRegular(night, bounds);
   let prevMissing = false;
   let freeze: NightResult['freeze'];
   // Off-track night: less than 70 % of the window slept (regularity no longer counts).
@@ -161,10 +127,9 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const kept = before.missed === 1 ? cellsBefore(day - 1, nights).cells : before.cells;
   const canFreeze = useFreeze && kept >= RULES.freezeMinCells;
   if (!isFirst) {
-    sim = bestRegularity(night, day, nights, bounds);
     prevMissing = !prev;
-    if (canFreeze && prev && !isRegular(sim, ratee)) freeze = 'night';
-    if (canFreeze && before.missed === 1 && isRegular(sim, ratee)) freeze = 'day';
+    if (canFreeze && prev && !regular) freeze = 'night';
+    if (canFreeze && before.missed === 1 && regular) freeze = 'day';
   }
   // Perfect night: the whole window slept (in bed by the evening bound, up after the morning one).
   // No regularity needed, so the first night can be perfect too (Ewen, 06/12).
@@ -174,19 +139,18 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const perfectBonus = perfect ? Math.round((ptsIn + ptsOut) * RULES.perfectShare) : 0;
   // Share of the pdv of the hours slept (not of the perfect night bonus), growing with the gauge.
   // A regular night fills a cell; another one loses 3, except with a « Gel de série ».
-  const regular = isRegular(sim, ratee);
   const from = freeze ? kept : before.cells;
-  const cells = regular ? Math.min(GAUGE_CELLS, from + 1) : freeze || isFirst ? from : afterLoss(from);
+  const cells = regular ? Math.min(GAUGE_CELLS, from + 1) : freeze ? from : afterLoss(from);
   const cellsLost = kept > cells ? kept - cells : 0;
-  // Empty gauge after an off-track night: the first cell fills without a bonus, so that swinging between short
+  // Empty gauge after a night that was not regular: the first cell fills without a bonus, so that swinging between short
   // and long nights does not pay (proposal of Claude, 28/12).
-  const pct = regular && !(from === 0 && prev?.res.ratee) ? gaugePct(cells) : 0;
+  const pct = regular && !(from === 0 && prev && !isRegular(prev, prev.bounds)) ? gaugePct(cells) : 0;
   const simBonus = Math.round((ptsIn + ptsOut) * pct / 100);
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const boost = boostFor(day, 'night', nights);
   const pts = Math.round(base * (boost ? RULES.perfectWeekBoost : 1));
   return {
-    dur, inWin, outside, ratio, winLen: win.len, sim, isFirst, prevMissing, perfect, ratee,
+    dur, inWin, outside, ratio, winLen: win.len, sim: regular ? 1 : 0, isFirst, prevMissing, perfect, ratee,
     ptsIn, ptsOut, cells, cellsLost, gaugePct: pct, freeze, simBonus, perfectBonus, base, buff: false, boost, pts,
   };
 }
@@ -257,12 +221,9 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
   };
 }
 
-/** Advice under a saved night (same text on the full screen and in the detail sheet). */
-export function nightTip(r: NightResult): string {
-  if (r.isFirst && !r.ratee) return 'Première nuit : la régularité se calcule à partir de demain.';
-  // No « Dors de 22h à 8h demain pour une nuit parfaite » advice any more (Ewen, 06/12 22:20).
-  return '';
-}
+/** What fills a cell of the gauge, with your own window: « Couche-toi à 23h au plus tard et lève-toi à 7h au plus tôt ». */
+export const regularAdvice = (b: Bounds): string =>
+  `Couche-toi à ${fmtClock(b.start + RULES.regularGap)} au plus tard et lève-toi à ${fmtClock(b.end - RULES.regularGap)} au plus tôt`;
 
 /** 30 -> "00h30", 360 -> "6h", 1410 -> "23h30": bed and wake times in the night sentence (Ewen, 02/12) */
 export const fmtClock = (m: number): string => {

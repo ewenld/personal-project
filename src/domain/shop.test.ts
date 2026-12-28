@@ -59,15 +59,15 @@ describe('gel de série (Ewen, 28/12)', () => {
 
   it('keeps the gauge through one late night, without its bonus', () => {
     const s = from([LATE, P], true);
-    expect([res(s, 0).freeze, res(s, 0).cells, res(s, 0).simBonus, res(s, 0).pts]).toEqual(['night', 3, 0, 65]);
-    expect([res(s, 1).freeze, res(s, 1).cells, res(s, 1).pts]).toEqual([undefined, 4, 135]);
-    expect(res(from([LATE, P], false), 1).cells).toBe(1); // without it: 3 − 3 + 1
+    expect([res(s, 0).freeze, res(s, 0).cells, res(s, 0).simBonus, res(s, 0).pts]).toEqual(['night', 4, 0, 65]);
+    expect([res(s, 1).freeze, res(s, 1).cells, res(s, 1).pts]).toEqual([undefined, 5, 140]);
+    expect(res(from([LATE, P], false), 1).cells).toBe(2); // without it: 4 − 3 + 1
   });
 
   it('skips one day not saved: no pdv for it, the gauge goes on', () => {
     const s = from([null, P], true);
     expect(s.nights[D + 4]).toBeUndefined();
-    expect([res(s, 1).freeze, res(s, 1).cells]).toEqual(['day', 4]);
+    expect([res(s, 1).freeze, res(s, 1).cells]).toEqual(['day', 5]);
     // two days in a row are too many: the gel stays in reserve
     const two = from([null, null, P], true);
     expect([res(two, 2).freeze, res(two, 2).cells, freezeInReserve(two)]).toEqual([undefined, 1, true]);
@@ -83,8 +83,8 @@ describe('gel de série (Ewen, 28/12)', () => {
   it('is only proposed: nothing is used without a yes, and it can be bought on the spot', () => {
     const s = from([], false);
     expect(freezeOffer(s, D + 4, ...P)).toBeNull();
-    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', cells: 3, price: 50 });
-    expect(freezeOffer(s, D + 5, ...P)).toEqual({ kind: 'day', cells: 3, price: 50 });
+    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', cells: 4, price: 50 });
+    expect(freezeOffer(s, D + 5, ...P)).toEqual({ kind: 'day', cells: 4, price: 50 });
     expect(freezeOffer(from([], true), D + 4, ...LATE)!.price).toBe(0);
     const no = addNight(from([], true), D + 4, ...LATE).state!;
     expect([no.nights[D + 4].res.freeze, freezeInReserve(no)]).toEqual([undefined, true]);

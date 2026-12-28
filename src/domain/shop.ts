@@ -21,7 +21,7 @@ export interface ShopItem {
 export const SHOP_ITEMS: ShopItem[] = [
   { id: 'cookie', name: 'Bon pour un cookie', emoji: '🍪', price: 1000, nextPrice: 10000 },
   // Ewen, 28/12: « Un seul item ». Price and limits proposed by Claude.
-  { id: 'gel', name: 'Gel de série', emoji: '🧊', price: 50, about: 'Une nuit décalée ou pas saisie ne vide pas ta jauge. Slip te propose de l’utiliser quand tu vas perdre des cases (jauge à 3 ou plus).' },
+  { id: 'gel', name: 'Gel de série', emoji: '🧊', price: 50, about: 'Une nuit loin de ta fenêtre ou pas saisie ne vide pas ta jauge. Slip te propose de l’utiliser quand tu vas perdre des cases (jauge à 3 ou plus).' },
 ];
 
 export const itemOf = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);

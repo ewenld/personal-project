@@ -99,7 +99,7 @@ export function FriendHome({ social, friend, monday, today, weeks, onExit, exitL
       )}
       {detail && detailDay !== null && week && (
         <NightDoneScreen night={detail} day={detailDay} naps={week.naps[detailDay] ?? []}
-          showTip={false} friendName={name} onClose={close} />
+          friendName={name} onClose={close} />
       )}
     </main>
   );

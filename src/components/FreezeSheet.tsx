@@ -11,7 +11,7 @@ export function FreezeSheet({ offer, error, onUse, onSkip, onClose }: { offer: F
     <Sheet label="Garder ta jauge" onClose={onClose} className="freeze-sheet" above>
       <Gauge cells={offer.cells - lost} lost={lost} />
       <h2>Garder ta jauge ?</h2>
-      <p>{offer.kind === 'day' ? 'Tu n’as pas saisi ta nuit d’hier' : 'Cette nuit est trop courte ou trop décalée'} : ta jauge va perdre <b>{lost} cases</b>.</p>
+      <p>{offer.kind === 'day' ? 'Tu n’as pas saisi ta nuit d’hier' : 'Cette nuit est à plus d’1h de ta fenêtre'} : ta jauge va perdre <b>{lost} cases</b>.</p>
       {error && <p className="err" role="alert">{error}</p>}
       <button type="button" className="btn primary" autoFocus onClick={onUse}>
         {offer.price ? `🧊 Utiliser un gel (${fmtPts(offer.price)} pdv)` : '🧊 Utiliser mon gel'}

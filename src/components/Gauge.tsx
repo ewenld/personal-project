@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { NightResult } from '../domain/types.ts';
+import type { Bounds, NightResult } from '../domain/types.ts';
 import { GAUGE_CELLS, GAUGE_LOSS, gaugePct } from '../domain/gauge.ts';
+import { regularAdvice } from '../domain/scoring.ts';
 
-const nights = (n: number) => `${n} nuit${n > 1 ? 's' : ''} régulière${n > 1 ? 's' : ''}`;
 const plural = (n: number) => `${n} case${n > 1 ? 's' : ''}`;
 
 /**
@@ -21,7 +21,7 @@ export function Gauge({ cells, fresh = false, lost = 0, big = false }: { cells: 
 }
 
 /** Home screen, under the week. `atRisk`: yesterday's night is missing. */
-export function GaugeCard({ cells, atRisk }: { cells: number; atRisk: boolean }) {
+export function GaugeCard({ cells, atRisk, bounds }: { cells: number; atRisk: boolean; bounds: Bounds }) {
   const left = GAUGE_CELLS - cells;
   return (
     <section className={`gauge-card${left <= 0 ? ' is-full' : ''}`} aria-label="Bonus de régularité">
@@ -29,13 +29,13 @@ export function GaugeCard({ cells, atRisk }: { cells: number; atRisk: boolean })
       <Gauge cells={cells} />
       <p className="note">{atRisk && cells ? `Ta nuit d’hier manque : ${plural(Math.min(cells, GAUGE_LOSS))} en jeu.`
         : left <= 0 ? 'Chargé à fond : tu en profites à chaque nuit régulière.'
-        : `${cells ? 'Encore ' : ''}${nights(left)} pour le charger à fond (+${gaugePct(GAUGE_CELLS)}\u00a0%).`}</p>
+        : `${regularAdvice(bounds)} pour remplir une case.`}</p>
     </section>
   );
 }
 
-/** Night result: the cell that fills with the pdv it brings, or the cells lost. */
-export function GaugeResult({ r }: { r: NightResult }) {
+/** Night result: the cell that fills with the pdv it brings, or the cells lost. `bounds`: your window, for the advice (none on a friend's night). */
+export function GaugeResult({ r, bounds }: { r: NightResult; bounds?: Bounds }) {
   const cells = r.cells ?? 0, lost = r.cellsLost ?? 0;
   // first cell after an off-track night with an empty gauge: filled, but no bonus yet
   const warm = cells === 1 && !r.gaugePct && !lost && !r.freeze;
@@ -47,8 +47,8 @@ export function GaugeResult({ r }: { r: NightResult }) {
       {!warm && regular && <p>Bonus de régularité <b>+{r.gaugePct}{'\u00a0'}% (+{r.simBonus} pdv)</b></p>}
       {r.prevMissing && !r.freeze && lost > 0 && regular && <p>{plural(lost + 1)} perdues pour hier, 1 regagnée</p>}
       {r.freeze === 'night' ? <p>Gel de série utilisé : <b>ta jauge ne bouge pas</b></p>
-        : !regular && lost > 0 ? <p><b>{plural(lost)} perdue{lost > 1 ? 's' : ''}.</b> Une nuit à tes heures habituelles en remplit une.</p>
-        : !regular && <p>Une nuit à tes heures habituelles remplit une case.</p>}
+        : !regular && lost > 0 && <p><b>{plural(lost)} perdue{lost > 1 ? 's' : ''}</b></p>}
+      {!regular && !r.freeze && bounds && <p>{regularAdvice(bounds)} pour remplir une case.</p>}
     </div>
   );
 }

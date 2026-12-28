@@ -235,7 +235,7 @@ export function App({ repo, account, onboarding }: Props) {
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
-        {!past && <GaugeCard {...gaugeNow(today, state.nights)} />}
+        {!past && <GaugeCard bounds={state.bounds} {...gaugeNow(today, state.nights)} />}
 
         {app.syncError && (
           <p className="banner err" role="alert">
@@ -359,7 +359,7 @@ export function App({ repo, account, onboarding }: Props) {
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} day={detailDay}
-            naps={state.naps[detailDay] ?? []} showTip={detailDay === app.today} onClose={close} />
+            naps={state.naps[detailDay] ?? []} onClose={close} />
         )}
         {showRecap && recapWeek !== null && (
           <WeekRecap key={recapWeek} monday={recapWeek} stats={app.statsOf(recapWeek)!}

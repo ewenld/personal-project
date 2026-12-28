@@ -31,7 +31,7 @@ export interface NightResult {
   ratio: number;
   /** window length in minutes */
   winLen: number;
-  /** regularity with yesterday (0..1), null for the very first night */
+  /** 1 for a regular night (within 1 h of the window), else 0; before 29/12: regularity with yesterday, null for the first night */
   sim: number | null;
   isFirst: boolean;
   /** yesterday had no night: regularity 0 % */

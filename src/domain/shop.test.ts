@@ -60,7 +60,7 @@ describe('gel de série (Ewen, 28/12)', () => {
   it('keeps the streak through one late night, without its bonus; the +25 % after a short night stays', () => {
     const s = from([LATE, P], true);
     expect([res(s, 0).freeze, res(s, 0).streak, res(s, 0).simBonus, res(s, 0).pts, res(s, 0).secondChance]).toEqual(['night', 3, 0, 65, true]);
-    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, true, 163]);
+    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, true, 169]);
     expect(res(from([LATE, P], false), 1).streak).toBe(0);
   });
 

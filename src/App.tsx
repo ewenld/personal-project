@@ -25,12 +25,15 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
+import { StreakCard, StreakGoalScreen } from './components/Streak.tsx';
+import { streakNow } from './domain/scoring.ts';
+import { STREAK_GOAL, choose, concept, flameTone } from './domain/streak.ts';
 import { FreezeSheet } from './components/FreezeSheet.tsx';
 import type { FreezeOffer } from './domain/state.ts';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
 import { FeedTab, TabBar } from './components/Feed.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
 
 interface Props {
   repo: Repository;
@@ -141,9 +144,18 @@ export function App({ repo, account, onboarding }: Props) {
   const showBoost = !past && derived.boost;
   const group = groups?.find((g) => g.id === groupId) ?? null;
 
+  const afterPts = () => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close());
+  const reachedGoal = detailDay === today && state.nights[today]?.res.streak === STREAK_GOAL && state.nights[today].res.freeze !== 'night';
+  /** another concept: the example is rebuilt with its bonuses */
+  const tryConcept = (c: Parameters<typeof choose>[0]) => { choose(c); app.loadStreakDemo(); resetUi(); setTab('home'); };
   const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); setFriend(null); };
   const simBar = app.simulate && (
     <div className="sim">
+      <span className="sim-concept" role="group" aria-label="Concept">
+        <button className={concept() === 'gauge' ? 'on' : ''} onClick={() => tryConcept({ concept: 'gauge' })}>A · Jauge</button>
+        <button className={concept() === 'flame' && flameTone() === 'red' ? 'on' : ''} onClick={() => tryConcept({ concept: 'flame', tone: 'red' })}>B · Flamme rouge</button>
+        <button className={concept() === 'flame' && flameTone() === 'gold' ? 'on' : ''} onClick={() => tryConcept({ concept: 'flame', tone: 'gold' })}>B · dorée</button>
+      </span>
       <span>Simulation · {fmtLong(today)}</span>
       <button className="sim-btn" onClick={() => { app.nextDay(); resetUi(); }}>Jour suivant →</button>
       <button className="link" onClick={() => { app.toggleEvening(); resetUi(); }}>{app.evening ? 'Revenir au matin' : 'Passer à 20 h'}</button>
@@ -225,6 +237,7 @@ export function App({ repo, account, onboarding }: Props) {
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
+        {!past && <StreakCard {...streakNow(today, state.nights)} />}
 
         {app.syncError && (
           <p className="banner err" role="alert">
@@ -341,8 +354,9 @@ export function App({ repo, account, onboarding }: Props) {
         )}
         {panel === 'feedback' && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds}
-            onClose={() => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close())} />
+            onClose={() => (reachedGoal ? setPanel('goal') : afterPts())} />
         )}
+        {panel === 'goal' && <StreakGoalScreen onClose={afterPts} />}
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} day={detailDay}

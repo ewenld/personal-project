@@ -41,8 +41,10 @@ export interface NightResult {
   ratee: boolean;
   ptsIn: number;
   ptsOut: number;
-  /** regular nights in a row, this one included (0 to 6); missing on nights saved before this rule */
+  /** regular nights in a row, this one included; missing on nights saved before this rule */
   streak?: number;
+  /** share earned for it, in % of the pdv of the hours slept */
+  streakPct?: number;
   /** a « Gel de série » was used: for this night (off its usual times) or for the day before (not saved) */
   freeze?: 'night' | 'day';
   /** off-track night: the next one can still earn the +25 % comeback; missing on nights saved before this rule */

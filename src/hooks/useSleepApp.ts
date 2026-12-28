@@ -128,6 +128,10 @@ export function useSleepApp(repo: Repository) {
       setSimEvening(false);
       save(S.aheadDemoState(dayNum(new Date())));
     },
+    loadStreakDemo() {
+      setSimEvening(false);
+      save(S.streakDemoState(dayNum(new Date())));
+    },
     nextDay() {
       setSimEvening(false);
       if (state) save({ ...state, simDays: state.simDays + 1 });

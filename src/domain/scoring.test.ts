@@ -1,4 +1,5 @@
 // Run with `npm test` (Vitest, globals enabled).
+import { streakPct } from './streak.ts';
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
 import { boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, nightTip, sleepPts, windowSpan, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
@@ -93,24 +94,29 @@ describe('night points', () => {
     expect([r.isFirst, r.sim, r.simBonus, r.perfect, r.pts]).toEqual([true, null, 0, true, 110]);
   });
 
-  it('adds 5 % of the night for a first regular night (80 % or more)', () => {
-    expect(res(withNights([['22:00', '07:00'], ['22:10', '07:00']]), MON + 1).pts).toBe(92);
+  it('adds 10 % of the night for a first regular night (80 % or more)', () => {
+    expect(res(withNights([['22:00', '07:00'], ['22:10', '07:00']]), MON + 1).pts).toBe(97);
     // 1 h of gap on each side: exactly 80 %, the bonus is earned
     const r = res(withNights([['22:00', '07:00'], ['23:00', '08:00']]), MON + 1);
-    expect([r.sim, r.simBonus, r.perfect, r.pts]).toEqual([0.8, 5, false, 95]);
+    expect([r.sim, r.simBonus, r.perfect, r.pts]).toEqual([0.8, 9, false, 99]);
     // below 80 %: no bonus
     expect(res(withNights([['22:00', '07:00'], ['23:30', '08:00']]), MON + 1).simBonus).toBe(0);
   });
 
   it('adds 10 % for a perfect night, without the regularity share on it', () => {
     const r = res(withNights([['22:00', '08:00'], ['22:00', '08:00']]), MON + 1);
-    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 5, 10, 115]);
+    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 10, 10, 120]);
   });
 
-  it('grows by 5 % per regular night in a row, up to 30 %', () => {
+  it('counts the regular nights in a row, for +30 % from the 5th on (gauge)', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']], MON + 1);
-    expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).streak)).toEqual([0, 1, 2, 3, 4, 5, 6, 6, 6]);
+    expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).streak)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     expect(res(s, MON + 9).simBonus).toBe(30);
+  });
+
+  it('has two concepts: a gauge that fills in 5 nights, a flame at +20 % then +30 %', () => {
+    expect([1, 2, 3, 4, 5, 9].map((n) => streakPct(n, 'gauge'))).toEqual([10, 15, 20, 25, 30, 30]);
+    expect([1, 2, 3, 4, 5, 9].map((n) => streakPct(n, 'flame'))).toEqual([20, 20, 20, 20, 30, 30]);
   });
 
   it('starts again after an irregular, an off-track or a missed night', () => {
@@ -192,7 +198,7 @@ describe('perfect week boost', () => {
     const sunday = week.nights[MON + 6];
     const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true, streak: 0 } } } };
     const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
-    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 288]);
+    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 300]);
   });
 
   it('shows the « x2 boost » badge from Sunday 20:00 of a perfect week, then all Monday', () => {
@@ -248,7 +254,7 @@ describe('naps', () => {
     let s = withNights([['22:00', '08:00']]);
     s = addNap(s, MON, '14:00', '15:00').state!;
     s = withNights([null, ['22:00', '08:00']], MON, s);
-    expect(res(s, MON + 1).pts).toBe(115);
+    expect(res(s, MON + 1).pts).toBe(120);
   });
 });
 

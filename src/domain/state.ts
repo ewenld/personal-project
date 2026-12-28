@@ -162,6 +162,18 @@ export function aheadDemoState(realToday: Day): AppState {
   return s;
 }
 
+/** Example (simulation): a Friday after 4 regular nights in a row; the night of the day is the 5th. */
+export function streakDemoState(realToday: Day): AppState {
+  const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
+  let s: AppState = { ...emptyState(fri), simDays: fri - realToday };
+  const list: [string, string][] = [
+    ['23:30', '07:00'], ['23:00', '07:10'], ['01:30', '08:00'], ['22:50', '07:20'], ['00:20', '07:00'], ['01:30', '09:30'], ['23:00', '07:30'],
+    ['23:00', '07:10'], ['22:40', '07:20'], ['22:00', '08:00'], ['22:30', '07:20'],
+  ];
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 11 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
 /** Version 1 stored nights as epoch milliseconds, without frozen points: rebuild them in order. */
 export function migrateV1(old: { bounds?: Bounds; nights?: { bed: number; wake: number; demo?: boolean }[]; simDays?: number }, today: Day): AppState {
   let s: AppState = { ...emptyState(today, old.bounds ?? DEFAULT_BOUNDS), simDays: old.simDays ?? 0 };

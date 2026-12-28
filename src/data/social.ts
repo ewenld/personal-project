@@ -269,7 +269,28 @@ export function createSocial(sb: SupabaseClient, userId: string) {
   return social;
 }
 
-export type Social = ReturnType<typeof createSocial>;
+/** A bet on a bedtime (Ewen, 29/12): `owner` says they will be in bed at `target`, `taker` bets they won't. */
+export interface Bet {
+  owner: Member & { isMe: boolean };
+  /** the first person of the groups who accepted, or null */
+  taker: (Member & { isMe: boolean }) | null;
+  /** the wake-up day of the night */
+  day: Day;
+  /** same timeline as `Night.bed` */
+  target: number;
+}
+
+export interface BetApi {
+  /** bets of the last days (accepted ones only) and of the next night */
+  list(today: Day): Promise<Bet[]>;
+  place(day: Day, target: number): Promise<void>;
+  /** takes back your bet, as long as nobody accepted it */
+  drop(day: Day): Promise<void>;
+  take(owner: string, day: Day): Promise<void>;
+}
+
+/** `bets`: prototype only for now (no table in Supabase yet), so the feed of the app shows nothing about them. */
+export type Social = ReturnType<typeof createSocial> & { bets?: BetApi };
 
 const AVATARS = 'avatars';
 const INVITE_KEY = `${STORAGE_PREFIX}/invite`;

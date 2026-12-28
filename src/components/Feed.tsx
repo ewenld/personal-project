@@ -3,8 +3,9 @@ import type { Day } from '../domain/types.ts';
 import { fmtDur, fmtLong } from '../domain/time.ts';
 import { fmtClock } from '../domain/scoring.ts';
 import { windowOf } from '../domain/nights.ts';
-import type { FeedPost, LadderRow, NewsPost, Social, Talk } from '../data/social.ts';
+import type { Bet, FeedPost, LadderRow, NewsPost, Social, Talk } from '../data/social.ts';
 import { Avatar } from './Avatar.tsx';
+import { BetLine, BetsTop, useBets } from './Bets.tsx';
 
 /**
  * Fil des nuits (maquette du prototype, Ewen 14/12 → 20/12), 2e onglet en bas de l'app.
@@ -16,7 +17,7 @@ import { Avatar } from './Avatar.tsx';
  * « N vagues d'encouragement » (Ewen, 23/12). Une bulle
  * pour commenter ; « N commentaires » ouvre la discussion, sans aperçu du dernier (Ewen, 20/12).
  */
-export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile, onOpenFriend }: {
+export function FeedTab({ social, today, openNight, onOpened, me, bedtime, onOpenProfile, onOpenFriend }: {
   social: Social;
   today: Day;
   /** from the « X a commenté ta nuit » notification: open the discussion of my night of that day,
@@ -24,6 +25,8 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
   openNight: { day: Day; owner: string | null } | null;
   onOpened: () => void;
   me: { name: string; photo: string | null };
+  /** your evening bound, in minutes: the time proposed for a bet */
+  bedtime: number;
   onOpenProfile: () => void;
   onOpenFriend: (r: LadderRow) => void;
 }) {
@@ -41,6 +44,7 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
   }, fail), [social, today]);
   useEffect(() => { setOldest(today - 1); setDone(false); reload(today - 1, today); }, [reload, today]);
 
+  const { bets, load: loadBets } = useBets(social.bets, today);
   const [news, setNews] = useState<NewsPost[]>([]);
   // no message shown if it can't be read: the nights matter more
   const loadNews = useCallback(() => social.news().then(setNews, () => undefined), [social]);
@@ -100,11 +104,12 @@ export function FeedTab({ social, today, openNight, onOpened, me, onOpenProfile,
       <h1 className="feed-h1">Fil des nuits</h1>
       {error && <p className="err">{error}</p>}
       {posts === null && !error && <p className="note">Chargement…</p>}
+      {social.bets && posts && <BetsTop api={social.bets} bets={bets} posts={posts} today={today} defaultTime={bedtime} onChanged={loadBets} />}
       {/* no « Ce matin » / « Hier » headings: each post already says its day (Ewen 22/12) */}
       {posts?.map((p, i) => (
         <Fragment key={p.author.userId + p.day}>
           {newsBefore(i).map(newsCard)}
-          <Post post={p} {...props} />
+          <Post post={p} bet={bets.find((b) => b.owner.userId === p.author.userId && b.day === p.day)} {...props} />
         </Fragment>
       ))}
       {ready && shownNews.filter((n) => n.day < lastDay).map(newsCard)}
@@ -141,8 +146,8 @@ function postText(p: FeedPost, today: Day) {
   return { r, kind, when, title };
 }
 
-function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onTalk }: {
-  post: FeedPost; social: Social; today: Day; me: { name: string; photo: string | null };
+function Post({ post: p, bet, social, today, me, onLiked, onOpenFriend, setError, onTalk }: {
+  post: FeedPost; bet?: Bet; social: Social; today: Day; me: { name: string; photo: string | null };
   onLiked: (from: Day, to: Day) => void;
   onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost) => void;
 }) {
@@ -169,6 +174,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
           <WeekMini post={p} today={today} />
         </>
       )}
+      {bet && <BetLine bet={bet} post={p} />}
       <PostFoot talk={p} me={me} onTalk={() => onTalk(p)} setError={setError}
         onCheer={(on) => social.cheer(p.author.userId, p.day, on)} onLiked={() => onLiked(p.day, p.day)} />
     </article>

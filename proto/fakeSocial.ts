@@ -1,5 +1,5 @@
 // Stands in for src/data/social.ts (Supabase): four friends with invented nights, kept in the browser.
-import type { FeedPost, Group, LadderRow, Member, NewsPost, Social, Talk } from '../src/data/social.ts';
+import type { Bet, FeedPost, Group, LadderRow, Member, NewsPost, Social, Talk } from '../src/data/social.ts';
 import type { AppState, Day } from '../src/domain/types.ts';
 import { badgeOf } from '../src/domain/badge.ts';
 import { NEWS } from '../src/domain/news.ts';
@@ -19,9 +19,12 @@ interface Kept {
   /** my likes by post, and my comments */
   likes: Record<string, boolean>;
   words: Record<string, { id: number; body: string; at: string }[]>;
+  /** my bets by night (a friend accepts a few seconds after `at`), and the bets of friends I accepted, `name|day` */
+  bets: Record<string, { target: number; at: number }>;
+  taken: Record<string, boolean>;
 }
 const START: Kept = {
-  name: 'Ewen', photo: null, likes: {}, words: {},
+  name: 'Ewen', photo: null, likes: {}, words: {}, bets: {}, taken: {},
   groups: [
     { id: 'g1', name: 'Les lève-tôt', creator: ME, members: [ME, 'Léa', 'Hugo', 'Inès', 'Tom'] },
     { id: 'g2', name: 'La coloc', creator: 'Léa', members: [ME, 'Léa', 'Hugo'] },
@@ -95,7 +98,34 @@ export function createFakeSocial(mine: () => AppState): Social {
     keep();
   };
 
+  const who = (id: string) => ({ ...member(id), isMe: id === ME });
+  /** a friend, never `not`, always the same for the same text */
+  const someone = (text: string, not: string) => { const l = FRIENDS.filter((f) => f !== not); return l[Math.floor(chance(text) * l.length)]; };
+  /** Two friends bet on each night: the first bet is still free the evening before, the second is already accepted. */
+  const friendBets = (day: Day, today: Day): Bet[] => [0, 2].map((k) => {
+    const id = FRIENDS[(day + k) % 4], key = `${id}|${day}`;
+    const taker = kept.taken[key] ? ME : k === 0 && day > today ? null : someone(`${key}taker`, id);
+    return { owner: who(id), taker: taker ? who(taker) : null, day, target: 22 * 60 + 10 * Math.floor(chance(`${key}target`) * 9) };
+  });
   const social: Social = {
+    bets: {
+      list: async (today) => {
+        const mineBets = Object.entries(kept.bets).map(([d, b]): Bet => {
+          const day = Number(d);
+          return { owner: who(ME), taker: Date.now() > b.at + 5000 ? who(someone(`${d}mytaker`, ME)) : null, day, target: b.target };
+        }).filter((b) => b.day > today || b.taker);
+        const days = Array.from({ length: 30 }, (_, i) => today + 1 - i);
+        return [...mineBets, ...days.flatMap((d) => friendBets(d, today))];
+      },
+      place: async (day, target) => { kept = { ...kept, bets: { ...kept.bets, [day]: { target, at: Date.now() } } }; keep(); },
+      drop: async (day) => {
+        const b = kept.bets[day];
+        if (b && Date.now() > b.at + 5000) throw new Error("Trop tard : quelqu'un a déjà accepté ton pari.");
+        const { [day]: _, ...bets } = kept.bets;
+        kept = { ...kept, bets }; keep();
+      },
+      take: async (owner, day) => { kept = { ...kept, taken: { ...kept.taken, [`${owner}|${day}`]: true } }; keep(); },
+    },
     profile: async () => ({ name: kept.name, inviteCode: 'proto', photo: kept.photo }),
     setPhoto: async (jpeg) => {
       const photo = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(jpeg); });

@@ -893,3 +893,22 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 @keyframes goal-ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 @keyframes goal-spark { from { transform: rotate(var(--a)) translateX(30px) scale(1.4); opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--far)) scale(0); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .goal *, .goal { animation: none !important; transition: none !important; } .burst { display: none; } }
+
+/* Paris sur l'heure de coucher, en haut du fil et sous une nuit (Ewen, 29/12) */
+.bet-card { border-color: rgba(185,162,236,.5); }
+.bet-card .btn { flex: none; width: 100%; }
+.bet-card .btn + .note { text-align: center; }
+.bet-vs { display: flex; align-items: center; gap: 8px; font: 400 14px/19px var(--font-ds); }
+.bet-vs .av { width: 24px; height: 24px; font-size: 11px; }
+.bet-wait { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bet-wait .link { flex: none; min-height: 32px; font-size: 13px; color: var(--ink-muted); }
+.bet-line { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(154,120,220,.18); }
+.bet-line.won { background: rgba(87,212,138,.14); }
+.bet-line .av { flex: none; width: 32px; height: 32px; font-size: 13px; }
+.bet-line p { margin: 0; display: flex; flex-direction: column; gap: 2px; font: 400 14px/19px var(--font-ds); }
+.app:has(.bet-sheet) .tabbar { display: none; }
+/* the feed is long: the sheet stays at the bottom of the window, on a computer too */
+@media (min-width: 600px) {
+  .sheet.bet-sheet { position: fixed; z-index: 4; max-width: 390px; margin: 0 auto; }
+  .overlay:has(+ .bet-sheet) { position: fixed; z-index: 3; }
+}

@@ -3176,9 +3176,10 @@
       "remplace": [],
       "precise": [],
       "dans": [
-        "prototype"
+        "prototype",
+        "app"
       ],
-      "citation": "J’me dis que ça pourrait être sympa que au moment dans la semaine où ma courbe de sommeil dépasse celle de la semaine précédente alors on met met un msg genre\nVous faites mieux que la semaine dernière pour votre sommeil ! Continuez\n\nL’idée c’est que ça fasse suite à l’écran sur lequel on me montre les pdv gagnés",
+      "citation": "J’me dis que ça pourrait être sympa que au moment dans la semaine où ma courbe de sommeil dépasse celle de la semaine précédente alors on met met un msg genre\nVous faites mieux que la semaine dernière pour votre sommeil ! Continuez\n\nL’idée c’est que ça fasse suite à l’écran sur lequel on me montre les pdv gagnés\n\nJuste « Tu fais mieux que la semaine dernière ! »\n\nSans le point d’exclamation dans le titre et go en prod",
       "texte": "Référence : un écran d'Alan (carte « Cette semaine / La semaine dernière », puis « Vous êtes en avance sur la semaine dernière »).\n\nChoix de Claude (proposition) : la courbe est le cumul des heures de sommeil depuis lundi (siestes comprises), comparé au même jour de la semaine dernière ; une seule fois par semaine ; jamais le lundi ; tutoiement comme le reste de l'app.",
       "remplace_par": []
     },

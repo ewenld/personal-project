@@ -18,7 +18,7 @@ export function AheadScreen({ compare, onClose }: { compare: WeekCompare; onClos
     <div className="night-done ahead" role="dialog" aria-modal="true" aria-labelledby="aheadTitle">
       <WeekCompareCard c={compare} metric="sleep" />
       <div className="ahead-text">
-        <h2 id="aheadTitle">Tu fais mieux que la semaine dernière pour ton sommeil !</h2>
+        <h2 id="aheadTitle">Tu fais mieux que la semaine dernière</h2>
         <p>Déjà <b>{fmtMin(compare.delta ?? 0)} de plus</b> au même jour, continue comme ça !</p>
       </div>
       <button type="button" className="nd-cta" onClick={onClose} autoFocus>Continuer</button>

@@ -166,7 +166,7 @@ export function gaugeDemoState(realToday: Day): AppState {
   const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
   let s: AppState = { ...emptyState(fri), simDays: fri - realToday };
   const list: [string, string][] = [
-    ['22:00', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:30', '09:30'], ['23:00', '07:30'],
+    ['22:00', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:30', '09:30'], ['00:30', '09:30'],
     ['23:00', '07:10'], ['22:40', '07:20'], ['22:00', '08:00'], ['22:30', '07:20'],
   ];
   list.forEach(([bed, wake], i) => { s = addNight(s, fri - 11 + i, bed, wake, true).state ?? s; });

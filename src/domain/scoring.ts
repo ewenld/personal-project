@@ -46,6 +46,13 @@ export function regularity(a: NightTimes, b: NightTimes): number {
   return Math.round(s * 100) / 100;
 }
 
+/** Regularity with your window (e.g. 22:00 → 08:00); going to bed earlier or getting up later costs nothing. */
+export function windowRegularity(night: NightTimes, bounds: Bounds): number {
+  const { from, to } = windowSpan(night, bounds);
+  const { len } = windowOf(bounds);
+  return Math.round(((sideScore(from * len) + sideScore((1 - to) * len)) / 2) * 100) / 100;
+}
+
 /** A regular night: close to your usual times, and not off track (proposal of Claude). */
 const isRegular = (sim: number | null, ratee: boolean): boolean => sim !== null && sim >= RULES.similarityThreshold && !ratee;
 
@@ -72,13 +79,14 @@ export function cellsBefore(day: Day, nights: Nights): { cells: number; missed: 
  * Regularity of the night of `day`: compared with your last regular night (so one good night is enough after a bad
  * one, Ewen 28/12) and with the night before (so new hours count from their second night); the best of the two.
  * Off-track nights are never a reference, nor nights more than a week old.
+ * Your own window counts too: coming back to it after a week that drifted is never a broken night (Ewen, 29/12).
  */
-function bestRegularity(night: NightTimes, day: Day, nights: Nights): number {
+function bestRegularity(night: NightTimes, day: Day, nights: Nights, bounds: Bounds): number {
   const past: Night[] = [];
   for (let d = day - 1; d >= day - 7; d--) if (nights[d] && !nights[d].res.ratee) past.push(nights[d]);
   const usual = past.find((n) => isRegular(n.res.sim, false)) ?? past[0];
   const eve = nights[day - 1];
-  return Math.max(0, ...[usual, eve && !eve.res.ratee ? eve : undefined].map((n) => (n ? regularity(night, n) : 0)));
+  return Math.max(windowRegularity(night, bounds), ...[usual, eve && !eve.res.ratee ? eve : undefined].map((n) => (n ? regularity(night, n) : 0)));
 }
 
 /** The gauge shown on the home screen; `atRisk`: last night's cells are at stake because yesterday was not saved. */
@@ -153,7 +161,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const kept = before.missed === 1 ? cellsBefore(day - 1, nights).cells : before.cells;
   const canFreeze = useFreeze && kept >= RULES.freezeMinCells;
   if (!isFirst) {
-    sim = bestRegularity(night, day, nights);
+    sim = bestRegularity(night, day, nights, bounds);
     prevMissing = !prev;
     if (canFreeze && prev && !isRegular(sim, ratee)) freeze = 'night';
     if (canFreeze && before.missed === 1 && isRegular(sim, ratee)) freeze = 'day';

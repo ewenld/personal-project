@@ -96,11 +96,11 @@ describe('night points', () => {
 
   it('adds 10 % of the night for a first regular night (80 % or more)', () => {
     expect(res(withNights([['22:00', '07:00'], ['22:10', '07:00']]), MON + 1).pts).toBe(97);
-    // 1 h of gap on each side: exactly 80 %, the bonus is earned
+    // 1 h of gap with the evening bound only: 90 %, the bonus is earned
     const r = res(withNights([['22:00', '07:00'], ['23:00', '08:00']]), MON + 1);
-    expect([r.sim, r.simBonus, r.perfect, r.pts]).toEqual([0.8, 9, false, 99]);
+    expect([r.sim, r.simBonus, r.perfect, r.pts]).toEqual([0.9, 9, false, 99]);
     // below 80 %: no bonus
-    expect(res(withNights([['22:00', '07:00'], ['23:30', '08:00']]), MON + 1).simBonus).toBe(0);
+    expect(res(withNights([['22:00', '07:00'], ['00:10', '08:00']]), MON + 1).simBonus).toBe(0);
   });
 
   it('adds 10 % for a perfect night, without the regularity share on it', () => {
@@ -127,6 +127,14 @@ describe('night points', () => {
     expect([res(m, MON + 7).cells, res(m, MON + 7).cellsLost]).toEqual([3, 2]);
     // never below 0, and a short night is never regular, even at the same times
     expect(res(withNights([SHORT, SHORT, SHORT]), MON + 2).cells).toBe(0);
+  });
+
+  it('never empties the gauge when you come back to your window after a week that drifted (Ewen, 29/12)', () => {
+    const s = withNights([['23:00', '08:00'], ['00:00', '08:00'], ['01:00', '08:00'], ['02:00', '08:00'], ['22:00', '08:00'], ['22:00', '08:00']]);
+    expect([2, 3, 4, 5].map((i) => [res(s, MON + i).cells, res(s, MON + i).cellsLost])).toEqual([[2, 0], [0, 2], [1, 0], [2, 0]]);
+    // a gauge that still has cells goes up too
+    const t = withNights([['23:00', '08:00'], ['00:00', '08:00'], ['01:00', '08:00'], ['01:00', '08:00'], ['22:00', '08:00']]);
+    expect([res(t, MON + 4).cells, res(t, MON + 4).cellsLost]).toEqual([4, 0]);
   });
 
   it('counts new hours from their second night', () => {
@@ -159,10 +167,10 @@ describe('night points', () => {
   it('calls a night off track below 70 % of the window, whatever the regularity', () => {
     // 6h50 of a 10h window: off track even with the same times as yesterday
     const short = res(withNights([['01:10', '08:00'], ['01:10', '08:00']]), MON + 1);
-    expect([short.sim, short.ratee]).toEqual([0, true]); // a short night is not a reference
-    // whole window but 2 h later than yesterday: regularity 40 %, not off track any more
+    expect([short.sim, short.ratee]).toEqual([0.5, true]); // a short night is not a reference
+    // whole window, even 2 h later than yesterday: back to your own hours, so regular (Ewen, 29/12)
     const late = res(withNights([['20:00', '06:00'], ['22:00', '08:00']]), MON + 1);
-    expect([late.sim, late.ratee]).toEqual([0.4, false]);
+    expect([late.sim, late.ratee]).toEqual([1, false]);
   });
 
   it('treats a night not saved as off track; the next one is still compared with the last regular one', () => {

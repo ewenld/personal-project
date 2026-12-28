@@ -60,7 +60,7 @@ describe('gel de série (Ewen, 28/12)', () => {
   it('keeps the streak through one late night, without its bonus and without +25 % after', () => {
     const s = from([LATE, P], true);
     expect([res(s, 0).freeze, res(s, 0).streak, res(s, 0).simBonus, res(s, 0).pts, res(s, 0).secondChance]).toEqual(['night', 3, 0, 65, false]);
-    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, false, 210]);
+    expect([res(s, 1).freeze, res(s, 1).streak, res(s, 1).buff, res(s, 1).pts]).toEqual([undefined, 4, false, 190]);
     expect(res(from([LATE, P], false), 1).streak).toBe(0);
   });
 
@@ -75,7 +75,7 @@ describe('gel de série (Ewen, 28/12)', () => {
 
   it('is not spent on a regular night or on a short streak', () => {
     expect(freezeInReserve(from([P], true))).toBe(true);
-    let s = buy({ ...emptyState(D), bonuses: { [D]: 300 } }, 'gel', D).state!;
+    let s = buy({ ...emptyState(D), bonuses: { [D]: 200 } }, 'gel', D).state!;
     s = addNight(addNight(s, D, ...P).state!, D + 1, ...LATE).state!;
     expect(freezeInReserve(s)).toBe(true);
   });
@@ -83,8 +83,8 @@ describe('gel de série (Ewen, 28/12)', () => {
   it('is only proposed: nothing is used without a yes, and it can be bought on the spot', () => {
     const s = from([], false);
     expect(freezeOffer(s, D + 4, ...P)).toBeNull();
-    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', streak: 3, price: 300 });
-    expect(freezeOffer(s, D + 5, ...P)).toEqual({ kind: 'day', streak: 3, price: 300 });
+    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', streak: 3, price: 200 });
+    expect(freezeOffer(s, D + 5, ...P)).toEqual({ kind: 'day', streak: 3, price: 200 });
     expect(freezeOffer(from([], true), D + 4, ...LATE)!.price).toBe(0);
     const no = addNight(from([], true), D + 4, ...LATE).state!;
     expect([no.nights[D + 4].res.freeze, freezeInReserve(no)]).toEqual([undefined, true]);

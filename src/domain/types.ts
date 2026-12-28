@@ -47,7 +47,7 @@ export interface NightResult {
   freeze?: 'night' | 'day';
   /** off-track night: the next one can still earn the +25 % comeback; missing on nights saved before this rule */
   secondChance?: boolean;
-  /** pdv of the regularity bonus: 10 % of the night per regular night in a row */
+  /** pdv of the regularity bonus: 10 % of the hours' pdv per regular night in a row */
   simBonus: number;
   perfectBonus: number;
   base: number;

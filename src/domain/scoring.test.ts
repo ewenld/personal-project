@@ -102,15 +102,15 @@ describe('night points', () => {
     expect(res(withNights([['22:00', '07:00'], ['23:30', '08:00']]), MON + 1).simBonus).toBe(0);
   });
 
-  it('adds 50 for a perfect night, and the regularity share applies to it too', () => {
+  it('adds 50 for a perfect night, without the regularity share on it', () => {
     const r = res(withNights([['22:00', '08:00'], ['22:00', '08:00']]), MON + 1);
-    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 15, 50, 165]);
+    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 10, 50, 160]);
   });
 
   it('grows by 10 % per regular night in a row, up to 70 %', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']], MON + 1);
     expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).streak)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 7]);
-    expect(res(s, MON + 9).simBonus).toBe(105);
+    expect(res(s, MON + 9).simBonus).toBe(70);
   });
 
   it('starts again after an irregular, an off-track or a missed night', () => {
@@ -182,7 +182,7 @@ describe('perfect week boost', () => {
   it('doubles the Sunday→Monday night only (saved on Monday morning)', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']]);
     expect([res(s, MON + 6).boost, res(s, MON + 7).boost, res(s, MON + 8).boost]).toEqual([false, true, false]);
-    expect(res(s, MON + 7).pts).toBe(510);
+    expect(res(s, MON + 7).pts).toBe(440);
   });
 
   it('stacks with the × 1.25 comeback', () => {
@@ -192,7 +192,7 @@ describe('perfect week boost', () => {
     const sunday = week.nights[MON + 6];
     const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true, streak: 0 } } } };
     const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
-    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 413]);
+    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 400]);
   });
 
   it('shows the « x2 boost » badge from Sunday 20:00 of a perfect week, then all Monday', () => {
@@ -248,7 +248,7 @@ describe('naps', () => {
     let s = withNights([['22:00', '08:00']]);
     s = addNap(s, MON, '14:00', '15:00').state!;
     s = withNights([null, ['22:00', '08:00']], MON, s);
-    expect(res(s, MON + 1).pts).toBe(165);
+    expect(res(s, MON + 1).pts).toBe(160);
   });
 });
 

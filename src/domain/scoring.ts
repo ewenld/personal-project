@@ -11,7 +11,7 @@ export const RULES = {
   perHourOut: 5,
   /** regularity with yesterday of at least this earns the bonus (Ewen, 06/12) */
   similarityThreshold: 0.8,
-  /** each regular night in a row adds this share of the night's pdv… (Ewen, 28/12) */
+  /** each regular night in a row adds this share of the pdv of the hours slept… (Ewen, 28/12) */
   streakStep: 0.1,
   /** …up to this many nights (+70 %) */
   streakMax: 7,
@@ -167,11 +167,11 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const perfectBonus = perfect ? RULES.perfectBonus : 0;
-  // +10 % of the night's pdv for the 1st regular night, +20 % for the 2nd… up to +70 %.
+  // +10 % of the pdv of the hours slept (not of the perfect night bonus) for the 1st regular night, +20 % for the 2nd… up to +70 %.
   // A frozen night keeps the streak as it was, without a bonus.
   const regular = isRegular(sim, ratee);
   const streak = regular ? Math.min(RULES.streakMax, (prev || freeze ? before.streak : 0) + 1) : freeze ? before.streak : 0;
-  const simBonus = regular ? Math.round((ptsIn + ptsOut + perfectBonus) * streak * RULES.streakStep) : 0;
+  const simBonus = regular ? Math.round((ptsIn + ptsOut) * streak * RULES.streakStep) : 0;
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const buff = prevRatee && ratio >= RULES.comebackThreshold && comebackLeft(day, nights);
   const secondChance = ratee && !freeze && comebackLeft(day + 1, nights);

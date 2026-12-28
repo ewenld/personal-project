@@ -23,8 +23,8 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
 - Les bonus +50 et +10 se cumulent ([[E-013]], [[E-096]]).
-- Prototype seulement : la régularité vaut +10 % des pdv de la nuit, puis +20 %… jusqu'à +70 % à la 7e nuit régulière de suite ; le retour dans les rails s'écrit « +25 % » et compte une fois en 7 jours (proposition) ([[E-137]], [[E-138]]).
-- Prototype seulement : « Gel de série » au shop, 300 pdv (proposition) ; il garde la série quand une nuit est décalée, ratée ou pas saisie ([[E-139]]).
+- Prototype seulement : la régularité vaut +10 % des pdv des heures dormies, puis +20 %… jusqu'à +70 % à la 7e nuit régulière de suite ; le retour dans les rails s'écrit « +25 % » et compte une fois en 7 jours (proposition) ([[E-137]], [[E-138]]).
+- Prototype seulement : « Gel de série » au shop, 200 pdv (proposition) ; il garde la série quand une nuit est décalée, ratée ou pas saisie ([[E-139]]).
 - On ne saisit que la nuit du jour, une fois, sans correction ([[E-014]]). Heures arrondies à 10 min ([[E-017]]).
 - Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).
 - Compteur de pdv en haut de l'accueil (cœur violet) = tous les pdv gagnés moins ceux échangés au shop ; il ouvre le shop, avec pour l'instant un « Bon pour un cookie » à 1000 pdv, puis 10 000 pdv les suivants ([[E-123]]). Échanger ne touche ni les pdv de la semaine ni le classement (proposition) ([[E-117]]).

@@ -4,6 +4,7 @@ import { messageOf } from './supabase.ts';
 import { toNap, toNight, type NapRow, type NightRow } from './supabaseRepository.ts';
 import type { Badge } from '../domain/badge.ts';
 import { zoneEnd } from '../domain/results.ts';
+import { NEWS, type News } from '../domain/news.ts';
 import { STORAGE_PREFIX } from '../config';
 
 export interface Profile {
@@ -83,8 +84,20 @@ export function toFriendWeek(r: FriendWeekRow, photo: string | null = null): Fri
   return { name: r.name, photo, bounds: { start: r.bounds_start, end: r.bounds_end }, nights, naps, badge: r.badge ?? null };
 }
 
+/** Likes and comments under a post of the feed. */
+export interface Talk {
+  /** likes (one per person); `cheerers`: the last 3 people who liked, the latest first */
+  cheers: number;
+  cheered: boolean;
+  cheerers: (Member & { isMe: boolean })[];
+  comments: (Member & { id: number; body: string; at: string })[];
+}
+
+/** A message of Slip in the feed (Ewen, 28/12), with its likes and comments. */
+export interface NewsPost extends News, Talk {}
+
 /** A night in the feed (Ewen, 14/12 then 17/12 and 20/12 on the prototype): Strava-like post. */
-export interface FeedPost {
+export interface FeedPost extends Talk {
   /** the author */
   author: Member & { isMe: boolean; badge: Badge | null };
   bounds: Bounds;
@@ -92,11 +105,6 @@ export interface FeedPost {
   night: Night;
   /** nights of the author's week up to today, for the small chart */
   week: { day: Day; bed: number; wake: number; perfect: boolean }[];
-  /** likes (one per person); `cheerers`: the last 3 people who liked, the latest first */
-  cheers: number;
-  cheered: boolean;
-  cheerers: (Member & { isMe: boolean })[];
-  comments: (Member & { id: number; body: string; at: string })[];
 }
 
 /** Profile, friend groups and their ladders, online only. */
@@ -194,6 +202,30 @@ export function createSocial(sb: SupabaseClient, userId: string) {
     },
     async comment(owner: string, day: Day, body: string): Promise<void> {
       const { error } = await sb.rpc('comment_night', { p_owner: owner, p_day: day, p_body: body });
+      if (error) fail(error);
+    },
+    /** The messages of Slip, with the likes and comments of the people of your groups. */
+    async news(): Promise<NewsPost[]> {
+      const { data, error } = await sb.rpc('news_talk');
+      if (error) return fail(error);
+      type M = { user_id: string; name: string; photo_v: number | null };
+      type Row = { news: string; cheers: number; cheered: boolean; cheerers: M[]; comments: (M & { id: number; body: string; at: string })[] };
+      const rows = new Map((data as Row[]).map((r) => [r.news, r]));
+      return NEWS.map((n) => {
+        const r = rows.get(n.id);
+        return {
+          ...n, cheers: Number(r?.cheers ?? 0), cheered: r?.cheered ?? false,
+          cheerers: (r?.cheerers ?? []).map((c) => ({ ...member(c), isMe: c.user_id === userId })),
+          comments: (r?.comments ?? []).map((c) => ({ ...member(c), id: c.id, body: c.body, at: c.at })),
+        };
+      });
+    },
+    async cheerNews(id: string, on: boolean): Promise<void> {
+      const { error } = await sb.rpc('cheer_news', { p_news: id, p_on: on });
+      if (error) fail(error);
+    },
+    async commentNews(id: string, body: string): Promise<void> {
+      const { error } = await sb.rpc('comment_news', { p_news: id, p_body: body });
       if (error) fail(error);
     },
     /** Pseudo and week starting on `monday` of someone who shares a group with you. */

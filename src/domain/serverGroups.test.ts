@@ -379,6 +379,23 @@ describe('friend groups (SQL)', () => {
     expect(f[0].week.map((n) => n.day)).toEqual([T - 2, T]);
     expect(f[1].week.map((n) => n.day)).toEqual([T - 2, T - 1]);
 
+    // A message of Slip: liked and commented like a night, seen by the people of your groups only (Bob is signed in).
+    type News = { news: string; cheers: number; cheered: boolean; cheerers: { name: string }[]; comments: { name: string; body: string }[] };
+    const news = async () => (await db.query<{ n: News[] }>('select public.news_talk() as n')).rows[0].n;
+    expect(await news()).toEqual([]);
+    await db.query(`select public.cheer_news('maj', true)`);
+    await db.query(`select public.cheer_news('maj', true)`); // twice is one like
+    expect(await fails(`select public.comment_news('maj', '  ')`)).toBe('Le commentaire doit faire de 1 à 300 caractères.');
+    await as(eve);
+    await db.query(`select public.cheer_news('maj', true)`);
+    await db.query(`select public.comment_news('maj', ' Top ')`);
+    expect(await news()).toMatchObject([{ news: 'maj', cheers: 1, cheered: true, comments: [{ name: 'Feve', body: 'Top' }] }]);
+    await as(ana);
+    expect(await news()).toMatchObject([{ news: 'maj', cheers: 1, cheered: false, cheerers: [{ name: 'Fbob' }], comments: [] }]);
+    await as(bob);
+    await db.query(`select public.cheer_news('maj', false)`);
+    expect(await news()).toEqual([]);
+
     // Endless scroll: older nights by the two days that have one, empty days skipped, until there is none.
     const older = async (before: number, from: number | null = null) =>
       (await db.query<{ f: Post[] }>('select public.night_feed($1, $2, $3) as f', [T, before, from])).rows[0].f;

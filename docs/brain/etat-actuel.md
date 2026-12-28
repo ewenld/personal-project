@@ -23,7 +23,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
 - Les bonus +50 et +10 se cumulent ([[E-013]], [[E-096]]).
-- Prototype seulement : nuit parfaite +10 % et série de nuits régulières +5 %, +10 %… jusqu'à +30 % à la 6e, sur les pdv des heures dormies ([[E-140]], [[E-141]], remplace [[E-137]]) ; le retour dans les rails s'écrit « +25 % » ([[E-138]]) et compte une fois en 7 jours (proposition).
+- Prototype seulement : nuit parfaite +10 % des pdv des heures dormies ([[E-140]]) ; jauge de régularité de 5 cases, une par nuit régulière, +10 % à +30 %, et 2 cases perdues (proposition) pour une nuit courte, décalée ou pas saisie ([[E-143]]) ; le retour dans les rails s'écrit « +25 % » ([[E-138]]) et compte une fois en 7 jours (proposition).
 - Prototype seulement : « Gel de série » au shop, 50 pdv (proposition) ; il garde la série quand une nuit est décalée, ratée ou pas saisie ([[E-139]]).
 - On ne saisit que la nuit du jour, une fois, sans correction ([[E-014]]). Heures arrondies à 10 min ([[E-017]]).
 - Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).

@@ -2,7 +2,7 @@
 // server to compute the ladder and prevent cheating.
 import type { Bounds, Day, Nap, NapResult, Night, NightResult, NightTimes } from './types.ts';
 import { inWindow, windowOf } from './nights.ts';
-import { streakPct } from './streak.ts';
+import { GAUGE_CELLS, afterLoss, gaugePct } from './gauge.ts';
 import { fmtDur, pad, weekdayIdx, mondayOf } from './time.ts';
 
 export const RULES = {
@@ -12,8 +12,8 @@ export const RULES = {
   perHourOut: 5,
   /** regularity with yesterday of at least this earns the bonus (Ewen, 06/12) */
   similarityThreshold: 0.8,
-  /** a streak shorter than this is not worth a « Gel de série » (proposal of Claude, 28/12) */
-  freezeMinStreak: 3,
+  /** a gauge with fewer cells is not worth a « Gel de série » (proposal of Claude, 28/12) */
+  freezeMinCells: 3,
   /** a perfect night adds this share of the pdv of the hours slept (Ewen, 28/12; was +50 pdv) */
   perfectShare: 0.1,
   /** below this window ratio, the night is off track (a night not saved too) */
@@ -52,32 +52,46 @@ export function regularity(a: NightTimes, b: NightTimes): number {
   return Math.round(s * 100) / 100;
 }
 
-/** A night that keeps the regular streak going: close to yesterday's times, and not off track (proposal of Claude). */
+/** A regular night: close to your usual times, and not off track (proposal of Claude). */
 const isRegular = (sim: number | null, ratee: boolean): boolean => sim !== null && sim >= RULES.similarityThreshold && !ratee;
 
-/** Regular nights in a row up to `day`, counted from the saved nights. */
-export function regularStreak(day: Day, nights: Nights): number {
+/** Regular nights in a row up to `day`, for nights saved before the gauge. */
+function regularStreak(day: Day, nights: Nights): number {
   let k = 0;
-  for (let d = day; nights[d] && isRegular(nights[d].res.sim, nights[d].res.ratee); d--) k++;
+  for (let d = day; k < GAUGE_CELLS && nights[d] && isRegular(nights[d].res.sim, nights[d].res.ratee); d--) k++;
   return k;
 }
 
-/**
- * The streak as it stands after the night of `day`, and the night the next one is compared with.
- * A frozen night (« Gel de série ») is skipped: the streak and the reference are those of the night before it.
- */
-export function streakAfter(day: Day, nights: Nights): { streak: number; ref: Night | undefined } {
-  const n = nights[day];
-  if (n?.res.freeze === 'night') return streakAfter(day - 1, nights);
-  return { streak: n ? n.res.streak ?? regularStreak(day, nights) : 0, ref: n };
+/** Cells of the gauge just before the night of `day`: each day not saved since the last night costs 2 cells. */
+export function cellsBefore(day: Day, nights: Nights): { cells: number; missed: number } {
+  for (let d = day - 1; d >= day - 1 - GAUGE_CELLS; d--) {
+    if (!nights[d]) continue;
+    const missed = day - 1 - d;
+    let cells = Math.min(GAUGE_CELLS, nights[d].res.cells ?? regularStreak(d, nights));
+    for (let k = 0; k < missed; k++) cells = afterLoss(cells);
+    return { cells, missed };
+  }
+  return { cells: 0, missed: 0 };
 }
 
-/** The streak shown on the home screen; `atRisk` when yesterday was not saved and only a gel can keep it. */
-export function streakNow(today: Day, nights: Nights): { streak: number; atRisk: boolean } {
-  if (nights[today]) return { streak: streakAfter(today, nights).streak, atRisk: false };
-  if (nights[today - 1]) return { streak: streakAfter(today - 1, nights).streak, atRisk: false };
-  const { streak } = streakAfter(today - 2, nights);
-  return streak >= RULES.freezeMinStreak ? { streak, atRisk: true } : { streak: 0, atRisk: false };
+/**
+ * Regularity of the night of `day`: compared with your last regular night (so one good night is enough after a bad
+ * one, Ewen 28/12) and with the night before (so new hours count from their second night); the best of the two.
+ * Off-track nights are never a reference, nor nights more than a week old.
+ */
+function bestRegularity(night: NightTimes, day: Day, nights: Nights): number {
+  const past: Night[] = [];
+  for (let d = day - 1; d >= day - 7; d--) if (nights[d] && !nights[d].res.ratee) past.push(nights[d]);
+  const usual = past.find((n) => isRegular(n.res.sim, false)) ?? past[0];
+  const eve = nights[day - 1];
+  return Math.max(0, ...[usual, eve && !eve.res.ratee ? eve : undefined].map((n) => (n ? regularity(night, n) : 0)));
+}
+
+/** The gauge shown on the home screen; `atRisk`: last night's cells are at stake because yesterday was not saved. */
+export function gaugeNow(today: Day, nights: Nights): { cells: number; atRisk: boolean } {
+  if (nights[today]) return { cells: cellsBefore(today + 1, nights).cells, atRisk: false };
+  const { cells, missed } = cellsBefore(today, nights);
+  return missed === 1 ? { cells: cellsBefore(today - 1, nights).cells, atRisk: true } : { cells, atRisk: false };
 }
 
 /** The +25 % comeback is still available on `day`: not used in the 6 days before. */
@@ -132,7 +146,7 @@ export function boostBadge(today: Day, evening: boolean, nights: Nights): boolea
 
 /**
  * Points of a night, frozen when the night is saved. `nights` holds the nights already saved.
- * `useFreeze`: the player accepted to use a « Gel de série » (Ewen, 28/12: only proposed when the streak breaks).
+ * `useFreeze`: the player accepted to use a « Gel de série » (Ewen, 28/12: only proposed when cells would be lost).
  */
 export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, useFreeze = false): NightResult {
   const win = windowOf(bounds);
@@ -148,24 +162,15 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   let freeze: NightResult['freeze'];
   // Off-track night: less than 70 % of the window slept (regularity no longer counts).
   const ratee = ratio < RULES.offTrackThreshold;
-  const before = streakAfter(prev ? day - 1 : day - 2, nights);
-  const canFreeze = useFreeze && before.streak >= RULES.freezeMinStreak;
+  const before = cellsBefore(day, nights);
+  const kept = before.missed === 1 ? cellsBefore(day - 1, nights).cells : before.cells;
+  const canFreeze = useFreeze && kept >= RULES.freezeMinCells;
   if (!isFirst) {
-    if (prev) {
-      sim = regularity(night, before.ref ?? prev);
-      prevRatee = prev.res.ratee;
-      if (canFreeze && !isRegular(sim, ratee)) freeze = 'night';
-    } else if (canFreeze && before.ref && isRegular(regularity(night, before.ref), ratee)) {
-      // Yesterday was not saved: that day is skipped and the streak goes on.
-      sim = regularity(night, before.ref);
-      freeze = 'day';
-      prevRatee = true;
-    } else {
-      // A night not saved counts as an off-track night with 0 % regularity.
-      sim = 0;
-      prevRatee = true;
-      prevMissing = true;
-    }
+    sim = bestRegularity(night, day, nights);
+    prevRatee = prev ? prev.res.ratee : true; // a night not saved counts as an off-track night
+    prevMissing = !prev;
+    if (canFreeze && prev && !isRegular(sim, ratee)) freeze = 'night';
+    if (canFreeze && before.missed === 1 && isRegular(sim, ratee)) freeze = 'day';
   }
   // Perfect night: the whole window slept (in bed by the evening bound, up after the morning one).
   // No regularity needed, so the first night can be perfect too (Ewen, 06/12).
@@ -173,11 +178,13 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const perfectBonus = perfect ? Math.round((ptsIn + ptsOut) * RULES.perfectShare) : 0;
-  // Share of the pdv of the hours slept (not of the perfect night bonus), growing with the streak.
-  // A frozen night keeps the streak as it was, without a bonus.
+  // Share of the pdv of the hours slept (not of the perfect night bonus), growing with the gauge.
+  // A regular night fills a cell; another one loses 2, except with a « Gel de série ».
   const regular = isRegular(sim, ratee);
-  const streak = regular ? (prev || freeze ? before.streak : 0) + 1 : freeze ? before.streak : 0;
-  const simBonus = regular ? Math.round((ptsIn + ptsOut) * streakPct(streak) / 100) : 0;
+  const from = freeze ? kept : before.cells;
+  const cells = regular ? Math.min(GAUGE_CELLS, from + 1) : freeze || isFirst ? from : afterLoss(from);
+  const cellsLost = kept > cells ? kept - cells : 0;
+  const simBonus = regular ? Math.round((ptsIn + ptsOut) * gaugePct(cells) / 100) : 0;
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const buff = prevRatee && ratio >= RULES.comebackThreshold && comebackLeft(day, nights);
   const secondChance = ratee && comebackLeft(day + 1, nights);
@@ -185,7 +192,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const pts = Math.round(base * (buff ? RULES.comebackMultiplier : 1) * (boost ? RULES.perfectWeekBoost : 1));
   return {
     dur, inWin, outside, ratio, winLen: win.len, sim, isFirst, prevMissing, perfect, ratee,
-    ptsIn, ptsOut, streak, streakPct: regular ? streakPct(streak) : 0, freeze, secondChance, simBonus, perfectBonus, base, buff, boost, pts,
+    ptsIn, ptsOut, cells, cellsLost, gaugePct: regular ? gaugePct(cells) : 0, freeze, secondChance, simBonus, perfectBonus, base, buff, boost, pts,
   };
 }
 

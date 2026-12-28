@@ -25,9 +25,9 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
-import { StreakCard, StreakGoalScreen } from './components/Streak.tsx';
-import { streakNow } from './domain/scoring.ts';
-import { STREAK_GOAL, choose, concept, flameTone } from './domain/streak.ts';
+import { GaugeCard, GaugeFullScreen } from './components/Gauge.tsx';
+import { cellsBefore, gaugeNow } from './domain/scoring.ts';
+import { GAUGE_CELLS } from './domain/gauge.ts';
 import { FreezeSheet } from './components/FreezeSheet.tsx';
 import type { FreezeOffer } from './domain/state.ts';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
@@ -47,7 +47,7 @@ export function App({ repo, account, onboarding }: Props) {
   const app = useSleepApp(repo);
   const reminder = useBedtimeReminder(account?.sb ?? null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
-  /** the « Gel de série » proposed while saving a night that breaks the streak */
+  /** the « Gel de série » proposed while saving a night that would empty cells of the gauge */
   const [freeze, setFreeze] = useState<{ offer: FreezeOffer; bed: string; wake: string; error: string | null } | null>(null);
   const nightSaved = () => { setFreeze(null); setDetailDay(today); setPanel('feedback'); setFlash(true); };
   // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
@@ -145,17 +145,11 @@ export function App({ repo, account, onboarding }: Props) {
   const group = groups?.find((g) => g.id === groupId) ?? null;
 
   const afterPts = () => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close());
-  const reachedGoal = detailDay === today && state.nights[today]?.res.streak === STREAK_GOAL && state.nights[today].res.freeze !== 'night';
-  /** another concept: the example is rebuilt with its bonuses */
-  const tryConcept = (c: Parameters<typeof choose>[0]) => { choose(c); app.loadStreakDemo(); resetUi(); setTab('home'); };
+  /** the gauge has just filled up */
+  const reachedGoal = detailDay === today && state.nights[today]?.res.cells === GAUGE_CELLS && gaugeNow(today, state.nights).cells > cellsBefore(today, state.nights).cells;
   const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); setFriend(null); };
   const simBar = app.simulate && (
     <div className="sim">
-      <span className="sim-concept" role="group" aria-label="Concept">
-        <button className={concept() === 'gauge' ? 'on' : ''} onClick={() => tryConcept({ concept: 'gauge' })}>A · Jauge</button>
-        <button className={concept() === 'flame' && flameTone() === 'red' ? 'on' : ''} onClick={() => tryConcept({ concept: 'flame', tone: 'red' })}>B · Flamme rouge</button>
-        <button className={concept() === 'flame' && flameTone() === 'gold' ? 'on' : ''} onClick={() => tryConcept({ concept: 'flame', tone: 'gold' })}>B · dorée</button>
-      </span>
       <span>Simulation · {fmtLong(today)}</span>
       <button className="sim-btn" onClick={() => { app.nextDay(); resetUi(); }}>Jour suivant →</button>
       <button className="link" onClick={() => { app.toggleEvening(); resetUi(); }}>{app.evening ? 'Revenir au matin' : 'Passer à 20 h'}</button>
@@ -164,6 +158,8 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { app.wipe(); resetUi(); }}>Zéro</button>
       <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
       <button className="link" onClick={() => { app.loadAheadDemo(); resetUi(); setTab('home'); setPanel('entry'); }}>Mieux que la semaine dernière</button>
+      <button className="link" onClick={() => { app.loadGaugeDemo(); resetUi(); setTab('home'); }}>Jauge à 4 cases</button>
+      <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Voir l'animation de la jauge</button>
     </div>
   );
 
@@ -237,7 +233,7 @@ export function App({ repo, account, onboarding }: Props) {
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
-        {!past && <StreakCard {...streakNow(today, state.nights)} />}
+        {!past && <GaugeCard {...gaugeNow(today, state.nights)} />}
 
         {app.syncError && (
           <p className="banner err" role="alert">
@@ -356,7 +352,7 @@ export function App({ repo, account, onboarding }: Props) {
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds}
             onClose={() => (reachedGoal ? setPanel('goal') : afterPts())} />
         )}
-        {panel === 'goal' && <StreakGoalScreen onClose={afterPts} />}
+        {panel === 'goal' && <GaugeFullScreen onClose={afterPts} />}
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} day={detailDay}

@@ -128,9 +128,9 @@ export function useSleepApp(repo: Repository) {
       setSimEvening(false);
       save(S.aheadDemoState(dayNum(new Date())));
     },
-    loadStreakDemo() {
+    loadGaugeDemo() {
       setSimEvening(false);
-      save(S.streakDemoState(dayNum(new Date())));
+      save(S.gaugeDemoState(dayNum(new Date())));
     },
     nextDay() {
       setSimEvening(false);

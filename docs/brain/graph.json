@@ -3280,7 +3280,7 @@
       "id": "E-141",
       "titre": "La série monte jusqu'à +30 %",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-12-28T19:58+01:00",
       "sujet": "regularite",
       "auteur": "Ewen",
@@ -3296,13 +3296,15 @@
       ],
       "citation": "Oui",
       "texte": "À la question « Je garde donc mon conseil : +30 % maximum. Je le passe à +30 % ? » :\n\n\nToujours de 5 en 5, donc +30 % à la 6e nuit régulière de suite, au lieu de +20 % à la 4e ([[E-140]]). Sur 4 semaines, 8 h régulières rapportent 2828 pdv, contre 2662 pour une alternance 6 h / 10 h. Prototype seulement.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-143"
+      ]
     },
     {
       "id": "E-142",
       "titre": "Deux concepts de série à comparer : la jauge et la flamme",
       "type": "proposition",
-      "statut": "en attente",
+      "statut": "remplacée",
       "date": "2026-12-28T23:08+01:00",
       "sujet": "regularite",
       "auteur": "Claude",
@@ -3318,6 +3320,33 @@
       ],
       "citation": "Propose moi deux concepts avec les écrans clés à chaque fois\nUn progressif avec une jauge qui se rempli et qui fait qu’au bout de 5 jours consécutifs on a chargé le bonus à fond et on en profite pour toute prochaine nuit régulière\nEt un autre qui est juste le + 20% qui passe à +30 quand t’as fait 5 jours de suite\nAvec ce que tu suggère les flammes dorées ou plus rouge",
       "texte": "- A, la jauge : +10 %, +15 %, +20 %, +25 %, puis +30 % à la 5e nuit régulière de suite (paliers choisis par Claude).\n- B, la flamme : +20 %, puis +30 % à partir de la 5e ; flamme orange, puis rouge ou dorée.\n- Dans les deux cas, une nuit irrégulière, ratée ou non saisie remet à zéro, sauf avec un gel (lecture de Claude).\n- Sur 4 semaines de 8 h régulières : 2848 pdv (jauge) et 2856 pdv (flamme), contre 2662 pour une alternance 6 h / 10 h.\n\nDans le prototype, trois boutons en haut passent d'un concept à l'autre. Ewen doit en choisir un ; l'autre sera retiré du code.",
+      "remplace_par": [
+        "E-143"
+      ]
+    },
+    {
+      "id": "E-143",
+      "titre": "La jauge de régularité : 5 cases, jusqu'à +30 %",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T23:16+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJF3bzv1wKQk7gn2vrgytivp",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [
+        "E-141",
+        "E-142"
+      ],
+      "precise": [
+        "E-140"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Un progressif avec une jauge qui se rempli et qui fait qu’au bout de 5 jours consécutifs on a chargé le bonus à fond et on en profite pour toute prochaine nuit régulière\n\nOk j’adore le concept de la jauge",
+      "texte": "Le concept de la flamme ([[E-142]]) est retiré. La nuit parfaite à +10 % ne change pas ([[E-140]]).\n\nChoix de Claude (propositions, à valider) :\n- +10 % à la 1re case, puis 5 de plus par case, +30 % à la 5e ;\n- une nuit trop courte, décalée ou pas saisie fait perdre 2 cases au lieu de vider la jauge. Ewen, 23:19 : « Quand je tombe à 3 (à cause d’une nuit courte) comment je fais pour être régulier de nouveau ? » ;\n- une seule bonne nuit suffit pour regagner une case : elle est comparée à la dernière nuit régulière, ou à la veille si elle ressemble plus à la veille (nouveaux horaires réguliers dès la 2e nuit) ; une nuit ratée n'est jamais une référence.\n\nSur 4 semaines : 8 h régulières 2848 pdv, alternance 6 h / 10 h 2808, alternance 5 h / 10 h 2658.\n\nAnimation demandée par Ewen le 28/12 à 23:21 (« une animation quand la charge se charge au maximum ») : les cases se chargent une à une, le pourcentage monte, puis un éclat de lumière (dessin de Claude).",
       "remplace_par": []
     }
   ]

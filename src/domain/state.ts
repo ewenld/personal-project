@@ -1,7 +1,7 @@
 // Pure state changes. The hook calls these and saves the result through the Repository.
 import type { AppState, Bounds, Day, Nap, Night } from './types.ts';
 import { boundsError, nightError, toNight } from './nights.ts';
-import { RULES, evaluateNap, evaluateNight, napError } from './scoring.ts';
+import { RULES, cellsBefore, evaluateNap, evaluateNight, napError } from './scoring.ts';
 import { balanceOf, buy, freezeInReserve, freezeWait, itemOf, priceOf } from './shop.ts';
 import { dateOf, mondayOf, parseHM, weekdayIdx } from './time.ts';
 
@@ -25,24 +25,23 @@ export function addNight(s: AppState, day: Day, bed: string, wake: string, demo 
 }
 
 export interface FreezeOffer {
-  /** why the streak breaks: this night, or yesterday not saved */
+  /** why cells would be lost: this night, or yesterday not saved */
   kind: 'night' | 'day';
-  streak: number;
+  cells: number;
   /** pdv to pay now, or 0 with a gel in reserve */
   price: number;
 }
 
-/** The « Gel de série » to propose before saving a night that breaks the streak, or null (Ewen, 28/12). */
+/** The « Gel de série » to propose before saving a night that would empty cells of the gauge, or null (Ewen, 28/12). */
 export function freezeOffer(s: AppState, day: Day, bed: string, wake: string): FreezeOffer | null {
   const times = toNight(bed, wake);
   if (s.nights[day] || nightError(times)) return null;
-  const { freeze, streak = 0 } = evaluateNight(times, day, s.nights, s.bounds, true);
+  const { freeze, cells = 0 } = evaluateNight(times, day, s.nights, s.bounds, true);
   if (!freeze) return null;
   const price = freezeInReserve(s) ? 0 : priceOf(s, itemOf('gel')!);
   if (price && (freezeWait(s, day) > 0 || balanceOf(s) < price)) return null;
-  // With yesterday frozen, this night is already counted in the streak.
-  const before = freeze === 'day' ? s.nights[day - 2].res : null;
-  return { kind: freeze, streak: before?.streak ?? streak, price };
+  // With yesterday frozen, this night already fills a cell.
+  return { kind: freeze, cells: freeze === 'day' ? cellsBefore(day - 1, s.nights).cells : cells, price };
 }
 
 /** Saves the night with a « Gel de série », bought on the spot when none is in reserve. */
@@ -163,11 +162,11 @@ export function aheadDemoState(realToday: Day): AppState {
 }
 
 /** Example (simulation): a Friday after 4 regular nights in a row; the night of the day is the 5th. */
-export function streakDemoState(realToday: Day): AppState {
+export function gaugeDemoState(realToday: Day): AppState {
   const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
   let s: AppState = { ...emptyState(fri), simDays: fri - realToday };
   const list: [string, string][] = [
-    ['23:30', '07:00'], ['23:00', '07:10'], ['01:30', '08:00'], ['22:50', '07:20'], ['00:20', '07:00'], ['01:30', '09:30'], ['23:00', '07:30'],
+    ['22:00', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:30', '09:30'], ['23:00', '07:30'],
     ['23:00', '07:10'], ['22:40', '07:20'], ['22:00', '08:00'], ['22:30', '07:20'],
   ];
   list.forEach(([bed, wake], i) => { s = addNight(s, fri - 11 + i, bed, wake, true).state ?? s; });

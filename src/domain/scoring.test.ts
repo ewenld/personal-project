@@ -1,5 +1,5 @@
 // Run with `npm test` (Vitest, globals enabled).
-import { streakPct } from './streak.ts';
+import { gaugePct } from './gauge.ts';
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
 import { boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, nightTip, sleepPts, windowSpan, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
@@ -108,24 +108,31 @@ describe('night points', () => {
     expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 10, 10, 120]);
   });
 
-  it('counts the regular nights in a row, for +30 % from the 5th on (gauge)', () => {
+  it('fills one cell per regular night, up to 5', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']], MON + 1);
-    expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).streak)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).cells)).toEqual([0, 1, 2, 3, 4, 5, 5, 5, 5]);
     expect(res(s, MON + 9).simBonus).toBe(30);
   });
 
-  it('has two concepts: a gauge that fills in 5 nights, a flame at +20 % then +30 %', () => {
-    expect([1, 2, 3, 4, 5, 9].map((n) => streakPct(n, 'gauge'))).toEqual([10, 15, 20, 25, 30, 30]);
-    expect([1, 2, 3, 4, 5, 9].map((n) => streakPct(n, 'flame'))).toEqual([20, 20, 20, 20, 30, 30]);
+  it('gives +10 % then 5 more per cell, +30 % when full', () => {
+    expect([0, 1, 2, 3, 4, 5].map(gaugePct)).toEqual([0, 10, 15, 20, 25, 30]);
   });
 
-  it('starts again after an irregular, an off-track or a missed night', () => {
-    const P: [string, string] = ['22:00', '08:00'];
-    expect(res(withNights([P, P, ['00:00', '10:00'], P, P]), MON + 2).streak).toBe(0);
-    expect(res(withNights([P, P, ['00:00', '10:00'], P, P]), MON + 4).streak).toBe(1);
-    expect(res(withNights([P, P, null, P, P]), MON + 4).streak).toBe(1);
-    // same short times every night: regular but off track, no bonus
-    expect(res(withNights([['01:10', '08:00'], ['01:10', '08:00']]), MON + 1).simBonus).toBe(0);
+  it('loses 2 cells for one bad night, and one good night is enough to fill again (Ewen, 28/12)', () => {
+    const R: [string, string] = ['23:00', '07:00'], SHORT: [string, string] = ['03:00', '08:00'];
+    const s = withNights([R, R, R, R, R, R, SHORT, R, R]);
+    expect([5, 6, 7, 8].map((i) => [res(s, MON + i).cells, res(s, MON + i).cellsLost, res(s, MON + i).gaugePct])).toEqual([[5, 0, 30], [3, 2, 0], [4, 0, 25], [5, 0, 30]]);
+    // a day not saved costs the same 2 cells, then the regular night fills one
+    const m = withNights([R, R, R, R, R, R, null, R]);
+    expect([res(m, MON + 7).cells, res(m, MON + 7).cellsLost]).toEqual([4, 1]);
+    // never below 0, and a short night is never regular, even at the same times
+    expect(res(withNights([SHORT, SHORT, SHORT]), MON + 2).cells).toBe(0);
+  });
+
+  it('counts new hours from their second night', () => {
+    const R: [string, string] = ['22:00', '06:00'], N: [string, string] = ['00:00', '08:30'];
+    const s = withNights([R, R, R, R, N, N]);
+    expect([3, 4, 5].map((i) => res(s, MON + i).cells)).toEqual([3, 1, 2]);
   });
 
   it('gives the +25 % comeback once in 7 days', () => {
@@ -163,7 +170,7 @@ describe('night points', () => {
   it('calls a night off track below 70 % of the window, whatever the regularity', () => {
     // 6h50 of a 10h window: off track even with the same times as yesterday
     const short = res(withNights([['01:10', '08:00'], ['01:10', '08:00']]), MON + 1);
-    expect([short.sim, short.ratee]).toEqual([1, true]);
+    expect([short.sim, short.ratee]).toEqual([0, true]); // a short night is not a reference
     // whole window but 2 h later than yesterday: regularity 40 %, not off track any more
     const late = res(withNights([['20:00', '06:00'], ['22:00', '08:00']]), MON + 1);
     expect([late.sim, late.ratee]).toEqual([0.4, false]);
@@ -172,9 +179,9 @@ describe('night points', () => {
     expect(next.buff).toBe(false);
   });
 
-  it('treats a night not saved as off track: 0 % regularity, then × 1.25', () => {
+  it('treats a night not saved as off track, then × 1.25; the night is still compared with the last regular one', () => {
     const r = res(withNights([['22:00', '08:00'], null, ['22:00', '08:00']]), MON + 2);
-    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 0, false, true, 138]);
+    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 1, false, true, 150]);
   });
 });
 
@@ -196,7 +203,7 @@ describe('perfect week boost', () => {
     // so check the formula on a boost Monday whose Sunday night counts as off track.
     const week = withNights(PERFECT_WEEK);
     const sunday = week.nights[MON + 6];
-    const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true, streak: 0 } } } };
+    const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true, cells: 0 } } } };
     const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
     expect([r.buff, r.boost, r.pts]).toEqual([true, true, 300]);
   });
@@ -263,7 +270,7 @@ describe('week stats', () => {
     const s = withNights([['22:00', '08:00'], null, ['22:00', '07:00']]);
     // seen on Thursday before saving: Monday and Wednesday count, the missed Tuesday does not
     const st = weekStats(MON, MON + 3, s.nights, s.naps);
-    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([2, '9h30', 110 + 113]);
+    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([2, '9h30', 110 + 124]);
     // Ewen's example: 7 h slept, then a missed night = 7 h on average
     const t = withNights([['00:00', '07:00'], null]);
     expect(fmtDur(weekStats(MON, MON + 2, t.nights, t.naps).avg!)).toBe('7h');

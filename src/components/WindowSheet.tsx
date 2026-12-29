@@ -21,7 +21,7 @@ export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: Wi
         </>
       ) : (
         <>
-          <h2>On ajuste ta fenêtre ?</h2>
+          <h2>On décale ton coucher<br />de {offer.by} min ?</h2>
           <p>
             En ce moment, tu t’endors souvent après ton heure. Avec un objectif plus atteignable, ce sera plus amusant.
             {windowOf(offer.bounds).len < GOAL_MAX && ' Et quand tu auras pris le rythme, on rallongera ta fenêtre ensemble.'}

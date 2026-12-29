@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppState } from './types.ts';
 import { addNight, emptyState, setBounds } from './state.ts';
 import { acceptOffer, declineOffer, windowOffer } from './window.ts';
-import { windowOf } from './nights.ts';
+import { windowFor, windowOf } from './nights.ts';
 
 const D = 20451;
 type Pair = [string, string];
@@ -13,10 +13,10 @@ const len = (s: AppState) => windowOf(s.bounds).len;
 const seven = { start: 30, end: 450 };
 const good: Pair = ['01:00', '07:00'];
 
-describe('15 more minutes (Ewen, 29/12)', () => {
+describe('15 min minutes (Ewen, 29/12)', () => {
   it('after 5 regular nights, then after 5 days with the new window', () => {
     let s = add(emptyState(D, seven), D, five(...good));
-    expect([windowOffer(add(emptyState(D, seven), D, five(...good).slice(2)), D + 2), windowOffer(s, D + 4)]).toEqual([null, { by: 15, regular: 5, bounds: { start: 15, end: 450 } }]);
+    expect([windowOffer(add(emptyState(D, seven), D, five(...good).slice(2)), D + 2), windowOffer(s, D + 4)]).toEqual([null, { kind: 'extend', by: 15, regular: 5, bounds: { start: 15, end: 450 } }]);
     s = acceptOffer(s, D + 4);
     expect([len(s), windowOffer(s, D + 4)]).toEqual([435, null]);
     s = add(s, D + 5, five('00:50', '07:00'));
@@ -25,8 +25,22 @@ describe('15 more minutes (Ewen, 29/12)', () => {
     expect(setBounds(s, { start: 22 * 60, end: 8 * 60 }).state!.windowPlan).toBeUndefined();
   });
 
-  it('never when nights keep falling outside the window', () => {
-    expect(windowOffer(add(emptyState(D, { start: 23 * 60, end: 7 * 60 }), D, five(...good)), D + 4)).toBeNull();
+  it('moves the window 15 min later, never under 7 h, when 3 of 5 nights start over 1 h late', () => {
+    const at = (...beds: string[]) => windowOffer(add(emptyState(D, { start: 23 * 60, end: 7 * 60 }), D, beds.map((b) => [b, '07:30'])), D + beds.length - 1);
+    const L = '00:10', OK = '00:00';
+    expect(at(OK, L, OK, L, L)).toEqual({ kind: 'later', by: 15, bounds: { start: 23 * 60 + 15, end: 7 * 60 } });
+    expect([at(L, L, L, L, OK), at(OK, OK, OK, L, L), at(L, L, L, L)]).toEqual([null, null, null]);
+    // then 5 nights with the new window before the next message
+    let s = acceptOffer(add(emptyState(D, { start: 23 * 60, end: 7 * 60 }), D, five('01:30', '08:00')), D + 4);
+    s = add(s, D + 5, five('01:30', '08:00'));
+    expect([windowOffer(s, D + 8), windowOffer(s, D + 9)?.kind, len(s)]).toEqual([null, 'later', 465]);
+    expect(windowOffer(add(emptyState(D, { start: 0, end: 420 }), D, five('01:30', '08:00')), D + 4)?.bounds).toEqual({ start: 15, end: 435 });
+  });
+
+  it('starts from the real hours, 7 h at least', () => {
+    expect(windowFor({ start: 60, end: 420 })).toEqual({ start: 30, end: 450 });
+    expect(windowFor({ start: 23 * 60, end: 300 })).toEqual({ start: 22 * 60 + 30, end: 330 });
+    expect(windowFor({ start: 0, end: 480 })).toEqual({ start: 0, end: 480 });
   });
 
   it('waits 14 days after a no', () => {
@@ -46,7 +60,7 @@ describe('15 more minutes (Ewen, 29/12)', () => {
       let s = emptyState(D, { start: 23 * 60, end: 7 * 60 });
       for (let i = 0; i < 5; i++) if (odd[0] !== -1 || i !== 2) s = add(s, D + i, [odd.includes(i) ? ['03:00', '07:00'] : ['23:00', '07:00']]);
       const o = windowOffer(s, D + 4);
-      return o ? o.regular : null;
+      return o?.kind === 'extend' ? o.regular : null;
     };
     expect([at(), at(0), at(3), at(-1), at(4), at(1, 3)]).toEqual([5, 4, 4, 4, null, null]);
   });

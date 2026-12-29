@@ -40,6 +40,14 @@ export function nightError(n: NightTimes): string | null {
   return null;
 }
 
+/** The window for these usual hours: the same ones, or 7 h around them when the nights are shorter. */
+export function windowFor(b: Bounds): Bounds {
+  const { ws, len } = windowOf(b);
+  if (len >= MIN_WINDOW) return b;
+  const start = round10(ws - (MIN_WINDOW - len) / 2);
+  return { start: start % 1440, end: (start + MIN_WINDOW) % 1440 };
+}
+
 export function boundsError(b: Bounds): string | null {
   const len = windowOf(b).len;
   if (len < MIN_WINDOW) return 'La fenêtre fait 7h au moins.';

@@ -100,6 +100,8 @@ export function App({ repo, account, onboarding }: Props) {
   const [friend, setFriend] = useState<LadderRow | null>(null);
   /** where the friend's home was opened from, for its bottom button (Ewen 23/12: back to the ladder) */
   const [friendFrom, setFriendFrom] = useState<'group' | 'feed'>('group');
+  /** simulation: the first question, seen again */
+  const [askHours, setAskHours] = useState(false);
   /** bottom tabs, online only: « Accueil » or « Fil » (the night feed) */
   const [tab, setTab] = useState<'home' | 'feed'>(wantTalk ? 'feed' : 'home');
   const onGroupPage = panel === 'group' || panel === 'newGroup' || panel === 'profile';
@@ -130,7 +132,7 @@ export function App({ repo, account, onboarding }: Props) {
   if (!app.state || !app.derived) return <main className="app" />;
   const { state, derived } = app;
   const myBadge = badgeOf(state.nights); // cheap: one pass over the nights
-  if (onboarding) return <WindowStep bounds={state.bounds} onSave={app.setBounds} onDone={onboarding.onDone} />;
+  if (onboarding || askHours) return <WindowStep onSave={app.setBounds} onDone={() => { setAskHours(false); onboarding?.onDone(); }} />;
   const close = () => { setPanel('none'); setFlash(false); };
   const shown = viewWeek ?? derived.monday;
   const past = shown !== derived.monday;
@@ -163,6 +165,8 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { app.loadAheadDemo(); resetUi(); setTab('home'); setPanel('entry'); }}>Mieux que la semaine dernière</button>
       <button className="link" onClick={() => { app.loadGaugeDemo(); resetUi(); setTab('home'); }}>Jauge à 4 cases</button>
       <button className="link" onClick={() => { app.loadExtendDemo(); resetUi(); setTab('home'); }}>Ajouter 15 min</button>
+      <button className="link" onClick={() => { app.loadLateDemo(); resetUi(); setTab('home'); }}>Décaler de 15 min</button>
+      <button className="link" onClick={() => { resetUi(); setTab('home'); setAskHours(true); }}>Question du début</button>
       <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Voir l'animation de la jauge</button>
     </div>
   );

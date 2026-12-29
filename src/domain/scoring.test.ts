@@ -77,7 +77,7 @@ describe('regularity', () => {
   });
 
   it('says what fills a cell, with your window', () => {
-    expect(regularAdvice(bounds)).toBe('Endors-toi à 23h au plus tard et lève-toi à 7h au plus tôt');
+    expect(regularAdvice(bounds)).toBe('Endors-toi à 23h au plus tard et réveille-toi à 7h au plus tôt');
   });
 });
 

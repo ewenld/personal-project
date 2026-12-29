@@ -215,9 +215,9 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
   };
 }
 
-/** What fills a cell of the gauge, with your own window: « Endors-toi à 23h au plus tard et lève-toi à 7h au plus tôt ». */
+/** What fills a cell of the gauge, with your own window: « Endors-toi à 23h au plus tard et réveille-toi à 7h au plus tôt ». */
 export const regularAdvice = (b: Bounds): string =>
-  `Endors-toi à ${fmtClock(b.start + regularGap(b))} au plus tard et lève-toi à ${fmtClock(b.end - regularGap(b))} au plus tôt`;
+  `Endors-toi à ${fmtClock(b.start + regularGap(b))} au plus tard et réveille-toi à ${fmtClock(b.end - regularGap(b))} au plus tôt`;
 
 /** 30 -> "00h30", 360 -> "6h", 1410 -> "23h30": bed and wake times in the night sentence (Ewen, 02/12) */
 export const fmtClock = (m: number): string => {

@@ -110,7 +110,8 @@ export function useSleepApp(repo: Repository) {
     /** Message about your window (Ewen, 29/12). */
     windowOffer: state ? windowOffer(state, today) : null,
     acceptWindow() { if (state) save(acceptOffer(state, today)); },
-    declineWindow() { if (state) save(declineOffer(state, today)); },
+    /** « Garder »: 14 days; `days`: 1 when the sheet is only closed. */
+    declineWindow(days?: number) { if (state) save(declineOffer(state, today, days)); },
     /** Trades pdv for a shop item (Ewen, 17/12); returns the error message, or null. */
     buy: (itemId: string) => (state ? apply(buy(state, itemId, today)) : 'Chargement…'),
     evening,

@@ -25,7 +25,7 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
-import { WindowCard } from './components/WindowCard.tsx';
+import { WindowSheet } from './components/WindowSheet.tsx';
 import { GaugeCard, GaugeFullScreen } from './components/Gauge.tsx';
 import { cellsBefore, gaugeNow } from './domain/scoring.ts';
 import { GAUGE_CELLS } from './domain/gauge.ts';
@@ -186,6 +186,7 @@ export function App({ repo, account, onboarding }: Props) {
         onRename: account.rename, onSignOut: account.signOut, onPickPhoto: account.setPhoto, onRemovePhoto: account.removePhoto,
       } : undefined} />
   );
+  const windowOffer = !past && panel === 'none' && !showRecap && derived.todayNight ? app.windowOffer : null;
   // hidden while a sheet or a page is open (weeks, night, nap, group, shop, profile…), or they would sit under it (Ewen 22/12)
   const tabBar = social && panel === 'none' && <TabBar tab={tab} onTab={(t) => { setTab(t); setPanel('none'); setViewWeek(null); window.scrollTo(0, 0); }} />;
 
@@ -237,7 +238,6 @@ export function App({ repo, account, onboarding }: Props) {
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
-        {!past && app.windowOffer && <WindowCard offer={app.windowOffer} bounds={state.bounds} onYes={app.acceptWindow} onNo={app.declineWindow} />}
         {!past && <GaugeCard bounds={state.bounds} {...gaugeNow(today, state.nights)} />}
 
         {app.syncError && (
@@ -370,7 +370,11 @@ export function App({ repo, account, onboarding }: Props) {
             bounds={state.bounds} social={social} groups={groups}
             onEnd={() => { setForceRecap(false); app.markRecapSeen(recapWeek); }} />
         )}
-        {!past && !(showRecap && recapWeek !== null) && tabBar}
+        {/* once the night of the day is saved and its screens are closed (Ewen, 29/12: a sheet from the bottom) */}
+        {windowOffer && (
+          <WindowSheet offer={windowOffer} bounds={state.bounds} onYes={app.acceptWindow} onNo={() => app.declineWindow()} onClose={() => app.declineWindow(1)} />
+        )}
+        {!past && !(showRecap && recapWeek !== null) && !windowOffer && tabBar}
       </main>
     </>
   );

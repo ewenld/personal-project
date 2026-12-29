@@ -14,7 +14,8 @@ export const EXTEND_BY = 15;
 /** Extensions stop at 9 h: enough room for 8 h of sleep (proposal of Claude). */
 const GOAL_MAX = 9 * 60;
 
-export interface AdjustOffer { kind: 'adjust'; usual: { bed: number; wake: number }; bounds: Bounds }
+/** `alike`: nights of the last 5 at much the same hours, all between `from` and `to`. */
+export interface AdjustOffer { kind: 'adjust'; alike: number; from: number; to: number; bounds: Bounds }
 export interface ExtendOffer { kind: 'extend'; bounds: Bounds; by: number }
 export type WindowOffer = AdjustOffer | ExtendOffer;
 
@@ -37,12 +38,14 @@ function adjustOffer(s: AppState, today: Day): AdjustOffer | null {
   const last = lastNights(s, today);
   if (last.length < LAST || last.filter((n) => !isRegular(n, s.bounds)).length < 3) return null;
   const usual = { bed: middle(last.map((n) => n.bed)), wake: middle(last.map((n) => n.wake)) };
-  if (last.filter((n) => Math.abs(n.bed - usual.bed) <= 60 && Math.abs(n.wake - usual.wake) <= 60).length < 4) return null;
+  const alike = last.filter((n) => Math.abs(n.bed - usual.bed) <= 60 && Math.abs(n.wake - usual.wake) <= 60);
+  if (alike.length < 4) return null;
   const slept = usual.wake - usual.bed;
   const len = Math.min(windowOf(s.bounds).len, Math.max(MIN_WINDOW, slept + 60));
   const bounds = toBounds(round10(usual.bed - (len - slept) / 2), len);
   // Too short a night (under about 5h40) fits no window: nothing to propose.
-  return isRegular(usual, bounds) && !isRegular(usual, s.bounds) ? { kind: 'adjust', usual, bounds } : null;
+  if (!isRegular(usual, bounds) || isRegular(usual, s.bounds)) return null;
+  return { kind: 'adjust', alike: alike.length, from: Math.min(...alike.map((n) => n.bed)), to: Math.max(...alike.map((n) => n.wake)), bounds };
 }
 
 /** The window was shortened, and the last 5 days are regular with a full gauge: bedtime 15 min earlier. */
@@ -74,4 +77,5 @@ export function acceptOffer(s: AppState, today: Day): AppState {
   return { ...s, bounds: offer.bounds, windowPlan: { goalLen, since: s.nights[today] ? today : today - 1, growFrom } };
 }
 
-export const declineOffer = (s: AppState, today: Day): AppState => ({ ...s, windowPlan: { ...s.windowPlan, askFrom: today + ASK_AGAIN } });
+/** « Garder » asks again in 14 days, closing the sheet tomorrow (`days`). */
+export const declineOffer = (s: AppState, today: Day, days = ASK_AGAIN): AppState => ({ ...s, windowPlan: { ...s.windowPlan, askFrom: today + days } });

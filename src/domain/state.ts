@@ -173,12 +173,12 @@ export function gaugeDemoState(realToday: Day): AppState {
   return s;
 }
 
-/** Example (simulation): a Friday after 5 nights at much the same hours, outside the window. */
+/** Example (simulation): a Friday, its night saved, 5 nights at much the same hours outside the window. */
 export function outsideDemoState(realToday: Day): AppState {
   const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
   let s: AppState = { ...emptyState(fri), simDays: fri - realToday };
   const list: [string, string][] = [['01:10', '07:00'], ['01:00', '07:00'], ['00:50', '07:00'], ['01:00', '07:10'], ['01:00', '07:00'], ['01:10', '07:10']];
-  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 6 + i, bed, wake, true).state ?? s; });
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 5 + i, bed, wake, true).state ?? s; });
   return s;
 }
 

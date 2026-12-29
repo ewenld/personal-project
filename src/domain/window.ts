@@ -1,13 +1,14 @@
 // Adjusting your window (Ewen, 29/12): a message proposes new bounds when your nights keep falling outside, then
-// 15 more minutes each time the gauge has been full for a while, up to 9 h.
+// 15 more minutes each time 4 of the last 5 days are regular, up to 9 h.
 import type { AppState, Bounds, Day, Night } from './types.ts';
-import { GAUGE_CELLS } from './gauge.ts';
 import { MIN_WINDOW, windowOf } from './nights.ts';
 import { isRegular } from './scoring.ts';
 import { round10 } from './time.ts';
 
 /** Nights looked at, in both messages. */
 const LAST = 5;
+/** Regular days needed among them for 15 more minutes (Ewen, 29/12). */
+const REGULAR = 4;
 /** « Garder mes heures »: no new message before this many days (proposal of Claude). */
 const ASK_AGAIN = 14;
 export const EXTEND_BY = 15;
@@ -15,7 +16,7 @@ export const EXTEND_BY = 15;
 const GOAL_MAX = 9 * 60;
 
 export interface AdjustOffer { kind: 'adjust'; usual: { bed: number; wake: number }; bounds: Bounds }
-export interface ExtendOffer { kind: 'extend'; bounds: Bounds; by: number }
+export interface ExtendOffer { kind: 'extend'; bounds: Bounds; by: number; regular: number }
 export type WindowOffer = AdjustOffer | ExtendOffer;
 
 const toBounds = (ws: number, len: number): Bounds => ({ start: ((ws % 1440) + 1440) % 1440, end: (ws + len) % 1440 });
@@ -47,16 +48,17 @@ function adjustOffer(s: AppState, today: Day): AdjustOffer | null {
   return { kind: 'adjust', usual, bounds };
 }
 
-/** The window is under 9 h, and the last 5 days are regular with a full gauge: bedtime 15 min earlier. */
+/** The window is under 9 h, and 4 of the last 5 days are regular, the last one included: bedtime 15 min earlier. */
 function extendOffer(s: AppState, today: Day): ExtendOffer | null {
   const { since = -Infinity, growFrom = -Infinity } = s.windowPlan ?? {};
   const { ws, len } = windowOf(s.bounds);
   if (len >= GOAL_MAX || today < growFrom) return null;
   const end = s.nights[today] ? today : today - 1;
-  for (let d = end; d > end - LAST; d--) if (d <= since || !s.nights[d] || !isRegular(s.nights[d], s.bounds)) return null;
-  if ((s.nights[end].res.cells ?? 0) < GAUGE_CELLS) return null;
+  const ok = (d: Day) => !!s.nights[d] && isRegular(s.nights[d], s.bounds);
+  const regular = Array.from({ length: LAST }, (_, i) => end - i).filter(ok).length;
+  if (end - LAST < since || !ok(end) || regular < REGULAR) return null;
   const by = Math.min(EXTEND_BY, GOAL_MAX - len);
-  return { kind: 'extend', bounds: toBounds(ws - by, len + by), by };
+  return { kind: 'extend', bounds: toBounds(ws - by, len + by), by, regular };
 }
 
 export function windowOffer(s: AppState, today: Day): WindowOffer | null {

@@ -37,15 +37,15 @@ describe('window message (Ewen, 29/12)', () => {
     expect([windowOffer(more, D + 17), windowOffer(more, D + 18)?.kind]).toEqual([null, 'adjust']);
   });
 
-  it('adds 15 min to bedtime after 5 regular nights in a row and a full gauge, then waits after a step back', () => {
+  it('adds 15 min to bedtime after 5 regular nights, then waits after a step back', () => {
     let s = acceptOffer(add(emptyState(D), D, five('01:00', '07:00')), D + 4);
     expect([len(s), windowOffer(s, D + 4)]).toEqual([420, null]);
     s = add(s, D + 5, five('01:00', '07:00'));
     expect(windowOffer(s, D + 8)).toBeNull();
-    expect(windowOffer(s, D + 9)).toEqual({ kind: 'extend', by: 15, bounds: { start: 15, end: 450 } });
+    expect(windowOffer(s, D + 9)).toEqual({ kind: 'extend', by: 15, regular: 5, bounds: { start: 15, end: 450 } });
     s = acceptOffer(s, D + 9);
     expect([len(s), windowOffer(s, D + 9)]).toEqual([435, null]);
-    // a broken night: no extension
+    // the last night is broken: not today
     expect(windowOffer(add(s, D + 10, [...five('00:50', '07:00').slice(1), ['03:00', '07:00']]), D + 14)).toBeNull();
     // the extension was too much: back to 7 h, and no extension for 14 days
     let back = acceptOffer(add(s, D + 10, five('01:00', '07:00')), D + 14);
@@ -60,6 +60,16 @@ describe('window message (Ewen, 29/12)', () => {
     const at = (start: number, end: number, b: string, w: string) => windowOffer(add(emptyState(D, { start, end }), D, five(b, w)), D + 4)?.kind;
     expect(at(23 * 60, 7 * 60, '23:00', '07:00')).toBe('extend');
     expect([at(22 * 60, 7 * 60, '22:00', '07:00'), at(22 * 60, 8 * 60, '22:00', '08:00')]).toEqual([undefined, undefined]);
+  });
+
+  it('accepts 4 regular days out of 5, one odd or missing night, but not on the odd one', () => {
+    const at = (...odd: number[]) => {
+      let s = emptyState(D, { start: 23 * 60, end: 7 * 60 });
+      for (let i = 0; i < 5; i++) if (odd[0] !== -1 || i !== 2) s = add(s, D + i, [odd.includes(i) ? ['03:00', '07:00'] : ['23:00', '07:00']]);
+      const o = windowOffer(s, D + 4);
+      return o?.kind === 'extend' ? o.regular : null;
+    };
+    expect([at(), at(0), at(3), at(-1), at(4), at(1, 3)]).toEqual([5, 4, 4, 4, null, null]);
   });
 
   it('ends at 9 h', () => {

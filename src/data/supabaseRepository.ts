@@ -21,14 +21,15 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
   let queue: Promise<unknown> = Promise.resolve();
 
   async function fetchAll(): Promise<AppState> {
-    const [p, n, z, b, s] = await Promise.all([
-      sb.from('profiles').select('bounds_start, bounds_end, recap_seen').eq('id', userId).single(),
+    const [p, n, z, b, s, f] = await Promise.all([
+      sb.from('profiles').select('bounds_start, bounds_end, recap_seen, window_since, window_ask_from, freeze_no').eq('id', userId).single(),
       sb.from('nights').select('day, bed, wake, bounds_start, bounds_end, res').order('day'),
       sb.from('naps').select('day, start_min, end_min, res').order('id'),
       sb.from('zone_bonuses').select('week, pts'),
       sb.from('purchases').select('id, item, price, day').order('id'),
+      sb.from('frozen_days').select('day').order('day'),
     ]);
-    const err = p.error ?? n.error ?? z.error ?? b.error ?? s.error;
+    const err = p.error ?? n.error ?? z.error ?? b.error ?? s.error ?? f.error;
     if (err || !p.data) throw new Error(messageOf(err));
     let recapSeen = p.data.recap_seen as number | null;
     if (recapSeen === null) {
@@ -48,6 +49,9 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
       bounds: { start: p.data.bounds_start, end: p.data.bounds_end },
       nights, naps, bonuses, recapSeen, simDays: 0,
       purchases: (s.data ?? []) as Purchase[],
+      frozenDays: ((f.data ?? []) as { day: number }[]).map((r) => r.day),
+      freezeNo: p.data.freeze_no ?? undefined,
+      windowPlan: { since: p.data.window_since ?? undefined, askFrom: p.data.window_ask_from ?? undefined },
     };
   }
 
@@ -59,15 +63,38 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
       changes.bounds_end = next.bounds.end;
     }
     if (next.recapSeen !== prev.recapSeen) changes.recap_seen = next.recapSeen;
+    const plan = (x: AppState) => [x.windowPlan?.since ?? null, x.windowPlan?.askFrom ?? null, x.freezeNo ?? null];
+    const [was, now] = [plan(prev), plan(next)];
+    (['window_since', 'window_ask_from', 'freeze_no'] as const).forEach((k, i) => { if (was[i] !== now[i]) changes[k] = now[i]; });
     if (Object.keys(changes).length) {
       const { error } = await sb.from('profiles').update(changes).eq('id', userId);
+      if (error) throw new Error(messageOf(error));
+    }
+
+    // Shop (Ewen, 17/12): new purchases go through buy_item, which checks the balance on the server.
+    // One already bought by the save before keeps its id, even if this state was made before the answer came back.
+    const purchases = (next.purchases ?? []).map((x, i) => (x.id === undefined ? prev.purchases?.[i] ?? x : x));
+    const buyNew = async (which: (item: string) => boolean) => {
+      for (let i = 0; i < purchases.length; i++) {
+        if (purchases[i].id !== undefined || !which(purchases[i].item)) continue;
+        const { data, error } = await sb.rpc('buy_item', { p_item: purchases[i].item, p_day: purchases[i].day });
+        if (error) throw new Error(messageOf(error));
+        const r = data as Purchase;
+        purchases[i] = { id: r.id, item: r.item, price: r.price, day: r.day };
+      }
+    };
+    // A « Gel de série » is bought, then used for yesterday or for the night: in this order.
+    await buyNew((item) => item === 'gel');
+    for (const day of next.frozenDays ?? []) {
+      if (prev.frozenDays?.includes(day)) continue;
+      const { error } = await sb.rpc('freeze_day', { p_day: day + 1 });
       if (error) throw new Error(messageOf(error));
     }
 
     const nights = { ...next.nights };
     for (const [day, night] of Object.entries(next.nights)) {
       if (prev.nights[day] || night.demo) continue;
-      const { data, error } = await sb.rpc('save_night', { p_day: Number(day), p_bed: fmtHM(night.bed), p_wake: fmtHM(night.wake) });
+      const { data, error } = await sb.rpc('save_night', { p_day: Number(day), p_bed: fmtHM(night.bed), p_wake: fmtHM(night.wake), p_freeze: night.res.freeze === 'night' });
       if (error) throw new Error(messageOf(error));
       nights[day] = toNight(data as NightRow);
     }
@@ -86,15 +113,7 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
       naps[day] = saved;
     }
 
-    // Shop (Ewen, 17/12): new purchases go through buy_item, which checks the balance on the server.
-    const purchases = [...(next.purchases ?? [])];
-    for (let i = 0; i < purchases.length; i++) {
-      if (purchases[i].id !== undefined) continue;
-      const { data, error } = await sb.rpc('buy_item', { p_item: purchases[i].item, p_day: purchases[i].day });
-      if (error) throw new Error(messageOf(error));
-      const r = data as Purchase;
-      purchases[i] = { id: r.id, item: r.item, price: r.price, day: r.day };
-    }
+    await buyNew((item) => item !== 'gel');
 
     synced = { ...next, nights, naps, purchases };
     return synced;

@@ -814,3 +814,92 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .ahead-text p { text-wrap: pretty; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .ahead-text b { color: #57d48a; font-weight: 800; }
 .night-done.ahead .nd-cta { flex: none; margin-top: 0; }
+
+/* Gel de série proposé quand la série va s'arrêter (Ewen, 28/12) */
+.freeze-sheet { align-items: center; text-align: center; }
+.freeze-sheet .si-emoji { margin-inline: auto; background: rgba(120,200,255,.14); }
+.freeze-sheet .btn { width: 100%; flex: none; }
+.freeze-sheet h2 { padding-inline: 44px; }
+.freeze-sheet .btn.secondary { background: transparent; border-color: var(--panel-line); color: var(--ink); }
+
+/* Effet gel sur le jour gelé (Ewen, 28/12) : barre de glace dans le graphique, écran de la nuit givré. */
+.chart .bar > rect[fill="url(#iceGrad)"] { filter: drop-shadow(0 0 8px rgba(120,205,255,.6)); }
+.night-done.is-ice:not(.is-gold) { background: radial-gradient(ellipse 60% 38% at 50% 36%, rgba(120,205,255,.55) 0%, rgba(70,150,240,.2) 48%, rgba(0,0,0,0) 100%), linear-gradient(180deg, #123a6b, #0b1c42 55%, #070d24); box-shadow: inset 0 0 70px rgba(190,235,255,.45), inset 0 0 14px rgba(255,255,255,.5); }
+.night-done.is-ice:not(.is-gold)::before { background: repeating-conic-gradient(from 8deg, rgba(190,235,255,.38) 0deg 5deg, rgba(255,255,255,0) 11deg 30deg); }
+.night-done.is-ice:not(.is-gold) .nd-num { color: transparent; background: linear-gradient(180deg, #fff 25%, #9ddcff 60%, #56b2f5); -webkit-background-clip: text; background-clip: text; text-shadow: none; filter: drop-shadow(0 0 16px rgba(120,205,255,.7)); }
+.night-done.is-ice:not(.is-gold) .nd-track span { background: linear-gradient(90deg, #e4f7ff, #7fd0ff 60%, #4aa3f0); box-shadow: 0 0 14px rgba(120,205,255,.7), inset 0 2px 0 rgba(255,255,255,.7); }
+.night-done.is-ice:not(.is-gold) :is(.nd-hours span, .nd-plus, .nd-bonus b) { color: #a9e0ff; }
+
+/* Jauge de régularité (Ewen, 28/12). */
+.gauge-card { flex: none; padding: 14px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--panel-line); }
+.gauge-card p { margin: 0; }
+.gauge-card .gc-top { display: flex; justify-content: space-between; align-items: baseline; font: 800 16px/22px var(--font-ds); color: var(--ink); }
+.gauge-card .note { font-size: 13px; line-height: 18px; color: var(--ink-muted); text-align: left; }
+.gauge-card { display: flex; flex-direction: column; gap: 10px; }
+.gauge-card .gc-pct { font-size: 20px; color: #7ee7ff; }
+.gauge-card.is-full { border-color: rgba(126,231,255,.55); box-shadow: 0 0 24px rgba(95,150,255,.35); }
+.gauge { position: relative; display: flex; gap: 4px; width: 100%; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.gauge i { position: relative; flex: 1; height: 12px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.gauge i:first-child { border-radius: 999px 4px 4px 999px; }
+.gauge i:last-child { border-radius: 4px 999px 999px 4px; }
+.gauge i.on::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #a58bff, #6a5cf5); transform-origin: left; }
+.gauge i.fresh::before { animation: cell-fill .7s .45s cubic-bezier(.3,.8,.3,1) both; }
+.gauge.is-full { box-shadow: 0 0 18px rgba(110,200,255,.55); }
+.gauge.is-full i.on::before { background: linear-gradient(180deg, #b6f5ff, #4bb8ff); }
+.gauge.is-big { padding: 7px; gap: 6px; }
+.gauge.is-big i { height: 34px; border-radius: 7px; }
+.gauge.is-big i:first-child { border-radius: 999px 7px 7px 999px; }
+.gauge.is-big i:last-child { border-radius: 7px 999px 999px 7px; }
+@keyframes cell-fill { from { transform: scaleX(0); } }
+.nd-gauge { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.nd-gauge .gauge { max-width: 240px; }
+.night-done.is-gold .nd-gauge .gauge { background: rgba(60,30,0,.28); }
+.night-done.goal { overflow-y: auto; }
+.goal-pic { width: 100%; max-width: 300px; margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.goal .goal-pct { font: 900 76px/1 var(--font-display); font-stretch: 125%; color: #fff; text-shadow: 0 0 28px rgba(110,200,255,.9); white-space: nowrap; }
+.goal-text { margin-top: 40px; max-width: 317px; text-align: center; }
+.goal-text h2 { margin: 0 0 10px; font: 800 22px/28px var(--font-ds); color: #fff; text-wrap: balance; }
+.goal-text p { font-size: 15px; line-height: 22px; color: #d9d4f2; text-wrap: pretty; }
+.goal-text b { color: #fff; }
+.night-done.goal { background: radial-gradient(ellipse 65% 38% at 50% 38%, rgba(75,184,255,.5), rgba(95,92,240,.2) 50%, transparent), linear-gradient(180deg, var(--sky-mid), var(--sky-deep)); }
+.freeze-sheet .gauge { max-width: 240px; margin: 12px auto 0; }
+@media (prefers-reduced-motion: reduce) { .gauge i.fresh::before { animation: none; } }
+
+.gauge i.lost { background: rgba(255,107,107,.12); box-shadow: inset 0 0 0 1.5px rgba(255,125,125,.85); }
+.gauge i.lost::before { content: ""; position: absolute; inset: 0; background: #ff7d7d; transform: scaleX(0); transform-origin: left; }
+.nd-gauge i.lost::before { animation: cell-empty .8s .45s ease-in both; }
+@keyframes cell-empty { from { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .gauge i.lost::before { animation: none; } }
+
+/* Charge au maximum (Ewen, 28/12) : cases une à une, puis éclat. */
+.goal .gauge.is-big i.fresh::before { animation: cell-fill .24s ease-out both; }
+.goal .goal-pct { transition: text-shadow .3s; font-variant-numeric: tabular-nums; }
+.goal.is-charged .goal-pct { animation: goal-pop .6s cubic-bezier(.2,1.7,.4,1) both; }
+.goal-gauge { position: relative; width: 100%; }
+.goal.is-charged .gauge { animation: goal-pop .5s cubic-bezier(.2,1.6,.4,1) both, goal-glow 2.4s .5s ease-in-out infinite; }
+.goal.is-charged .gauge::after { content: ""; position: absolute; inset: 7px; border-radius: 999px; background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.95) 50%, transparent 65%) no-repeat 0 0 / 60% 100%; animation: goal-shine 2.4s .35s ease-in-out infinite both; }
+.goal .goal-text { transition: opacity .45s .15s, transform .45s .15s; }
+.goal:not(.is-charged) .goal-text { opacity: 0; transform: translateY(12px); }
+.night-done.goal::before { opacity: 0; transition: opacity .5s; }
+.night-done.goal.is-charged::before { opacity: 1; }
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.burst i { position: absolute; border-radius: 50%; }
+.burst .ring { left: -150px; top: -150px; width: 300px; height: 300px; border: 3px solid #b6f5ff; animation: goal-ring .8s ease-out both; }
+.burst .ring.late { animation-delay: .14s; border-color: #a58bff; }
+.burst .spark { background: #dff9ff; box-shadow: 0 0 10px #6fd0ff; animation: goal-spark .95s cubic-bezier(.1,.7,.3,1) both; }
+@keyframes goal-pop { from { transform: scale(.82); } 45% { transform: scale(1.1); } }
+@keyframes goal-glow { 50% { box-shadow: 0 0 38px rgba(140,220,255,.95); } }
+@keyframes goal-shine { from { background-position: -160% 0; } 45%, to { background-position: 260% 0; } }
+@keyframes goal-ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes goal-spark { from { transform: rotate(var(--a)) translateX(30px) scale(1.4); opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--far)) scale(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .goal *, .goal { animation: none !important; transition: none !important; } .burst { display: none; } }
+
+/* Ajuster sa fenêtre (Ewen, 29/12) : tiroir du bas */
+.window-sheet { text-align: center; }
+.window-sheet h2 { padding-inline: 44px; text-transform: none; }
+.freeze-sheet h2 { text-transform: none; }
+.freeze-sheet .btn.secondary { margin-top: -12px; }
+.window-sheet p { margin: 0; }
+.window-sheet p b { color: var(--ink); white-space: nowrap; }
+.window-sheet .btn { width: 100%; flex: none; }
+.window-sheet .btn.secondary { margin-top: -12px; min-height: 44px; padding-block: 8px; background: transparent; border-color: transparent; color: var(--ink); }

@@ -138,7 +138,7 @@ function postText(p: FeedPost, today: Day) {
     : kind === 'short' && !recent ? 'Nuit courte'
     : kind === 'short' ? (who ? `Nuit courte. ${who} repart ce soir 💪` : 'Nuit courte. Ce soir, on repart 💪')
     : `${fmtDur(r.dur)} de sommeil`;
-  return { r, kind, who, when, recent, title };
+  return { r, kind, when, title };
 }
 
 function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onTalk }: {
@@ -146,7 +146,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
   onLiked: (from: Day, to: Day) => void;
   onOpenFriend: (r: LadderRow) => void; setError: (e: string | null) => void; onTalk: (p: FeedPost) => void;
 }) {
-  const { r, kind, who, when, recent, title } = postText(p, today);
+  const { r, kind, when, title } = postText(p, today);
   const head = (
     <>
       <Avatar name={p.author.name} photo={p.author.photo} badge={p.author.badge} />
@@ -160,9 +160,7 @@ function Post({ post: p, social, today, me, onLiked, onOpenFriend, setError, onT
           onClick={() => onOpenFriend({ ...p.author, pts: 0, sleepMin: 0, nightToday: p.day === today })}>{head}</button>
       )}
       <p className={`post-title${kind === 'perfect' ? ' pt-gold' : ''}`}>{title}</p>
-      {kind === 'short' ? (
-        recent && <p className="post-meta">Seconde chance ce soir : {who ? 'ses' : 'tes'} pdv x1,25</p>
-      ) : (
+      {kind !== 'short' && (
         <>
           <div className="post-stats">
             <div><span>Horaire de sommeil</span><b>{fmtClock(p.night.bed)} → {fmtClock(p.night.wake)}</b></div>

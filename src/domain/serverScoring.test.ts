@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import type { AppState, Bounds } from './types.ts';
-import { addNap, addNight, emptyState, setBounds } from './state.ts';
+import { addNap, addNight, dayFreezeOffer, emptyState, freezeYesterday, setBounds } from './state.ts';
+import { freezeInReserve, freezeWait } from './shop.ts';
 import { fmtHM } from './time.ts';
 
 const sql = (path: string) => readFileSync(new URL(`../../supabase/${path}`, import.meta.url), 'utf8');
@@ -46,6 +47,12 @@ describe('server scoring (SQL) matches scoring.ts', () => {
       const pExtend = diligent ? 0.9 : 0.6;
 
       for (let day = start; day < start + 70; day++) {
+        // Halfway, some players have only nights saved before the gauge (no `cells`): it starts from their regular nights.
+        if (day === start + 35 && seed % 3 === 0) {
+          const old = Object.entries(s.nights).map(([d, n]) => [d, { ...n, res: { ...n.res, cells: undefined } }]);
+          s = { ...s, nights: Object.fromEntries(old) };
+          await db.query("update public.nights set res = res - 'cells' where user_id = $1", [user]);
+        }
         // Sometimes change the bounds (they apply to the next nights).
         if (r() < 0.05) {
           const b: Bounds = { start: pick([1260, 1290, 1320, 1350, 1380, 0, 60]), end: pick([360, 420, 450, 480, 540, 600]) };
@@ -56,18 +63,35 @@ describe('server scoring (SQL) matches scoring.ts', () => {
           }
         }
 
+        // Now and then a « Gel de série », bought (free here) then used for yesterday or for the night.
+        const wait = (await db.query<{ w: number; g: boolean }>('select app_private.gel_wait($1, $2) as w, app_private.gel_in_reserve($1) as g', [user, day])).rows[0];
+        expect([wait.w, wait.g], `gel day ${day}`).toEqual([freezeWait(s, day), freezeInReserve(s)]);
+        if (!freezeInReserve(s) && !freezeWait(s, day) && r() < 0.5) {
+          s = { ...s, purchases: [...(s.purchases ?? []), { item: 'gel', price: 50, day }] };
+          await db.query("insert into public.purchases (user_id, item, price, day) values ($1, 'gel', 50, $2)", [user, day]);
+        }
+        const offer = dayFreezeOffer(s, day);
+        const freezeDay = () => db.query('select app_private.freeze_day($1, $2)', [user, day]);
+        if (!offer) await expect(freezeDay(), `freeze before ${day}`).rejects.toThrow();
+        else if (freezeInReserve(s) && r() < 0.7) {
+          s = freezeYesterday(s, day).state!;
+          await freezeDay();
+          seen.day++;
+        }
+
         if (r() < pNight) {
+          const useFreeze = r() < 0.7;
           // Mostly nights close to the window (so perfect nights and weeks happen), sometimes anything.
           const near = r() < pNear;
           const jitter = () => Math.round((r() * 70 - 35) / 5) * 5;
           const bed = fmtHM(near ? s.bounds.start + (r() < pExtend ? -Math.round(r() * 6) * 5 : jitter()) : Math.floor(r() * 288) * 5);
           const wake = fmtHM(near ? s.bounds.end + (r() < pExtend ? Math.round(r() * 6) * 5 : jitter()) : Math.floor(r() * 288) * 5);
-          const ts = addNight(s, day, bed, wake);
+          const ts = addNight(s, day, bed, wake, false, useFreeze);
           let server: { res: unknown; pts: number; bed: number; wake: number } | null = null;
           let serverError: string | null = null;
           try {
             server = (await db.query<{ res: unknown; pts: number; bed: number; wake: number }>(
-              'select * from app_private.add_night($1, $2, $3, $4)', [user, day, bed, wake])).rows[0];
+              'select * from app_private.add_night($1, $2, $3, $4, $5)', [user, day, bed, wake, useFreeze])).rows[0];
           } catch (e) {
             serverError = (e as Error).message;
           }
@@ -125,14 +149,29 @@ describe('server scoring (SQL) matches scoring.ts', () => {
       const all = Object.values(s.nights);
       seen.perfect += all.filter((n) => n.res.perfect).length;
       seen.boost += all.filter((n) => n.res.boost).length;
-      seen.buff += all.filter((n) => n.res.buff).length;
+      seen.night += all.filter((n) => n.res.freeze).length;
+      seen.full += all.filter((n) => n.res.gaugePct === 30).length;
     }, 60000);
   }
 
-  const seen = { perfect: 0, boost: 0, buff: 0 };
-  it('exercised perfect nights, boosts and comebacks', () => {
+  it('wants a window of 7 h at least, but only when it changes', async () => {
+    const user = (await db.query<{ id: string }>('insert into auth.users default values returning id')).rows[0].id;
+    const set = (q: string) => db.query(`update public.profiles set ${q} where id = $1`, [user]);
+    await expect(set('bounds_start = 60, bounds_end = 420')).rejects.toThrow('La fenêtre fait 7h au moins.');
+    await set('bounds_start = 0, bounds_end = 420');
+    // a shorter window from before the rule does not block the rest of the profile
+    await db.exec('alter table public.profiles disable trigger profiles_check_bounds');
+    await set('bounds_start = 60');
+    await db.exec('alter table public.profiles enable trigger profiles_check_bounds');
+    await set('recap_seen = 20000');
+  });
+
+  const seen = { perfect: 0, boost: 0, night: 0, day: 0, full: 0 };
+  it('exercised perfect nights, boosts, full gauges and gels', () => {
     expect(seen.perfect).toBeGreaterThan(0);
     expect(seen.boost).toBeGreaterThan(0);
-    expect(seen.buff).toBeGreaterThan(0);
+    expect(seen.full).toBeGreaterThan(0);
+    expect(seen.night).toBeGreaterThan(0);
+    expect(seen.day).toBeGreaterThan(0);
   });
 });

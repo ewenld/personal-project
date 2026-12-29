@@ -1,7 +1,8 @@
 // Run with `npm test` (Vitest, globals enabled).
+import { gaugePct } from './gauge.ts';
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
-import { boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, nightTip, sleepPts, windowSpan, perfectWeek, regularity, sideScore, weekStats } from './scoring.ts';
+import { boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, sleepPts, windowSpan, perfectWeek, isRegular, regularAdvice, weekStats } from './scoring.ts';
 import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapCardWeek, recapDue, setBounds } from './state.ts';
 import { avgText, dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
@@ -54,57 +55,92 @@ describe('nights', () => {
   it('refuses nights over 16 h and bounds over 16 h', () => {
     expect(addNight(emptyState(MON), MON, '12:00', '07:00').error).toBe('Plus de 16h de sommeil : vérifie tes heures.');
     expect(setBounds(emptyState(MON), { start: 14 * 60, end: 8 * 60 }).error).toBe('La fenêtre fait 16h au plus.');
+    expect(setBounds(emptyState(MON), { start: 60, end: 7 * 60 }).error).toBe('La fenêtre fait 7h au moins.');
+    expect(setBounds(emptyState(MON), { start: 0, end: 7 * 60 }).error).toBeNull();
   });
 
   it('keeps the points of saved nights when the bounds change', () => {
     let s = withNights([['22:00', '08:00']]);
     s = setBounds(s, { start: 23 * 60, end: 7 * 60 }).state!;
-    expect(res(s, MON).pts).toBe(150);
+    expect(res(s, MON).pts).toBe(120);
   });
 });
 
 describe('regularity', () => {
-  it('is 100 % within 30 minutes on each side', () => {
-    expect(regularity(toNight('22:00', '08:00'), toNight('22:00', '08:30'))).toBe(1);
-    expect(regularity(toNight('22:00', '08:00'), toNight('22:30', '07:30'))).toBe(1);
+  it('is up to 10 % of the window from each bound (1 h for 10 h); earlier to bed or later up is fine (Ewen, 29/12)', () => {
+    const ok = (bed: string, wake: string, b = bounds) => isRegular(toNight(bed, wake), b);
+    expect([ok('23:00', '07:00'), ok('20:00', '10:00'), ok('22:00', '08:00')]).toEqual([true, true, true]);
+    expect([ok('23:10', '08:00'), ok('22:00', '06:50'), ok('00:00', '08:00')]).toEqual([false, false, false]);
+    // 8h30 window: 50 min, also when it starts after midnight
+    const late = { start: 30, end: 9 * 60 };
+    expect([ok('01:20', '08:10', late), ok('01:30', '09:00', late), ok('01:20', '08:00', late)]).toEqual([true, false, false]);
   });
 
-  it('removes 20 points per extra half hour on a side, then averages both sides', () => {
-    expect(sideScore(31)).toBe(0.8);
-    expect(sideScore(60)).toBe(0.8);
-    expect(sideScore(61)).toBe(0.6);
-    expect(sideScore(300)).toBe(0);
-    // wake-up 2 h earlier: 40 % on that side, 100 % on bedtime
-    expect(regularity(toNight('22:00', '06:00'), toNight('22:00', '08:00'))).toBe(0.7);
+  it('says what fills a cell, with your window', () => {
+    expect(regularAdvice(bounds)).toBe('Couche-toi à 23h au plus tard et lève-toi à 7h au plus tôt');
   });
 });
 
 describe('night points', () => {
   it('gives 10 pdv per hour inside the window', () => {
-    expect(res(withNights([['22:00', '07:00']]), MON).pts).toBe(90);
+    expect(res(withNights([['22:00', '07:00']]), MON).pts).toBe(99);
   });
 
   it('gives 5 pdv per hour outside the window', () => {
-    expect(res(withNights([['21:00', '07:00']]), MON).pts).toBe(95);
+    expect(res(withNights([['21:00', '07:00']]), MON).pts).toBe(105);
   });
 
-  it('does not compute regularity for the first night, which can still be perfect', () => {
+  it('fills a first cell from the first night', () => {
     const r = res(withNights([['22:00', '08:00']]), MON);
-    expect([r.isFirst, r.sim, r.simBonus, r.perfect, r.pts]).toEqual([true, null, 0, true, 150]);
+    expect([r.isFirst, r.cells, r.simBonus, r.perfect, r.pts]).toEqual([true, 1, 10, true, 120]);
+    expect(res(withNights([['00:10', '08:00']]), MON).simBonus).toBe(0);
   });
 
-  it('adds 10 pdv when regularity is at least 80 %', () => {
-    expect(res(withNights([['22:00', '07:00'], ['22:10', '07:00']]), MON + 1).pts).toBe(98);
-    // 1 h of gap on each side: exactly 80 %, the bonus is earned
-    const r = res(withNights([['22:00', '07:00'], ['23:00', '08:00']]), MON + 1);
-    expect([r.sim, r.simBonus, r.perfect, r.pts]).toEqual([0.8, 10, false, 100]);
-    // below 80 %: no bonus
-    expect(res(withNights([['22:00', '07:00'], ['23:30', '08:00']]), MON + 1).simBonus).toBe(0);
-  });
-
-  it('adds 50 more for a perfect night (bonuses add up)', () => {
+  it('adds 10 % for a perfect night, without the regularity share on it', () => {
     const r = res(withNights([['22:00', '08:00'], ['22:00', '08:00']]), MON + 1);
-    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 10, 50, 160]);
+    expect([r.perfect, r.simBonus, r.perfectBonus, r.pts]).toEqual([true, 15, 10, 125]);
+  });
+
+  it('fills one cell per regular night, up to 5', () => {
+    const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']], MON + 1);
+    expect(Array.from({ length: 9 }, (_, i) => res(s, MON + 1 + i).cells)).toEqual([1, 2, 3, 4, 5, 5, 5, 5, 5]);
+    expect(res(s, MON + 9).simBonus).toBe(30);
+  });
+
+  it('gives +10 % then 5 more per cell, +30 % when full', () => {
+    expect([0, 1, 2, 3, 4, 5].map(gaugePct)).toEqual([0, 10, 15, 20, 25, 30]);
+  });
+
+  it('loses 3 cells for one bad night, and one good night is enough to fill again (Ewen, 28/12)', () => {
+    const R: [string, string] = ['23:00', '07:00'], SHORT: [string, string] = ['03:00', '08:00'];
+    const s = withNights([R, R, R, R, R, R, SHORT, R, R]);
+    expect([5, 6, 7, 8].map((i) => [res(s, MON + i).cells, res(s, MON + i).cellsLost, res(s, MON + i).gaugePct])).toEqual([[5, 0, 30], [2, 3, 0], [3, 0, 20], [4, 0, 25]]);
+    // a day not saved costs the same 3 cells, then the regular night fills one
+    const m = withNights([R, R, R, R, R, R, null, R]);
+    expect([res(m, MON + 7).cells, res(m, MON + 7).cellsLost]).toEqual([3, 2]);
+    // never below 0, and a short night is never regular, even at the same times
+    expect(res(withNights([SHORT, SHORT, SHORT]), MON + 2).cells).toBe(0);
+  });
+
+  it('fills a cell when you come back to your window after a week that drifted (Ewen, 29/12)', () => {
+    const s = withNights([['23:00', '08:00'], ['00:00', '08:00'], ['01:00', '08:00'], ['02:00', '08:00'], ['22:00', '08:00'], ['22:00', '08:00']]);
+    expect([0, 1, 2, 3, 4, 5].map((i) => [res(s, MON + i).cells, res(s, MON + i).gaugePct])).toEqual([[1, 10], [0, 0], [0, 0], [0, 0], [1, 0], [2, 15]]);
+  });
+
+  it('pays regular 8 h nights more than swinging between 6 h and a perfect night', () => {
+    const total = (s: AppState) => Object.values(s.nights).reduce((t, n) => t + n.res.pts, 0);
+    const fill = (a: [string, string], b: [string, string]) => withNights(Array.from({ length: 28 }, (_, i) => (i % 2 ? b : a)));
+    const swing = total(fill(['01:00', '07:00'], ['22:00', '08:00']));
+    expect(total(fill(['23:00', '07:00'], ['23:00', '07:00']))).toBeGreaterThan(swing);
+    // even with one late Saturday a week
+    const late = withNights(Array.from({ length: 28 }, (_, i): [string, string] => (i % 7 === 5 ? ['02:30', '10:30'] : ['23:00', '07:00'])));
+    expect(total(late)).toBeGreaterThan(swing);
+  });
+
+  it('gives no +25 % after an off-track night any more (Ewen, 29/12); an empty gauge fills its first cell without a bonus', () => {
+    const P: [string, string] = ['22:00', '08:00'];
+    const s = withNights([P, ['02:00', '08:00'], P, P]);
+    expect([2, 3].map((i) => [res(s, MON + i).buff, res(s, MON + i).cells, res(s, MON + i).gaugePct, res(s, MON + i).pts])).toEqual([[false, 1, 0, 110], [false, 2, 15, 125]]);
   });
 
   it('allows 30 minutes of gap and sleeping past the bounds for a perfect night', () => {
@@ -112,34 +148,18 @@ describe('night points', () => {
     expect(res(withNights([['22:00', '08:00'], ['22:00', '06:00']]), MON + 1).perfect).toBe(false);
   });
 
-  it('multiplies the total by 1.25 when getting back on track', () => {
-    const r = res(withNights([['01:30', '06:00'], ['22:00', '07:00']]), MON + 1);
-    expect([r.buff, r.pts]).toEqual([true, 113]);
-  });
-
-  it('needs at least 80 % of the window to get back on track', () => {
-    // 7h30 of a 10h window after an off-track night: not off track, but no × 1.25
-    const r = res(withNights([['01:30', '06:00'], ['00:30', '08:00']]), MON + 1);
-    expect([r.ratee, r.buff]).toEqual([false, false]);
-    // 8h: × 1.25
-    expect(res(withNights([['01:30', '06:00'], ['00:00', '08:00']]), MON + 1).buff).toBe(true);
-  });
-
   it('calls a night off track below 70 % of the window, whatever the regularity', () => {
     // 6h50 of a 10h window: off track even with the same times as yesterday
     const short = res(withNights([['01:10', '08:00'], ['01:10', '08:00']]), MON + 1);
-    expect([short.sim, short.ratee]).toEqual([1, true]);
-    // whole window but 2 h later than yesterday: regularity 40 %, not off track any more
+    expect([short.sim, short.ratee]).toEqual([0, true]);
+    // whole window, even 2 h later than yesterday: back to your own hours, so regular (Ewen, 29/12)
     const late = res(withNights([['20:00', '06:00'], ['22:00', '08:00']]), MON + 1);
-    expect([late.sim, late.ratee]).toEqual([0.4, false]);
-    // so the next night gets no × 1.25
-    const next = res(withNights([['20:00', '06:00'], ['22:00', '08:00'], ['22:00', '08:00']]), MON + 2);
-    expect(next.buff).toBe(false);
+    expect([late.sim, late.ratee]).toEqual([1, false]);
   });
 
-  it('treats a night not saved as off track: 0 % regularity, then × 1.25', () => {
+  it('treats a night not saved as off track; the next one is still compared with the last regular one', () => {
     const r = res(withNights([['22:00', '08:00'], null, ['22:00', '08:00']]), MON + 2);
-    expect([r.prevMissing, r.sim, r.ratee, r.buff, r.pts]).toEqual([true, 0, false, true, 188]);
+    expect([r.prevMissing, r.sim, r.ratee, r.pts]).toEqual([true, 1, false, 120]);
   });
 });
 
@@ -153,17 +173,7 @@ describe('perfect week boost', () => {
   it('doubles the Sunday→Monday night only (saved on Monday morning)', () => {
     const s = withNights([...PERFECT_WEEK, ['22:00', '08:00'], ['22:00', '08:00']]);
     expect([res(s, MON + 6).boost, res(s, MON + 7).boost, res(s, MON + 8).boost]).toEqual([false, true, false]);
-    expect(res(s, MON + 7).pts).toBe(320);
-  });
-
-  it('stacks with the × 1.25 comeback', () => {
-    // The rule multiplies both; after a perfect week the Sunday night is never off track,
-    // so check the formula on a boost Monday whose Sunday night counts as off track.
-    const week = withNights(PERFECT_WEEK);
-    const sunday = week.nights[MON + 6];
-    const s = { ...week, nights: { ...week.nights, [MON + 6]: { ...sunday, res: { ...sunday.res, ratee: true } } } };
-    const r = addNight(s, MON + 7, '22:00', '08:00').state!.nights[MON + 7].res;
-    expect([r.buff, r.boost, r.pts]).toEqual([true, true, 400]);
+    expect(res(s, MON + 7).pts).toBe(280);
   });
 
   it('shows the « x2 boost » badge from Sunday 20:00 of a perfect week, then all Monday', () => {
@@ -219,7 +229,7 @@ describe('naps', () => {
     let s = withNights([['22:00', '08:00']]);
     s = addNap(s, MON, '14:00', '15:00').state!;
     s = withNights([null, ['22:00', '08:00']], MON, s);
-    expect(res(s, MON + 1).pts).toBe(160);
+    expect(res(s, MON + 1).pts).toBe(125);
   });
 });
 
@@ -228,7 +238,7 @@ describe('week stats', () => {
     const s = withNights([['22:00', '08:00'], null, ['22:00', '07:00']]);
     // seen on Thursday before saving: Monday and Wednesday count, the missed Tuesday does not
     const st = weekStats(MON, MON + 3, s.nights, s.naps);
-    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([2, '9h30', 150 + 113]);
+    expect([st.count, fmtDur(st.avg!), st.pts]).toEqual([2, '9h30', 120 + 99]);
     // Ewen's example: 7 h slept, then a missed night = 7 h on average
     const t = withNights([['00:00', '07:00'], null]);
     expect(fmtDur(weekStats(MON, MON + 2, t.nights, t.naps).avg!)).toBe('7h');
@@ -240,7 +250,7 @@ describe('week stats', () => {
     let s = withNights([['22:00', '08:00']]);
     s = addNap(s, MON, '14:00', '14:30').state!;
     const st = weekStats(MON, MON, s.nights, s.naps);
-    expect([st.count, st.avg, st.napMin, st.pts]).toEqual([1, 600, 30, 155]);
+    expect([st.count, st.avg, st.napMin, st.pts]).toEqual([1, 600, 30, 125]);
   });
 });
 
@@ -286,22 +296,12 @@ describe('recap and history', () => {
     const wake = new Date(2026, 10, 17, 8, 0).getTime();
     const bed = new Date(2026, 10, 16, 22, 0).getTime();
     const s = migrateV1({ bounds, nights: [{ bed, wake }], simDays: 0 }, MON + 1);
-    expect([s.nights[MON + 1].bed, s.nights[MON + 1].wake, s.nights[MON + 1].res.pts]).toEqual([1320, 1920, 150]);
+    expect([s.nights[MON + 1].bed, s.nights[MON + 1].wake, s.nights[MON + 1].res.pts]).toEqual([1320, 1920, 120]);
   });
 });
 
-describe('nightTip and the saved-night pill', () => {
+describe('the saved-night screen', () => {
   const B = { start: 22 * 60, end: 8 * 60 };
-  it('asks for 80 % of the window after an off-track night', () => {
-    const r = res(withNights([['01:30', '06:00']]), MON);
-    expect(nightTip(r, B)).toBe('Dors au moins 8h dans les bornes demain et gagne 25 % de pdv en plus.');
-  });
-  it('gives no perfect-night advice when part of the window was missed', () => {
-    const r = res(withNights([['22:00', '08:00'], ['22:30', '07:00']]), MON + 1);
-    expect([r.perfect, nightTip(r, B)]).toEqual([false, '']);
-    const p = res(withNights([['22:00', '08:00'], ['21:00', '08:00']]), MON + 1);
-    expect([p.perfect, nightTip(p, B)]).toEqual([true, '']);
-  });
   it('writes the times like Ewen asked (« entre 00h30 et 6h »)', () => {
     expect([fmtClock(30), fmtClock(360), fmtClock(1410), fmtClock(1440 + 540)]).toEqual(['00h30', '6h', '23h30', '9h']);
   });
@@ -309,7 +309,7 @@ describe('nightTip and the saved-night pill', () => {
     const r = res(withNights([['23:30', '09:00']]), MON);
     expect(sleepPts(r)).toBe(90);
     const p = res(withNights([['22:00', '08:00'], ['22:00', '08:00']]), MON + 1);
-    expect(sleepPts(p)).toBe(150);
+    expect(sleepPts(p)).toBe(110);
   });
   it('places the gauge on the part of the window slept', () => {
     expect(windowSpan({ bed: 1440 + 30, wake: 1440 + 420 }, B)).toEqual({ from: 0.25, to: 0.9 });

@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-28",
+  "genere": "2026-12-29",
   "sources": [
     {
       "id": "S-origine",
@@ -210,6 +210,20 @@
       "date": "2026-12-28",
       "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJHd53giyDCaS6RyKaT9rCza",
       "resume": "Écran après les pdv gagnés quand le sommeil de la semaine dépasse celui de la semaine dernière."
+    },
+    {
+      "id": "S-regularite-progressive",
+      "titre": "Rendre le bonus de régularité progressif",
+      "date": "2026-12-28",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "resume": "Bonus de +10 % à +70 % selon le nombre de nuits régulières de suite, comparé à l'alternance nuit ratée / bonne nuit."
+    },
+    {
+      "id": "S-pari-coucher",
+      "titre": "Parier sur son heure de coucher",
+      "date": "2026-12-29",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJB6kJX7uDTkpsxYjP4MsqrT",
+      "resume": "Pari « la nuit prochaine je me couche à X heures », accepté par une personne du groupe, résultat dans le fil."
     }
   ],
   "entrees": [
@@ -325,7 +339,7 @@
       "id": "E-006",
       "titre": "× 1,25 « retour dans les rails » après une nuit ratée",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-21T13:04+01:00",
       "sujet": "nuit-ratee",
       "auteur": "Ewen",
@@ -341,7 +355,9 @@
       ],
       "citation": "",
       "texte": "Après une nuit ratée, si la nuit suivante remplit au moins 70 % de la fenêtre, son total est multiplié par 1,25. Précisé par [[E-011]] et [[E-013]].",
-      "remplace_par": []
+      "remplace_par": [
+        "E-152"
+      ]
     },
     {
       "id": "E-007",
@@ -588,7 +604,7 @@
       "id": "E-018",
       "titre": "Première nuit : régularité non calculée",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-21T13:24+01:00",
       "sujet": "regularite",
       "auteur": "Ewen",
@@ -604,7 +620,9 @@
       ],
       "citation": "Première nuit : sans veille, la similitude vaut 0 ou n'est pas calculée ? (pas calculée)",
       "texte": "",
-      "remplace_par": []
+      "remplace_par": [
+        "E-152"
+      ]
     },
     {
       "id": "E-019",
@@ -702,7 +720,7 @@
       "id": "E-024",
       "titre": "Régularité v2 : coucher et lever comparés à la veille, 30 min de tolérance",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-21T13:50+01:00",
       "sujet": "regularite",
       "auteur": "Ewen",
@@ -721,13 +739,15 @@
       ],
       "citation": "Peux tu calculer la similitude plutôt comme ça : et une heure de coucher et une heure de lever chacune à 30 min près de celles de la veille\nHistoire d'avoir la même chose / fonctionement partout \n\nEt chaque demi heure de différence baisse la similitude",
       "texte": "Sur les heures réelles (même hors bornes). Chaque côté vaut 100 % jusqu'à 30 min d'écart, puis baisse par demi-heure (pas : voir [[E-025]]). La même valeur sert pour le +20, la nuit parfaite et la nuit ratée.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-152"
+      ]
     },
     {
       "id": "E-025",
       "titre": "Pas de la régularité : −20 points par demi-heure par côté, puis moyenne",
       "type": "proposition",
-      "statut": "en attente",
+      "statut": "remplacée",
       "date": "2026-11-21T13:50+01:00",
       "sujet": "regularite",
       "auteur": "Claude",
@@ -745,13 +765,15 @@
       ],
       "citation": "",
       "texte": "Choix de Claude dans le PRD, aligné dans le prototype et l'app, plancher 0 par côté. Exemple : lever à 09:00 au lieu de 08:00 = 90 %. Ewen ne l'a pas validé explicitement (« Le pas de 20 points reste une hypothèse »).",
-      "remplace_par": []
+      "remplace_par": [
+        "E-152"
+      ]
     },
     {
       "id": "E-026",
       "titre": "Après une nuit non saisie, la régularité du lendemain vaut 0 %",
       "type": "hypothèse",
-      "statut": "en attente",
+      "statut": "remplacée",
       "date": "2026-11-21T13:30+01:00",
       "sujet": "regularite",
       "auteur": "Claude",
@@ -766,7 +788,9 @@
       ],
       "citation": "",
       "texte": "Choix de Claude dans le prototype, repris dans l'app. Jamais confirmé par Ewen.",
-      "remplace_par": []
+      "remplace_par": [
+        "E-152"
+      ]
     },
     {
       "id": "E-027",
@@ -1653,7 +1677,7 @@
       "id": "E-069",
       "titre": "Retour dans les rails : au moins 80 % de la fenêtre le lendemain",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-11-30T21:04+01:00",
       "sujet": "points",
       "auteur": "Ewen",
@@ -1667,7 +1691,9 @@
       "dans": [],
       "citation": "« il faut au moins 80% dans la fenetre le lendemain »",
       "texte": "- Le × 1,25 après une nuit ratée demande au moins 80 % de la fenêtre (avant : 70 %). La nuit ratée reste « moins de 70 % ».\n- Conseil affiché après une nuit ratée : « Dors au moins Xh dans les bornes demain et gagne 25 % de pdv en plus. » (X = 80 % de la fenêtre, arrondi à 10 min au-dessus).",
-      "remplace_par": []
+      "remplace_par": [
+        "E-152"
+      ]
     },
     {
       "id": "E-070",
@@ -2275,7 +2301,7 @@
       "id": "E-096",
       "titre": "Régularité : bonus de +10 pdv si la nuit ressemble à 80 % ou plus à la veille",
       "type": "décision",
-      "statut": "active",
+      "statut": "remplacée",
       "date": "2026-12-06T10:24+01:00",
       "sujet": "regularite",
       "auteur": "Ewen",
@@ -2294,7 +2320,9 @@
       ],
       "citation": "Déjà change les conditions pour une nuit parfaite.\nLe fait de dormir pile poile sur les deux borne ou plus suffit. Pas besoin de régularité.\nLa régularité c'est juste un bonus. Qui est de +10 si la nuit ressemble à 80% à la précédente",
       "texte": "+10 pdv (au lieu de +20) quand la régularité ([[E-024]], calcul inchangé) est d'au moins 80 % ; avant, il fallait plus de 80 %. « À 80 % » est lu comme « 80 % ou plus » (lecture de Claude). Toujours cumulable avec le +50 de la nuit parfaite ([[E-013]]).",
-      "remplace_par": []
+      "remplace_par": [
+        "E-152"
+      ]
     },
     {
       "id": "E-097",
@@ -3174,6 +3202,400 @@
       ],
       "citation": "J’me dis que ça pourrait être sympa que au moment dans la semaine où ma courbe de sommeil dépasse celle de la semaine précédente alors on met met un msg genre\nVous faites mieux que la semaine dernière pour votre sommeil ! Continuez\n\nL’idée c’est que ça fasse suite à l’écran sur lequel on me montre les pdv gagnés\n\nJuste « Tu fais mieux que la semaine dernière ! »\n\nSans le point d’exclamation dans le titre et go en prod",
       "texte": "Référence : un écran d'Alan (carte « Cette semaine / La semaine dernière », puis « Vous êtes en avance sur la semaine dernière »).\n\nChoix de Claude (proposition) : la courbe est le cumul des heures de sommeil depuis lundi (siestes comprises), comparé au même jour de la semaine dernière ; une seule fois par semaine ; jamais le lundi ; tutoiement comme le reste de l'app.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-137",
+      "titre": "Le bonus de régularité monte chaque nuit, de +10 % à +70 %",
+      "type": "décision",
+      "statut": "remplacée",
+      "date": "2026-12-28T19:06+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-096"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Ok et le bonus de régularité ce serait bien de la changer\nGenre +10% si c’est le 1er jour régulier par rapport au premier\n+20% si c’est le 2e\nEtc jusqu’à +70%\n\nEt surtout que ça soit plus intéressant que de rater une nuit puis de faire une bonne nuit et de rater une nuit puis de faire une bonne nuit",
+      "texte": "Prototype seulement : dans l'app, la règle reste [[E-096]] (+10 pdv).\n\nChoix de Claude (propositions, à valider) :\n- le pourcentage porte sur les pdv des heures dormies, pas sur le bonus nuit parfaite (corrigé après « Est-ce que c'est pas un peu abusé le bonus de série ? », Ewen, 28/12 19:48) : une nuit parfaite au maximum vaut 220 pdv au lieu de 255 ;\n- chaque nuit est comparée à la veille ([[E-024]]), pas à la première de la série ;\n- une nuit irrégulière, ratée ou non saisie remet la série à zéro ;\n- le retour dans les rails (+25 %) compte une seule fois en 7 jours. Sans cette limite, alterner 6 h et 10 h rapportait 3719 pdv en 4 semaines contre 3584 pour 8 h régulières chaque nuit ; avec elle, 3302.",
+      "remplace_par": [
+        "E-140"
+      ]
+    },
+    {
+      "id": "E-138",
+      "titre": "« +25 % » au lieu de « x1,25 » pour le retour dans les rails",
+      "type": "décision",
+      "statut": "remplacée",
+      "date": "2026-12-28T19:07+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJGR3kHcPZLH218td9driSNH",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-006"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Au lieu de x1,25 dit +25%",
+      "texte": "Même calcul, seul le texte change, partout où l'app l'écrit. Prototype seulement.",
+      "remplace_par": [
+        "E-144"
+      ]
+    },
+    {
+      "id": "E-139",
+      "titre": "Un « Gel de série » dans le shop, un seul item",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:37+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ1LahhUFQpumhb5gGxPP8DV",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-137",
+        "E-117"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Il y en a une, c'est créer un item dans le shop pour permettre de conserver une série. […] Donc il y a le gel de série, il y a le gel de jour. Il y aurait deux items.\n\nUn seul item\n\nNon juste proposé de l’utilisé quand j’ai casser un jour",
+      "texte": "À la question « Je fais un seul item dans le proto, ou tu préfères les deux ? » :\n\n\nPuis, à propos du gel qui s'utilisait tout seul :\n\n\nLe gel est donc proposé au moment de saisir la nuit qui casse la série, jamais utilisé sans accord. Le même gel couvre une nuit décalée ou ratée, et une nuit pas saisie. Prototype seulement.\n\nChoix de Claude (propositions, à valider) :\n- 50 pdv depuis [[E-140]] ; un seul en réserve, et le suivant s'achète 7 jours après l'utilisation du précédent ;\n- il est proposé seulement si la série a au moins 3 nuits ;\n- sans gel en réserve, on peut l'acheter à ce moment-là ;\n- nuit décalée : pdv normaux, sans bonus de régularité, et la nuit suivante est comparée à la dernière nuit régulière ;\n- nuit pas saisie : 0 pdv et 0 heure, un seul jour peut être sauté ;\n- le « +25 % » du lendemain reste possible après une nuit gelée ([[E-140]]).\n\nEffet « gel » demandé par Ewen le 28/12 à 19:47 (« est-ce que tu peux ajouter un effet « gel » sur le jour gelé ? ») : barre de glace dans le graphique de la semaine, écran bleu givré pour la nuit gelée (dessin de Claude).\n\nGardé par Ewen le 29/12 à 00:14 (« Laisse le gèle »), alors que Claude conseillait de le retirer : il fait gagner environ 12 pdv pour un prix de 50.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-140",
+      "titre": "Nuit parfaite +10 % et série de +5 % à +20 %",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T19:53+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJBc9tuPgoBPYMLi6b2t8bxF",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [
+        "E-137"
+      ],
+      "precise": [
+        "E-095"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "On peut être que pour une nuit parfaite on peut faire +10% ?\nEt pour une série le premier jour c’est +5% et ça monte de 5 en 5 ? Jusqu’à +20% ?",
+      "texte": "Prototype seulement : dans l'app, la nuit parfaite reste à +50 pdv et la régularité à +10 pdv ([[E-095]], [[E-096]]).\n\nChoix de Claude (propositions, à valider) :\n- les deux pourcentages portent sur les pdv des heures dormies et s'additionnent ;\n- les autres règles de la série ne changent pas ([[E-137]]) : comparaison avec la veille, série à zéro si nuit irrégulière, ratée ou non saisie, retour dans les rails « +25 % » une fois en 7 jours ;\n- le gel de série passe à 50 pdv, et n'empêche plus le « +25 % » du lendemain.\n\nÀ savoir : sur 4 semaines, 8 h régulières (2648 pdv) et une alternance 6 h / 10 h (2662 pdv) sont à égalité. Avec une série jusqu'à +30 %, 8 h régulières passeraient devant.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-141",
+      "titre": "La série monte jusqu'à +30 %",
+      "type": "décision",
+      "statut": "remplacée",
+      "date": "2026-12-28T19:58+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ4Z6akikssskktkq4VVkvYj",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-140"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Oui",
+      "texte": "À la question « Je garde donc mon conseil : +30 % maximum. Je le passe à +30 % ? » :\n\n\nToujours de 5 en 5, donc +30 % à la 6e nuit régulière de suite, au lieu de +20 % à la 4e ([[E-140]]). Sur 4 semaines, 8 h régulières rapportent 2828 pdv, contre 2662 pour une alternance 6 h / 10 h. Prototype seulement.",
+      "remplace_par": [
+        "E-143"
+      ]
+    },
+    {
+      "id": "E-142",
+      "titre": "Deux concepts de série à comparer : la jauge et la flamme",
+      "type": "proposition",
+      "statut": "remplacée",
+      "date": "2026-12-28T23:08+01:00",
+      "sujet": "regularite",
+      "auteur": "Claude",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ89SRaDPzeEER1qAQvdKJpM",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-141"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Propose moi deux concepts avec les écrans clés à chaque fois\nUn progressif avec une jauge qui se rempli et qui fait qu’au bout de 5 jours consécutifs on a chargé le bonus à fond et on en profite pour toute prochaine nuit régulière\nEt un autre qui est juste le + 20% qui passe à +30 quand t’as fait 5 jours de suite\nAvec ce que tu suggère les flammes dorées ou plus rouge",
+      "texte": "- A, la jauge : +10 %, +15 %, +20 %, +25 %, puis +30 % à la 5e nuit régulière de suite (paliers choisis par Claude).\n- B, la flamme : +20 %, puis +30 % à partir de la 5e ; flamme orange, puis rouge ou dorée.\n- Dans les deux cas, une nuit irrégulière, ratée ou non saisie remet à zéro, sauf avec un gel (lecture de Claude).\n- Sur 4 semaines de 8 h régulières : 2848 pdv (jauge) et 2856 pdv (flamme), contre 2662 pour une alternance 6 h / 10 h.\n\nDans le prototype, trois boutons en haut passent d'un concept à l'autre. Ewen doit en choisir un ; l'autre sera retiré du code.",
+      "remplace_par": [
+        "E-143"
+      ]
+    },
+    {
+      "id": "E-143",
+      "titre": "La jauge de régularité : 5 cases, jusqu'à +30 %",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-28T23:16+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJF3bzv1wKQk7gn2vrgytivp",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [
+        "E-141",
+        "E-142"
+      ],
+      "precise": [
+        "E-140"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Un progressif avec une jauge qui se rempli et qui fait qu’au bout de 5 jours consécutifs on a chargé le bonus à fond et on en profite pour toute prochaine nuit régulière\n\nOk j’adore le concept de la jauge",
+      "texte": "Le concept de la flamme ([[E-142]]) est retiré. La nuit parfaite à +10 % ne change pas ([[E-140]]).\n\nChoix de Claude (propositions, à valider) :\n- +10 % à la 1re case, puis 5 de plus par case, +30 % à la 5e ;\n- une nuit trop courte, décalée ou pas saisie fait perdre 2 cases au lieu de vider la jauge. Ewen, 23:19 : « Quand je tombe à 3 (à cause d’une nuit courte) comment je fais pour être régulier de nouveau ? » ;\n- une seule bonne nuit suffit pour regagner une case : elle est comparée à la dernière nuit régulière, ou à la veille si elle ressemble plus à la veille (nouveaux horaires réguliers dès la 2e nuit) ; une nuit ratée n'est jamais une référence.\n\nSur 4 semaines : 8 h régulières 2848 pdv, alternance 6 h / 10 h 2808, alternance 5 h / 10 h 2658.\n\nAnimation demandée par Ewen le 28/12 à 23:21 (« une animation quand la charge se charge au maximum ») : les cases se chargent une à une, le pourcentage monte, puis un éclat de lumière (dessin de Claude).\n\nOrdre des écrans, Ewen, 28/12 23:36 : « commence par l’animation de la jauge puis ensuite montre le nuit avec les pdv complètes ».\n\nLa définition d'une nuit régulière (comparée à la veille ou à la dernière nuit régulière) est remplacée par [[E-146]].",
+      "remplace_par": []
+    },
+    {
+      "id": "E-144",
+      "titre": "Plus de « Retour dans les rails » : la jauge le remplace",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T00:10+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ6FVuTTykZGdxzKbDUFvgoQ",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [
+        "E-138"
+      ],
+      "precise": [
+        "E-143"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Enlève le retour dans les rails alors\n\nLa jauge fait office de retour dans les rails non ?",
+      "texte": "Dans l'app en ligne, [[E-006]] et [[E-069]] restent en place jusqu'à la mise en prod.\n\nChoix de Claude (propositions, à valider) :\n- une nuit cassée coûte 3 cases au lieu de 2 (Ewen, 28/12 23:52 : « Faudrait être plus punitif alors sur la perte du boost ? ») ;\n- jauge vide après une nuit ratée : la nuit suivante remplit la première case sans bonus, sinon alterner 6 h et 10 h bat 8 h avec un samedi tard.\n\nSur 4 semaines : 8 h régulières 2848 pdv, 8 h avec un samedi tard 2648, alternance 6 h / 10 h 2550.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-145",
+      "titre": "Parier sur son heure de coucher, résultat dans le fil",
+      "type": "décision",
+      "statut": "annulée",
+      "date": "2026-12-29T00:13+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-pari-coucher",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJB6kJX7uDTkpsxYjP4MsqrT",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJB6kJX7uDTkpsxYjP4MsqrT",
+      "remplace": [],
+      "precise": [],
+      "dans": [],
+      "citation": "J’aimerai bien ajouter un truc qui dit « je te parie que la nuit prochaine je me couche à X heures »\nEt une autre personne du groupe peut accepter le pari\nPuis dans le fil on voit le résultat du pari",
+      "texte": "Choix de Claude (propositions, à valider) :\n- gagné si on se couche à l'heure pariée ou avant ; une nuit jamais saisie fait perdre le pari ;\n- un pari par personne et par nuit, visible par tous ses groupes ; la première personne qui accepte le prend ; on peut le retirer tant que personne n'a accepté ;\n- pari sans preneur : il disparaît le lendemain ;\n- pour l'honneur, sans pdv en jeu (question posée à Ewen) ;\n- le résultat est sur le post de la nuit ; une nuit courte ne montre pas l'heure réelle.\n\nL'heure de coucher est saisie par la personne qui a parié : rien n'empêche de tricher.\n\nPour la prod : table des paris et règles côté serveur (prendre un pari une seule fois), pari et acceptation fermés à l'heure pariée, « nuit prochaine » après minuit, notifications.",
+      "remplace_par": [
+        "E-147"
+      ]
+    },
+    {
+      "id": "E-146",
+      "titre": "Nuit régulière = à moins d'1 h de sa fenêtre",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T00:24+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJJ1in7xq6SJhmak6yN3kYhs",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-143"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Met la sur le proto et fait en sorte que pour être régulier il faut au moins 80% de la fenêtre dormie aussi\nOu genre être à moins d’une heure de la fenêtre tout simplement ?\n\nQuelle option tu penses est le plus simple ?",
+      "texte": "Claude a choisi la deuxième option, à la demande d'Ewen : couché au plus tard 1 h après la borne du soir, levé au plus tôt 1 h avant celle du matin (22 h → 8 h : 23 h et 7 h). Avec une fenêtre de 10 h, cela garantit 80 % de la fenêtre. On ne compare plus à la veille dans le prototype ; [[E-024]] et [[E-096]] restent en place dans l'app en ligne.\n\nConséquences (propositions de Claude) : se coucher plus tôt ou se lever plus tard ne coûte rien ; la première nuit peut remplir une case ; la première case après une nuit pas régulière, jauge vide, reste sans bonus.\n\nSur 4 semaines : 8 h (23 h → 7 h) 2872 pdv, alternance 6 h / 10 h 2550, mais 8 h en 23 h 30 → 7 h 30 avec une fenêtre 22 h → 8 h 2240 (jauge jamais remplie : il faut régler sa fenêtre).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-147",
+      "titre": "Paris sur l'heure de coucher retirés du prototype",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T00:47+01:00",
+      "sujet": "produit",
+      "auteur": "Ewen",
+      "source": "S-pari-coucher",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJY8XQWzjcXdk9kUsfT8nFqS",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ",
+      "remplace": [
+        "E-145"
+      ],
+      "precise": [],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Ok enlève",
+      "texte": "Réponse dans le chat du projet, sous la présentation des paris et la question sur la mise en pdv. Lecture de Claude : retirer les paris, pas seulement la mise. Le code reste sur la branche `pari-coucher` (commit 4843594).",
+      "remplace_par": []
+    },
+    {
+      "id": "E-148",
+      "titre": "Bornes ajustables : message, 7 h au moins, écart en % de la fenêtre",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T01:15+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ9b6pdM1GGescM6cTBjTZ7w",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-146",
+        "E-143"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Ok peut être qu’on prend l’option des bornes avec un message\nEt ajuster les bornes (quitte à les raccourcir)\nEt quand le mec a réussi à reprendre un bon rythme genre 4/5 nuit réussie avec les nouvelles bornes alors on lui propose d’étendre de nouveau de genre 15min\n\nOk\nEt par contre jamais moins de 7h en bornes\nNuit parfaite et boost seulement si la fenêtre fait au moins 7h\nFenêtre de moins de 8h : est-ce qu’on travaillerait pas avec un pourcentage de la fenêtre plutôt qu’un nombre d’heure ?",
+      "texte": "- Régulier = au plus 10 % de la fenêtre après la borne du soir et avant celle du matin, arrondi à 10 min (10 h : 1 h ; 9 h et 8 h : 50 min ; 7 h : 40 min). Le 10 % est un choix de Claude.\n- Message « Tu dors plutôt de 1h à 7h » quand au moins 3 des 5 dernières nuits sont hors des bornes et que 4 se ressemblent (proposition).\n- « Jauge pleine ! On ajoute 15 min ? » après 5 nuits régulières d'affilée, coucher 15 min plus tôt, jusqu'à 9 h de fenêtre (proposition ; Ewen parlait de 4 nuits sur 5).\n- « Garder » : pas de nouveau message pendant 14 jours ; après un retour en arrière, pas d'extension pendant 14 jours (propositions).\n- Moins de 5 h 40 de sommeil environ : aucune fenêtre de 7 h ne convient, donc pas de message (proposition).\n\nSur 8 semaines : 6 h par nuit sans changer 3360 pdv ; en suivant les messages 4978 pdv et 7 h de sommeil en moyenne.\n\nTiroir, Ewen, 29/12 01:26 : « J’aimerai que ce message soit plutôt un drawer / modale qui s’ouvre depuis le bas », titre « La régularité est la clé d’un bon sommeil ! ». Il s'ouvre après la saisie de la nuit ; la croix le repousse au lendemain (propositions).\n\nTextes et style, Ewen, 29/12 01:39 : « Juste « la régularité c’est la clé » / Pas de majuscule dans aucun des deux / Explique le gain en pdv possible pour l’ajout des 15min » (15 min par nuit = environ +23 pdv par semaine, jauge pleine).\n\nTextes, Ewen, 29/12 01:46 : « Ok pour le premier conserve ton msg initial / Pour le deuxième sur la jauge aussi / Mais explicite que tu es très régulier, jauge pleine veut rien dire pour eux ». Premier titre : « Tu dors plutôt de 1h à 7h » ; second : « Quelle régularité ! On ajoute 15 min ? » (formulation de Claude, sans genre).\n\nEwen, 29/12 01:48 : « Enlève le « 15min de sommeil c’est …. » » : le gain en pdv n’est plus affiché.\n\nCorrection, Ewen, 29/12 01:55 : « Je reçois jamais le truc pour augmenter de 15min ». Il ne sortait que si la fenêtre avait été raccourcie par le premier message ; il sort maintenant pour toute fenêtre de moins de 9 h (proposition).\n\nEwen, 29/12 01:57 : « 2. Même 4/5 jours réguliers c’est ok ». Le message +15 min sort dès 4 jours réguliers sur les 5 derniers. Conséquences (proposition) : la jauge pleine n’est plus exigée, car une nuit hors des bornes lui retire 3 cases ; la dernière nuit doit être régulière.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-149",
+      "titre": "Seul le message des +15 min reste",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T02:06+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJSUdyrH6BpndhmEq9L5xvXE",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-148"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Peut-être on met pas le message pour modifier la fenêtre. Ils vont le faire tout seul au début. Mais par contre, on laisse le message pour augmenter la fenêtre de plus 15 minutes.",
+      "texte": "- Retire le message « Tu dors plutôt de 1h à 7h » d'[[E-148]]. La fenêtre se change dans les réglages.\n- Le message +15 min garde ses règles : fenêtre de moins de 9 h, 4 jours réguliers sur les 5 derniers.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-150",
+      "titre": "Objectif atteignable : vraies heures au début, fenêtre décalée de 15 min",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T02:11+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJTGd7iMuUXHNie277o8jDSW",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-149",
+        "E-068"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Ok, dans ce cas, change la question du début, effectivement. Garde le truc des plus 15 minutes et propose dans ce cas-là, pour ceux qui ont genre plus de la moitié de leur nuit qui sont tard, […] qui sont à plus d'une heure de leur heure de coucher habituelle, de décaler de 15 minutes plus tard leur fenêtre de coucher.\n\navec pour objectif d'avoir un truc atteignable. Parce que là, ils sont en train de déconner, c'est pas atteignable et ça joue contre eux.\n\nEt précise du coup dans la fenêtre que c'est bien d'avoir un objectif atteignable. Donc c'est pour ça qu'on descend de 15 minutes.",
+      "texte": "- À l'inscription : « Tes vraies heures : à quelle heure tu t'endors et tu te réveilles en ce moment ? » au lieu de la fenêtre idéale ([[E-068]]). Texte et heures de départ 00:00 → 08:00 : propositions de Claude. Moins de 7 h : fenêtre de 7 h centrée sur ces heures (proposition).\n- Message « On décale ton coucher de 15 min ? » quand 3 des 5 dernières nuits commencent plus d'1 h après la borne du soir (remplacé le 29/12 à 02:18, voir plus bas).\n- Propositions de Claude : seule la borne du soir se décale (celle du matin aussi si la fenêtre passerait sous 7 h) ; la dernière nuit doit être tardive ; 7 nuits avant le message suivant ; 14 jours après « Garder ».\n\nEwen, 29/12 02:17 : « Lissons 15min / Et disons plutôt « On décale ton objectif de coucher de 15min ? » » : le pas reste de 15 min (30 min proposé par Claude, refusé).\n\nEwen, 29/12 02:18 : « Et plutôt si y’a 4/7 nuits qui sont en dehors de la régularité ». Le message sort quand 4 des 7 dernières nuits commencent trop tard pour être régulières (plus de 10 % de la fenêtre après la borne). Seuls les couchers trop tardifs comptent, pas les levers trop tôt (proposition).\n\nEwen, 29/12 02:27 : « Propose plutôt de modifier la fenêtre et au clic ouvre la modale de changement de fenêtre de sommei […] Synthétise ce message avec un ton constructif et positif / Je veux qu’ils se sentent accompagné pas jugé ». Le bouton « Modifier ma fenêtre » ouvre la modale des paramètres (remplace le décalage direct de 15 min). Propositions de Claude : titre « On ajuste ta fenêtre ? », modale préremplie avec un coucher 15 min plus tard, message qui revient le lendemain si on ferme sans enregistrer.\n\nEwen, 29/12 02:29 : « Enlève le « ça arrive » c’est chiant ». Retiré.\n\nEwen, 29/12 02:30 : « Garde le « on décale ton coucher de 15min? » en titre ». Remplace « On ajuste ta fenêtre ? ».\n\nEwen, 29/12 02:32 : « Avec un objectif de coucher plus atteignable tu seras plus régulier et c’est mieux pour ton sommeil ». Remplace « ce sera plus amusant ».\n\nEwen, 29/12 02:33 : « Enlève « et c’est mieux pour ton sommeil » / Et met « et c’est le plus important » ». Fait.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-151",
+      "titre": "Nuit d’hier oubliée : le gel est proposé en premier à l’ouverture",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T02:38+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ8kQHajLzQ7vRKfsFwy9d2z",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-139"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Idéalement si la personne se connecte pas hier mais aujourd’hui\nLa première fenêtre qu’il voit lui propose de freeze son jour d’hier pour conserver sa régularité",
+      "texte": "- Avant, le gel d'un jour pas saisi n'était proposé qu'en saisissant la nuit suivante ([[E-139]]). Il s'affiche maintenant dès l'ouverture, avant le récap et la saisie. Le jour gelé est tout de suite en glace dans le graphique.\n- Propositions de Claude : un seul jour manqué, jauge à 3 cases ou plus, gel en réserve ou 50 pdv, un gel par semaine (règles d'[[E-139]]) ; « Perdre 3 cases » : pas redemandé ; croix : redemandé en saisissant la nuit.",
+      "remplace_par": []
+    },
+    {
+      "id": "E-152",
+      "titre": "La régularité (jauge, gel, fenêtre) passe en production",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T02:41+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJSTNqtruuHc412hELaqoiP6",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [
+        "E-006",
+        "E-069",
+        "E-096",
+        "E-024",
+        "E-025",
+        "E-026",
+        "E-018"
+      ],
+      "precise": [
+        "E-139",
+        "E-140",
+        "E-143",
+        "E-144",
+        "E-146",
+        "E-148",
+        "E-149",
+        "E-150",
+        "E-151"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Met tout ça en prod",
+      "texte": "- Les règles de `scoring.ts`, `shop.ts` et `state.ts` sont aussi dans `supabase/schema.sql` ; le test `serverScoring.test.ts` vérifie qu'elles donnent les mêmes pdv.\n- Remplace la régularité comparée à la veille (+10 pdv), le retour dans les rails (× 1,25) et leurs hypothèses. La nuit parfaite passe de +50 pdv à +10 %.\n- Les nuits déjà saisies gardent leurs pdv. La jauge de départ se calcule avec les dernières nuits régulières d'affilée (choix de Claude).\n- Une fenêtre de moins de 7 h réglée avant reste en place jusqu'au prochain changement (choix de Claude).\n- Au retrait des paris du prototype près ([[E-147]]) : ils n'ont jamais été dans l'app.",
       "remplace_par": []
     }
   ]

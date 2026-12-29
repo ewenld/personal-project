@@ -15,24 +15,25 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 | Heure dormie dans les bornes | +10 pdv | [[E-003]] |
 | Heure dormie hors bornes | +5 pdv | [[E-003]] |
 | Heure de sieste (2 par jour au plus) | +10 pdv | [[E-041]] |
-| Régularité avec la veille ≥ 80 % | +10 pdv | [[E-096]] (remplace [[E-005]]) |
-| Nuit parfaite : toute la fenêtre dormie (coucher au plus tard à la borne du soir, lever au plus tôt à celle du matin), dépasser est permis, sans condition de régularité, dès la première nuit | +50 pdv | [[E-095]] (remplace [[E-021]]) |
-| Retour dans les rails : nuit ≥ 80 % de la fenêtre après une nuit ratée | × 1,25 sur le total, bonus compris | [[E-006]], [[E-013]], [[E-069]] |
-| Boost : au moins une nuit parfaite de plus que la semaine d'avant (N+1), ou semaine parfaite (7 nuits à 100 % de la fenêtre) | × 2 sur la nuit dimanche → lundi et les siestes du lundi, cumulable avec × 1,25 | [[E-119]], [[E-039]], [[E-057]] |
+| Nuit régulière : une case de plus dans la jauge (5 cases) | +10 %, +15 %, +20 %, +25 % puis +30 % des pdv des heures dormies | [[E-143]], [[E-146]], [[E-148]] (remplacent [[E-096]]) |
+| Nuit parfaite : toute la fenêtre dormie (coucher au plus tard à la borne du soir, lever au plus tôt à celle du matin), dépasser est permis, fenêtre de 7 h au moins, sans condition de régularité, dès la première nuit | +10 % des pdv des heures dormies | [[E-095]], [[E-140]], [[E-148]] |
+| Nuit pas régulière ou pas saisie | −3 cases de jauge (proposition), plus de retour dans les rails | [[E-143]], [[E-144]] |
+| Boost : au moins une nuit parfaite de plus que la semaine d'avant (N+1), ou semaine parfaite (7 nuits à 100 % de la fenêtre) | × 2 sur la nuit dimanche → lundi et les siestes du lundi | [[E-119]], [[E-039]], [[E-057]] |
 
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
-- Les bonus +50 et +10 se cumulent ([[E-013]], [[E-096]]).
+- Les bonus de nuit parfaite et de régularité se cumulent ([[E-013]], [[E-140]]).
+- Jauge vide après une nuit pas régulière : la première case se remplit sans bonus (proposition). En ligne depuis le 29/12 ([[E-152]]).
+- Fenêtre de 7 h au moins ; un message propose de la rallonger de 15 min après 4 jours réguliers sur 5, jusqu'à 9 h ([[E-148]], [[E-149]]), ou de la modifier (modale préremplie, coucher 15 min plus tard) quand 4 nuits sur 7 commencent trop tard pour être régulières ; à l'inscription, on demande les vraies heures du moment ([[E-150]]).
+- Quand la nuit d'hier n'est pas saisie, la première chose affichée à l'ouverture propose de geler ce jour ([[E-151]]).
+- « Gel de série » au shop, 50 pdv (proposition) ; il garde la jauge quand une nuit est loin de la fenêtre ou pas saisie, un seul par semaine ([[E-139]]).
 - On ne saisit que la nuit du jour, une fois, sans correction ([[E-014]]). Heures arrondies à 10 min ([[E-017]]).
 - Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).
 - Compteur de pdv en haut de l'accueil (cœur violet) = tous les pdv gagnés moins ceux échangés au shop ; il ouvre le shop, avec pour l'instant un « Bon pour un cookie » à 1000 pdv, puis 10 000 pdv les suivants ([[E-123]]). Échanger ne touche ni les pdv de la semaine ni le classement (proposition) ([[E-117]]).
 
-## Régularité (« similitude » dans le PRD et le code)
+## Régularité
 
-- Coucher et lever comparés à ceux de la veille, sur les heures réelles. Chaque côté vaut 100 % jusqu'à 30 min d'écart, puis baisse par demi-heure ; la régularité est la moyenne des deux côtés ([[E-024]]).
-- Pas : −20 points par demi-heure au-delà de 30 min, plancher 0 par côté. **Proposition de Claude, pas validée par Ewen** ([[E-025]]).
-- Première nuit : régularité non calculée ([[E-018]]).
-- Après une nuit non saisie : 0 %. **Hypothèse de Claude** ([[E-026]]).
+- Nuit régulière : coucher au plus tard 10 % de la fenêtre après la borne du soir, lever au plus tôt 10 % avant celle du matin, arrondi à 10 min (10 h : 1 h ; 8 et 9 h : 50 min ; 7 h : 40 min) ([[E-146]], [[E-148]]). Plus de comparaison avec la veille ([[E-152]]).
 
 ## Nuit ratée
 
@@ -102,10 +103,9 @@ Ce qui est décidé mais pas encore partout. À vider au fil des portages.
 | Ajouts du 29/11 : moyenne, récap, historique, siestes, boost ([[E-034]] à [[E-046]]) | oui | oui | oui | non |
 | Changements du 05/12 : graphique, style Discord, profil, photo, semaine du groupe ([[E-077]] à [[E-086]]) | oui | oui (PR profil-style-nuit, SQL à relancer) | – | non |
 | Notification des commentaires ([[E-126]], [[E-130]]) | oui (simulée) | oui | – | non |
+| Jauge de régularité, gel, fenêtre ajustable ([[E-152]]) | oui | oui (`scoring.ts` et `schema.sql`) | – | non |
 | Paramètres rangés en cartes ([[E-128]]) | oui | oui (PR parametres-ranges) | – | non |
 
 ## Questions ouvertes
 
-- Pas de −20 par demi-heure pour la régularité ([[E-025]]).
-- Régularité à 0 % après une nuit non saisie ([[E-026]]).
 - Palette du design system ([[E-032]]) et icône cœur ([[E-033]]).

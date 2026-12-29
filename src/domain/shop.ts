@@ -10,6 +10,8 @@ export interface ShopItem {
   price: number;
   /** price of each next one, once you already have one (Ewen, 22/12) */
   nextPrice?: number;
+  /** what it does, for an item used in the app (not a voucher to show) */
+  about?: string;
 }
 
 /**
@@ -18,6 +20,8 @@ export interface ShopItem {
  */
 export const SHOP_ITEMS: ShopItem[] = [
   { id: 'cookie', name: 'Bon pour un cookie', emoji: '🍪', price: 1000, nextPrice: 10000 },
+  // Ewen, 28/12: « Un seul item ». Price and limits proposed by Claude.
+  { id: 'gel', name: 'Gel de série', emoji: '🧊', price: 50, about: 'Une nuit loin de ta fenêtre ou pas saisie ne vide pas ta jauge. Slip te propose de l’utiliser quand tu vas perdre des cases (jauge à 3 ou plus).' },
 ];
 
 export const itemOf = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);
@@ -26,6 +30,22 @@ export const itemOf = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) 
 export function priceOf(state: Pick<AppState, 'purchases'>, item: ShopItem): number {
   const owned = (state.purchases ?? []).some((p) => p.item === item.id);
   return owned && item.nextPrice !== undefined ? item.nextPrice : item.price;
+}
+
+/** Days between a used « Gel de série » and the next one you can buy. */
+export const FREEZE_EVERY = 7;
+
+/** One « Gel de série » at most in reserve: bought and not used yet. */
+export function freezeInReserve(state: Pick<AppState, 'purchases' | 'nights' | 'frozenDays'>): boolean {
+  const bought = (state.purchases ?? []).filter((p) => p.item === 'gel').length;
+  return bought > Object.values(state.nights).filter((n) => n.res.freeze).length + (state.frozenDays?.length ?? 0);
+}
+
+/** Days to wait before buying another « Gel de série » (0: now). */
+export function freezeWait(state: Pick<AppState, 'nights' | 'frozenDays'>, today: Day): number {
+  // a day not saved is frozen the day after
+  const used = [...Object.entries(state.nights).filter(([, n]) => n.res.freeze).map(([d]) => Number(d)), ...(state.frozenDays ?? []).map((d) => d + 1)];
+  return used.length ? Math.max(0, Math.max(...used) + FREEZE_EVERY - today) : 0;
 }
 
 /** Every pdv earned so far: nights, naps and zone bonuses. */
@@ -47,6 +67,8 @@ export const balanceOf = (state: AppState): number => earnedPts(state) - spentPt
 export function buy(state: AppState, itemId: string, today: Day): { state: AppState | null; error: string | null } {
   const item = itemOf(itemId);
   if (!item) return { state: null, error: 'Cet article n’existe plus.' };
+  if (itemId === 'gel' && freezeInReserve(state)) return { state: null, error: 'Tu as déjà un gel en réserve.' };
+  if (itemId === 'gel' && freezeWait(state, today) > 0) return { state: null, error: 'Un seul gel par semaine.' };
   const left = balanceOf(state);
   const price = priceOf(state, item);
   if (left < price) return { state: null, error: `Il te manque ${price - left} pdv.` };

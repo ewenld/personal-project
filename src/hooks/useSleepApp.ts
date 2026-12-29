@@ -3,6 +3,7 @@ import { SHOW_SIMULATION } from '../config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Bounds, Day } from '../domain/types.ts';
 import { boostBadge, weekStats } from '../domain/scoring.ts';
+import { acceptOffer, declineOffer, windowOffer } from '../domain/window.ts';
 import * as S from '../domain/state.ts';
 import { buy } from '../domain/shop.ts';
 import { dayNum, mondayOf } from '../domain/time.ts';
@@ -101,8 +102,25 @@ export function useSleepApp(repo: Repository) {
     derived,
     statsOf: (monday: Day) => (state ? weekStats(monday, today, state.nights, state.naps) : null),
     addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),
+    /** The « Gel de série » to propose before saving, or null. */
+    freezeOffer: (bed: string, wake: string) => (state ? S.freezeOffer(state, today, bed, wake) : null),
+    addTodayNightFrozen: (bed: string, wake: string) => (state ? apply(S.addNightWithFreeze(state, today, bed, wake)) : 'Chargement…'),
+    /** Yesterday not saved: the « Gel de série » to propose first, or null (Ewen, 29/12). */
+    dayFreezeOffer: state ? S.dayFreezeOffer(state, today) : null,
+    /** Freezes yesterday, then saves the night being entered, if any. */
+    freezeYesterday(night?: { bed: string; wake: string }) {
+      if (!state) return 'Chargement…';
+      const r = S.freezeYesterday(state, today);
+      return apply(r.state && night ? S.addNight(r.state, today, night.bed, night.wake) : r);
+    },
+    refuseDayFreeze() { if (state) save({ ...state, freezeNo: today - 1 }); },
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),
+    /** Message about your window (Ewen, 29/12). */
+    windowOffer: state ? windowOffer(state, today) : null,
+    acceptWindow() { if (state) save(acceptOffer(state, today)); },
+    /** « Garder »: 14 days; `days`: 1 when the sheet is only closed. */
+    declineWindow(days?: number) { if (state) save(declineOffer(state, today, days)); },
     /** Trades pdv for a shop item (Ewen, 17/12); returns the error message, or null. */
     buy: (itemId: string) => (state ? apply(buy(state, itemId, today)) : 'Chargement…'),
     evening,
@@ -124,6 +142,22 @@ export function useSleepApp(repo: Repository) {
     loadAheadDemo() {
       setSimEvening(false);
       save(S.aheadDemoState(dayNum(new Date())));
+    },
+    loadGaugeDemo() {
+      setSimEvening(false);
+      save(S.gaugeDemoState(dayNum(new Date())));
+    },
+    loadMissedDemo() {
+      setSimEvening(false);
+      save(S.missedDemoState(dayNum(new Date())));
+    },
+    loadLateDemo() {
+      setSimEvening(false);
+      save(S.lateDemoState(dayNum(new Date())));
+    },
+    loadExtendDemo() {
+      setSimEvening(false);
+      save(S.extendDemoState(dayNum(new Date())));
     },
     nextDay() {
       setSimEvening(false);

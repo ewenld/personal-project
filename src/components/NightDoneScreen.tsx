@@ -1,17 +1,16 @@
 import { useEffect } from 'react';
-import type { Bounds, Day, Nap, Night } from '../domain/types.ts';
-import { fmtClock, nightTip, sleepPts, windowSpan } from '../domain/scoring.ts';
+import type { Day, Nap, Night } from '../domain/types.ts';
+import { fmtClock, sleepPts, windowSpan } from '../domain/scoring.ts';
 import { fmtDur, fmtLong, fmtMin } from '../domain/time.ts';
+
+import { GaugeResult } from './Gauge.tsx';
 
 interface Props {
   night: Night;
-  /** current bounds, for the advice about tomorrow */
-  bounds: Bounds;
   /** a past night opened from a bar of the chart: its date on top and the day's naps */
   day?: Day;
   naps?: Nap[];
   /** advice for tomorrow; off for an older night or a friend's night */
-  showTip?: boolean;
   /** a friend's night, read only: their name on top */
   friendName?: string;
   onClose: () => void;
@@ -23,12 +22,11 @@ interface Props {
  * Orange with a dark card for a perfect night or a boost; violet glow without a card otherwise.
  * Shown right after saving a night, and the same screen opens from a bar of the chart (yours or a friend's).
  */
-export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true, friendName, onClose }: Props) {
+export function NightDoneScreen({ night, day, naps = [], friendName, onClose }: Props) {
   const r = night.res;
   const b = night.bounds;
   // Écran orange pour une nuit parfaite seulement (Ewen, 21/12 : « L'écran jaune n'est que pour les nuit parfaite »).
   const warm = r.perfect;
-  const tip = showTip && !friendName ? nightTip(r, bounds) : '';
   const { from, to } = windowSpan(night, b);
   const napMin = naps.reduce((t, p) => t + p.res.dur, 0);
   const napPts = naps.reduce((t, p) => t + p.res.pts, 0);
@@ -51,7 +49,7 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
   const who = friendName ? `${friendName} a dormi` : 'Tu as dormi';
 
   return (
-    <div className={`night-done${warm ? ' is-gold' : ''}`} role="dialog" aria-modal="true" aria-labelledby="ndNum">
+    <div className={`night-done${warm ? ' is-gold' : r.freeze === 'night' ? ' is-ice' : ''}`} role="dialog" aria-modal="true" aria-labelledby="ndNum">
       <div className="nd-hero">
         {kicker && <p className="nd-kicker">{kicker}</p>}
         <p className="nd-num" id="ndNum">{r.pts}</p>
@@ -71,11 +69,11 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
           <b className="nd-plus">(+{sleepPts(r)} pdv)</b>
         </p>
       </div>
-      {(!r.isFirst || r.buff || r.boost) && (
+      {(r.cells !== undefined || !r.isFirst || r.buff || r.boost) && (
         <div className="nd-bonus">
           <p className="nd-bonus-title">Bonus</p>
-          {!r.isFirst && <p>Régularité avec hier <b>+{r.simBonus}</b></p>}
-          {r.buff && <p>Retour dans les rails <b>x1,25</b></p>}
+          {r.cells !== undefined ? <GaugeResult r={r} bounds={friendName ? undefined : b} /> : !r.isFirst && <p>Régularité avec hier <b>+{r.simBonus}</b></p>}
+          {r.buff && <p>Retour dans les rails <b>+25 %</b></p>}
           {r.boost && <p>Boost <b>x2</b></p>}
         </div>
       )}
@@ -84,7 +82,6 @@ export function NightDoneScreen({ night, bounds, day, naps = [], showTip = true,
           Siestes du jour : {fmtMin(napMin)} <b>+{napPts}</b>
         </p>
       )}
-      {tip && <p className="nd-tip">{tip}</p>}
       <button type="button" className="nd-cta" onClick={onClose} autoFocus>Continuer</button>
     </div>
   );

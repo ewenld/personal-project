@@ -1,7 +1,8 @@
 // Pure state changes. The hook calls these and saves the result through the Repository.
 import type { AppState, Bounds, Day, Nap, Night } from './types.ts';
 import { boundsError, nightError, toNight } from './nights.ts';
-import { RULES, evaluateNap, evaluateNight, napError } from './scoring.ts';
+import { RULES, evaluateNap, evaluateNight, gaugeNow, napError } from './scoring.ts';
+import { balanceOf, buy, freezeInReserve, freezeWait, itemOf, priceOf } from './shop.ts';
 import { dateOf, mondayOf, parseHM, weekdayIdx } from './time.ts';
 
 export const DEFAULT_BOUNDS: Bounds = { start: 22 * 60, end: 8 * 60 };
@@ -13,14 +14,59 @@ export const emptyState = (today: Day, bounds: Bounds = DEFAULT_BOUNDS): AppStat
 });
 
 /** Saves the night that ends on `day`. Only once per day: a saved night cannot be changed. */
-export function addNight(s: AppState, day: Day, bed: string, wake: string, demo = false): Result {
+export function addNight(s: AppState, day: Day, bed: string, wake: string, demo = false, useFreeze = false): Result {
   if (s.nights[day]) return { state: null, error: 'La nuit du jour est déjà saisie.' };
   const times = toNight(bed, wake);
   const error = nightError(times);
   if (error) return { state: null, error };
-  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds) };
+  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds, useFreeze && freezeInReserve(s), s.frozenDays) };
   if (demo) night.demo = true;
   return { state: { ...s, nights: { ...s.nights, [day]: night } }, error: null };
+}
+
+export interface FreezeOffer {
+  /** why cells would be lost: this night, or yesterday not saved */
+  kind: 'night' | 'day';
+  cells: number;
+  /** pdv to pay now, or 0 with a gel in reserve */
+  price: number;
+}
+
+/** The « Gel de série » to propose before saving a night that would empty cells of the gauge, or null (Ewen, 28/12). */
+export function freezeOffer(s: AppState, day: Day, bed: string, wake: string): FreezeOffer | null {
+  const times = toNight(bed, wake);
+  if (s.nights[day] || nightError(times)) return null;
+  const { freeze, cells = 0 } = evaluateNight(times, day, s.nights, s.bounds, true, s.frozenDays);
+  const price = freezePrice(s, day);
+  return freeze && price !== null ? { kind: 'night', cells, price } : null;
+}
+
+/** Pdv to pay for a gel used on `day` (0: one in reserve), or null when none can be had. */
+function freezePrice(s: AppState, day: Day): number | null {
+  if (freezeInReserve(s)) return 0;
+  const price = priceOf(s, itemOf('gel')!);
+  return freezeWait(s, day) > 0 || balanceOf(s) < price ? null : price;
+}
+
+/** The first thing shown the day after a day without a night (Ewen, 29/12): freeze it to keep the gauge. Null once answered or tonight saved. */
+export function dayFreezeOffer(s: AppState, today: Day): FreezeOffer | null {
+  if (s.nights[today] || s.freezeNo === today - 1) return null;
+  const { cells, atRisk } = gaugeNow(today, s.nights, s.frozenDays);
+  const price = freezePrice(s, today);
+  return atRisk && cells >= RULES.freezeMinCells && price !== null ? { kind: 'day', cells, price } : null;
+}
+
+/** Freezes yesterday, not saved, with a gel bought on the spot when none is in reserve. */
+export function freezeYesterday(s: AppState, today: Day): Result {
+  if (!dayFreezeOffer(s, today)) return { state: null, error: 'Hier ne peut plus être gelé.' };
+  const got = freezeInReserve(s) ? { state: s, error: null } : buy(s, 'gel', today);
+  return got.state ? { state: { ...got.state, frozenDays: [...(s.frozenDays ?? []), today - 1] }, error: null } : { state: null, error: got.error! };
+}
+
+/** Saves the night with a « Gel de série », bought on the spot when none is in reserve. */
+export function addNightWithFreeze(s: AppState, day: Day, bed: string, wake: string): Result {
+  const got = freezeInReserve(s) ? { state: s, error: null } : buy(s, 'gel', day);
+  return got.state ? addNight(got.state, day, bed, wake, false, true) : { state: null, error: got.error! };
 }
 
 /** Saves a nap of `day` (2 per day at most). */
@@ -35,10 +81,12 @@ export function addNap(s: AppState, day: Day, start: string, end: string, demo =
   return { state: { ...s, naps: { ...s.naps, [day]: [...today, nap] } }, error: null };
 }
 
-/** New bounds apply to the next nights; saved nights keep their points. */
+/** New bounds apply to the next nights; saved nights keep their points. The messages about the window count from there. */
 export function setBounds(s: AppState, bounds: Bounds): Result {
   const error = boundsError(bounds);
-  return error ? { state: null, error } : { state: { ...s, bounds }, error: null };
+  if (error) return { state: null, error };
+  const days = Object.keys(s.nights).map(Number);
+  return { state: { ...s, bounds, windowPlan: days.length ? { since: Math.max(...days) } : undefined }, error: null };
 }
 
 export const hasDemo = (s: AppState): boolean =>
@@ -131,6 +179,45 @@ export function aheadDemoState(realToday: Day): AppState {
   const now: [string, string][] = [['00:30', '06:30'], ['22:30', '07:00']];
   let s: AppState = { ...emptyState(wed), simDays: wed - realToday };
   [...last, ...now].forEach(([bed, wake], i) => { s = addNight(s, wed - 9 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
+/** Example (simulation): a Friday after 4 regular nights in a row; the night of the day is the 5th. */
+export function gaugeDemoState(realToday: Day): AppState {
+  const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
+  let s: AppState = { ...emptyState(fri), simDays: fri - realToday };
+  const list: [string, string][] = [
+    ['22:00', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:00', '09:00'], ['21:30', '06:00'], ['01:30', '09:30'], ['00:30', '09:30'],
+    ['23:00', '07:10'], ['22:40', '07:20'], ['22:00', '08:00'], ['22:30', '07:20'],
+  ];
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 11 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
+/** Example (simulation): a Friday, full gauge, the night of Thursday not saved. */
+export function missedDemoState(realToday: Day): AppState {
+  const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
+  let s: AppState = { ...emptyState(fri, { start: 23 * 60, end: 450 }), simDays: fri - realToday };
+  const list: [string, string][] = [['23:10', '07:30'], ['23:00', '07:20'], ['23:30', '07:40'], ['23:10', '07:30'], ['23:20', '07:30'], ['23:00', '07:30']];
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 7 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
+/** Example (simulation): a Friday, its night saved, 5 of the last 7 nights started too late. */
+export function lateDemoState(realToday: Day): AppState {
+  const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
+  let s: AppState = { ...emptyState(fri, { start: 23 * 60, end: 450 }), simDays: fri - realToday };
+  const list: [string, string][] = [['00:20', '08:00'], ['23:10', '07:40'], ['00:30', '08:00'], ['01:00', '08:00'], ['23:20', '07:30'], ['00:20', '07:50'], ['00:40', '08:00']];
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 6 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
+/** Example (simulation): a Friday, its night saved, after 5 regular nights in a 7 h window. */
+export function extendDemoState(realToday: Day): AppState {
+  const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
+  let s: AppState = { ...emptyState(fri, { start: 30, end: 450 }), simDays: fri - realToday };
+  const list: [string, string][] = [['01:00', '07:00'], ['00:50', '07:00'], ['01:00', '07:10'], ['00:40', '07:00'], ['01:00', '07:00']];
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 4 + i, bed, wake, true).state ?? s; });
   return s;
 }
 

@@ -9,7 +9,7 @@ import { RULES } from './domain/scoring.ts';
 import { recapCardWeek, recapTarget, weekHasData } from './domain/state.ts';
 import { compareWeeks, passesLastWeek } from './domain/activity.ts';
 import { badgeOf } from './domain/badge.ts';
-import type { Day } from './domain/types.ts';
+import type { Bounds, Day } from './domain/types.ts';
 import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
@@ -25,10 +25,17 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
+import { BoundsSheet } from './components/Settings.tsx';
+import { WindowSheet } from './components/WindowSheet.tsx';
+import { GaugeCard, GaugeFullScreen } from './components/Gauge.tsx';
+import { cellsBefore, gaugeNow } from './domain/scoring.ts';
+import { GAUGE_CELLS } from './domain/gauge.ts';
+import { FreezeSheet } from './components/FreezeSheet.tsx';
+import type { FreezeOffer } from './domain/state.ts';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
 import { FeedTab, TabBar } from './components/Feed.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
 
 interface Props {
   repo: Repository;
@@ -42,6 +49,11 @@ export function App({ repo, account, onboarding }: Props) {
   const app = useSleepApp(repo);
   const reminder = useBedtimeReminder(account?.sb ?? null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+  /** the « Gel de série » proposed while saving a night that would empty cells of the gauge */
+  const [freeze, setFreeze] = useState<{ offer: FreezeOffer; bed: string; wake: string; error: string | null } | null>(null);
+  /** the « Bonus chargé à fond » animation was seen: the pdv of the night come next (Ewen, 28/12 23:36) */
+  const [goalSeen, setGoalSeen] = useState(false);
+  const nightSaved = () => { setFreeze(null); setDayFreeze({ later: false, error: null }); setGoalSeen(false); setDetailDay(today); setPanel('feedback'); setFlash(true); };
   // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
   // a message from the service worker when it was open.
   const [wantEntry, setWantEntry] = useState(takeEntryFromUrl);
@@ -89,6 +101,12 @@ export function App({ repo, account, onboarding }: Props) {
   const [friend, setFriend] = useState<LadderRow | null>(null);
   /** where the friend's home was opened from, for its bottom button (Ewen 23/12: back to the ladder) */
   const [friendFrom, setFriendFrom] = useState<'group' | 'feed'>('group');
+  /** yesterday not saved: the gel proposed on opening. `later`: closed with the cross; `night`: asked again while saving this night */
+  const [dayFreeze, setDayFreeze] = useState<{ later: boolean; night?: { bed: string; wake: string }; error: string | null }>({ later: false, error: null });
+  /** sheet to change the window, opened from the message, with the bounds it shows first (15 min later) */
+  const [newBounds, setNewBounds] = useState<Bounds | null>(null);
+  /** simulation: the first question, seen again */
+  const [askHours, setAskHours] = useState(false);
   /** bottom tabs, online only: « Accueil » or « Fil » (the night feed) */
   const [tab, setTab] = useState<'home' | 'feed'>(wantTalk ? 'feed' : 'home');
   const onGroupPage = panel === 'group' || panel === 'newGroup' || panel === 'profile';
@@ -119,7 +137,7 @@ export function App({ repo, account, onboarding }: Props) {
   if (!app.state || !app.derived) return <main className="app" />;
   const { state, derived } = app;
   const myBadge = badgeOf(state.nights); // cheap: one pass over the nights
-  if (onboarding) return <WindowStep bounds={state.bounds} onSave={app.setBounds} onDone={onboarding.onDone} />;
+  if (onboarding || askHours) return <WindowStep onSave={app.setBounds} onDone={() => { setAskHours(false); onboarding?.onDone(); }} />;
   const close = () => { setPanel('none'); setFlash(false); };
   const shown = viewWeek ?? derived.monday;
   const past = shown !== derived.monday;
@@ -127,7 +145,8 @@ export function App({ repo, account, onboarding }: Props) {
   const lastNap = state.naps[today]?.at(-1);
 
   const recapWeek = forceRecap ? recapTarget(today, app.evening) : derived.recapWeek;
-  const showRecap = recapWeek !== null && panel === 'none' && weekHasData(state, recapWeek);
+  const dayOffer = !past && (dayFreeze.night || (!dayFreeze.later && (panel === 'none' || panel === 'entry'))) ? app.dayFreezeOffer : null;
+  const showRecap = !dayOffer && recapWeek !== null && panel === 'none' && weekHasData(state, recapWeek);
   // Card that reopens the recap, Sunday 20:00 → Monday 1 h before the wake-up bound (Ewen, 27/12).
   const now = new Date();
   const cardWeek = recapCardWeek(state, today, app.evening, app.simulate ? 0 : now.getHours() * 60 + now.getMinutes());
@@ -136,7 +155,10 @@ export function App({ repo, account, onboarding }: Props) {
   const showBoost = !past && derived.boost;
   const group = groups?.find((g) => g.id === groupId) ?? null;
 
-  const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); setFriend(null); };
+  const afterPts = () => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close());
+  /** the gauge has just filled up */
+  const reachedGoal = detailDay === today && state.nights[today]?.res.cells === GAUGE_CELLS && gaugeNow(today, state.nights, state.frozenDays).cells > cellsBefore(today, state.nights, state.frozenDays).cells;
+  const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); setFriend(null); setNewBounds(null); setDayFreeze({ later: false, error: null }); };
   const simBar = app.simulate && (
     <div className="sim">
       <span>Simulation · {fmtLong(today)}</span>
@@ -147,6 +169,12 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { app.wipe(); resetUi(); }}>Zéro</button>
       <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
       <button className="link" onClick={() => { app.loadAheadDemo(); resetUi(); setTab('home'); setPanel('entry'); }}>Mieux que la semaine dernière</button>
+      <button className="link" onClick={() => { app.loadGaugeDemo(); resetUi(); setTab('home'); }}>Jauge à 4 cases</button>
+      <button className="link" onClick={() => { app.loadExtendDemo(); resetUi(); setTab('home'); }}>Ajouter 15 min</button>
+      <button className="link" onClick={() => { app.loadMissedDemo(); resetUi(); setTab('home'); }}>Nuit d’hier oubliée</button>
+      <button className="link" onClick={() => { app.loadLateDemo(); resetUi(); setTab('home'); }}>Fenêtre à ajuster</button>
+      <button className="link" onClick={() => { resetUi(); setTab('home'); setAskHours(true); }}>Question du début</button>
+      <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Voir l'animation de la jauge</button>
     </div>
   );
 
@@ -169,6 +197,7 @@ export function App({ repo, account, onboarding }: Props) {
         onRename: account.rename, onSignOut: account.signOut, onPickPhoto: account.setPhoto, onRemovePhoto: account.removePhoto,
       } : undefined} />
   );
+  const windowOffer = !past && panel === 'none' && !showRecap && derived.todayNight ? app.windowOffer : null;
   // hidden while a sheet or a page is open (weeks, night, nap, group, shop, profile…), or they would sit under it (Ewen 22/12)
   const tabBar = social && panel === 'none' && <TabBar tab={tab} onTab={(t) => { setTab(t); setPanel('none'); setViewWeek(null); window.scrollTo(0, 0); }} />;
 
@@ -210,7 +239,7 @@ export function App({ repo, account, onboarding }: Props) {
               </div>
             ))}
           </div>
-          <SleepChart monday={shown} today={today} nights={state.nights} naps={state.naps} bounds={state.bounds}
+          <SleepChart monday={shown} today={today} nights={state.nights} frozenDays={state.frozenDays} naps={state.naps} bounds={state.bounds}
             onPick={(d) => { setDetailDay(d); setPanel('detail'); }}
             onAdd={!past && !derived.todayNight ? () => setPanel('entry') : undefined} />
         </div>
@@ -220,6 +249,9 @@ export function App({ repo, account, onboarding }: Props) {
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
+        {/* gel refused for yesterday: its cells are gone at once */}
+        {!past && <GaugeCard bounds={state.bounds} {...(state.freezeNo === today - 1 && !derived.todayNight
+          ? { cells: cellsBefore(today, state.nights, state.frozenDays).cells, atRisk: false } : gaugeNow(today, state.nights, state.frozenDays))} />}
 
         {app.syncError && (
           <p className="banner err" role="alert">
@@ -284,11 +316,25 @@ export function App({ repo, account, onboarding }: Props) {
 
         {past && <button className="btn primary float-cta" onClick={() => setViewWeek(null)}>Voir la semaine en cours</button>}
 
+        {panel === 'entry' && freeze && (
+          <FreezeSheet offer={freeze.offer} error={freeze.error} onClose={() => setFreeze(null)}
+            onUse={() => {
+              const error = app.addTodayNightFrozen(freeze.bed, freeze.wake);
+              if (error) setFreeze({ ...freeze, error }); else nightSaved();
+            }}
+            onSkip={() => {
+              const error = app.addTodayNight(freeze.bed, freeze.wake);
+              if (error) setFreeze({ ...freeze, error }); else nightSaved();
+            }} />
+        )}
         {panel === 'entry' && (
           <NightSheet bounds={state.bounds} yesterday={state.nights[today - 1] ?? null} onClose={close}
             onSave={(bed, wake) => {
+              if (app.dayFreezeOffer) { setDayFreeze({ later: true, night: { bed, wake }, error: null }); return null; }
+              const offer = app.freezeOffer(bed, wake);
+              if (offer) { setFreeze({ offer, bed, wake, error: null }); return null; }
               const err = app.addTodayNight(bed, wake);
-              if (!err) { setDetailDay(today); setPanel('feedback'); setFlash(true); }
+              if (!err) nightSaved();
               return err;
             }} />
         )}
@@ -316,19 +362,21 @@ export function App({ repo, account, onboarding }: Props) {
               social.groups(derived.monday).then((g) => { setGroups(g); setPanel('group'); }, (e: Error) => setGroupsError(e.message));
             }} />
         )}
-        {panel === 'shop' && <ShopPage state={state} onBuy={app.buy} onBack={close} />}
+        {panel === 'shop' && <ShopPage state={state} today={today} onBuy={app.buy} onBack={close} />}
         {panel === 'weeks' && (
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />
         )}
-        {panel === 'feedback' && detailDay !== null && state.nights[detailDay] && (
-          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds}
-            onClose={() => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close())} />
+        {panel === 'feedback' && reachedGoal && !goalSeen && <GaugeFullScreen onClose={() => setGoalSeen(true)} />}
+        {panel === 'feedback' && !(reachedGoal && !goalSeen) && detailDay !== null && state.nights[detailDay] && (
+          <NightDoneScreen night={state.nights[detailDay]}
+            onClose={afterPts} />
         )}
+        {panel === 'goal' && <GaugeFullScreen onClose={close} />}
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
-          <NightDoneScreen night={state.nights[detailDay]} bounds={state.bounds} day={detailDay}
-            naps={state.naps[detailDay] ?? []} showTip={detailDay === app.today} onClose={close} />
+          <NightDoneScreen night={state.nights[detailDay]} day={detailDay}
+            naps={state.naps[detailDay] ?? []} onClose={close} />
         )}
         {showRecap && recapWeek !== null && (
           <WeekRecap key={recapWeek} monday={recapWeek} stats={app.statsOf(recapWeek)!}
@@ -336,7 +384,26 @@ export function App({ repo, account, onboarding }: Props) {
             bounds={state.bounds} social={social} groups={groups}
             onEnd={() => { setForceRecap(false); app.markRecapSeen(recapWeek); }} />
         )}
-        {!past && !(showRecap && recapWeek !== null) && tabBar}
+        {/* once the night of the day is saved and its screens are closed (Ewen, 29/12: a sheet from the bottom) */}
+        {windowOffer && (
+          <WindowSheet offer={windowOffer} bounds={state.bounds} 
+            onYes={() => { if (windowOffer.kind === 'extend') return app.acceptWindow(); setNewBounds(windowOffer.bounds); app.declineWindow(1); }} onNo={() => app.declineWindow()} onClose={() => app.declineWindow(1)} />
+        )}
+        {/* the first thing seen the day after a day without a night (Ewen, 29/12) */}
+        {dayOffer && (
+          <FreezeSheet offer={dayOffer} error={dayFreeze.error} onClose={() => setDayFreeze({ later: true, error: null })}
+            onUse={() => {
+              const error = app.freezeYesterday(dayFreeze.night);
+              if (error) setDayFreeze({ ...dayFreeze, error }); else if (dayFreeze.night) nightSaved();
+            }}
+            onSkip={() => {
+              if (!dayFreeze.night) return app.refuseDayFreeze();
+              const error = app.addTodayNight(dayFreeze.night.bed, dayFreeze.night.wake);
+              if (error) setDayFreeze({ ...dayFreeze, error }); else nightSaved();
+            }} />
+        )}
+        {newBounds && <BoundsSheet bounds={newBounds} onSave={app.setBounds} onClose={() => setNewBounds(null)} />}
+        {!past && !(showRecap && recapWeek !== null) && !windowOffer && !newBounds && !dayOffer && tabBar}
       </main>
     </>
   );

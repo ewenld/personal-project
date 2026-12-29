@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { Bounds } from '../domain/types.ts';
 import { boundsError, windowOf } from '../domain/nights.ts';
-import { fmtDur, fmtHM, parseHM, round10 } from '../domain/time.ts';
+import { fmtDur, fmtHM, parseHM, round5 } from '../domain/time.ts';
 
 /** Bedtime and wake-up bounds being edited: the draft, its error and the window length. */
 export function useBoundsDraft(bounds: Bounds) {
   const [start, setStart] = useState(fmtHM(bounds.start));
   const [end, setEnd] = useState(fmtHM(bounds.end));
-  const draft = start && end ? { start: round10(parseHM(start)), end: round10(parseHM(end)) } : null;
+  const draft = start && end ? { start: round5(parseHM(start)) % 1440, end: round5(parseHM(end)) % 1440 } : null;
   const error = !draft ? 'Indique les deux bornes.' : boundsError(draft);
   const len = draft ? windowOf(draft).len : 0;
   return { start, end, setStart, setEnd, draft, error, len };
@@ -37,7 +37,7 @@ export function BoundsFields({ d, labels = ['Borne du soir', 'Borne du matin'], 
           {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       ) : (
-        <input type="time" id={id} step={600} value={value} onChange={(e) => set(e.target.value)} />
+        <input type="time" id={id} step={300} value={value} onChange={(e) => set(e.target.value)} />
       )}
     </div>
   );

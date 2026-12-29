@@ -836,7 +836,8 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .gauge-card .gc-top { display: flex; justify-content: space-between; align-items: baseline; font: 800 16px/22px var(--font-ds); color: var(--ink); }
 .gauge-card .note { font-size: 13px; line-height: 18px; color: var(--ink-muted); text-align: left; }
 .gauge-card { display: flex; flex-direction: column; gap: 10px; }
-.gauge-card .gc-pct { font-size: 20px; color: #7ee7ff; }
+.gauge-card .gc-pct { font-size: 20px; color: #a58bff; }
+.gauge-card.is-full .gc-pct { color: #7ee7ff; }
 .gauge-card.is-full { border-color: rgba(126,231,255,.55); box-shadow: 0 0 24px rgba(95,150,255,.35); }
 .gauge { position: relative; display: flex; gap: 4px; width: 100%; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.08); }
 .gauge i { position: relative; flex: 1; height: 12px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }

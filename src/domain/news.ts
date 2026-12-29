@@ -17,7 +17,7 @@ export const NEWS: News[] = [
     title: 'Mise à jour : la régularité rapporte plus',
     body: [
       'La régularité, c’est la clé d’un bon sommeil. Alors maintenant, chaque nuit régulière remplit ta jauge et te rapporte de +10 % à +30 % de pdv.',
-      'Une nuit régulière, c’est quand tu te couches et te lèves à 40 min près des heures que tu as définies.',
+      'Une nuit régulière, c’est quand tu t’endors et te réveilles à 40 min près des heures que tu as définies.',
       'Et si tu rates une nuit, tu peux utiliser un gel de série pour conserver ton bonus de régularité.',
     ],
   },

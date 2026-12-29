@@ -58,6 +58,20 @@ create table if not exists public.friendships (
   check (user_id <> friend_id)
 );
 
+-- Fenêtre et gel (Ewen, 29/12). window_since : dernier jour avant la fenêtre actuelle ; window_ask_from : pas de message
+-- sur la fenêtre avant ce jour ; freeze_no : dernier jour sans nuit pour lequel le gel a été refusé. Lus par l'app seulement.
+alter table public.profiles add column if not exists window_since int;
+alter table public.profiles add column if not exists window_ask_from int;
+alter table public.profiles add column if not exists freeze_no int;
+
+-- Jours sans nuit gardés par un « Gel de série » : la jauge de régularité les saute. Écrits par freeze_day seulement.
+create table if not exists public.frozen_days (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day int not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
 -- ─────────────────────────── Sécurité (RLS) ───────────────────────────
 -- Chacun lit seulement ses propres lignes. Personne n'écrit directement dans
 -- nights, naps ou friendships : tout passe par les fonctions plus bas.
@@ -86,11 +100,18 @@ drop policy if exists "amis : lecture des siens" on public.friendships;
 create policy "amis : lecture des siens" on public.friendships
   for select to authenticated using (user_id = (select auth.uid()));
 
+alter table public.frozen_days enable row level security;
+drop policy if exists "jours gelés : lecture des siens" on public.frozen_days;
+create policy "jours gelés : lecture des siens" on public.frozen_days
+  for select to authenticated using (user_id = (select auth.uid()));
+revoke all on public.frozen_days from anon, authenticated;
+grant select on public.frozen_days to authenticated;
+
 revoke all on public.profiles, public.nights, public.naps, public.friendships from anon, authenticated;
 grant select on public.profiles, public.nights, public.naps, public.friendships to authenticated;
--- Sur le profil, on ne peut changer que son pseudo, ses bornes et le récap vu
+-- Sur le profil, on ne peut changer que son pseudo, ses bornes, le récap vu et les messages sur la fenêtre et le gel
 -- (pas son code d'invitation).
-grant update (name, bounds_start, bounds_end, recap_seen) on public.profiles to authenticated;
+grant update (name, bounds_start, bounds_end, recap_seen, window_since, window_ask_from, freeze_no) on public.profiles to authenticated;
 
 -- ─────────────────────────── Photo de profil (05/12) ───────────────────────────
 -- Facultative. Le fichier va dans le bucket public « avatars » de Supabase Storage, à l'adresse
@@ -157,21 +178,47 @@ end $$;
 create or replace function app_private.round10(m int) returns int
 language sql immutable as $$ select (app_private.js_round(m / 10.0::float8) * 10)::int $$;
 
-create or replace function app_private.side_score(gap int) returns float8
-language sql immutable as $$
-  select greatest(0::float8, 1 - greatest(0, ceil(gap / 30.0::float8) - 1) * 0.2::float8)
-$$;
+-- Anciennes règles (régularité avec la veille), remplacées le 29/12.
+drop function if exists app_private.regularity(int, int, int, int);
+drop function if exists app_private.side_score(int);
 
-create or replace function app_private.regularity(a_bed int, a_wake int, b_bed int, b_wake int) returns float8
-language sql immutable as $$
-  select app_private.js_round(
-    ((app_private.side_score(abs(a_bed - b_bed)) + app_private.side_score(abs(a_wake - b_wake))) / 2) * 100
-  ) / 100
-$$;
+-- Nuit régulière : au plus 10 % de la fenêtre après la borne du soir et avant celle du matin, arrondi à 10 min. Comme isRegular.
+create or replace function app_private.is_regular(p_bed int, p_wake int, b_start int, b_end int) returns boolean
+language plpgsql immutable as $$
+declare win record; gap int;
+begin
+  select * into win from app_private.window_of(b_start, b_end);
+  gap := app_private.js_round((win.len * 0.1::float8) / 10) * 10;
+  return p_bed <= win.ws + gap and p_wake >= win.we - gap;
+end $$;
+
+-- Jauge de régularité (5 cases) juste avant la nuit du jour p_day : chaque jour sans nuit depuis la dernière coûte 3 cases,
+-- sauf les jours gelés. Nuits d'avant la jauge : nuits régulières d'affilée. Comme cellsBefore.
+create or replace function app_private.cells_before(p_user uuid, p_day int, out cells int, out missed int)
+language plpgsql stable as $$
+declare n public.nights; d int;
+begin
+  cells := 0; missed := 0;
+  select * into n from public.nights where user_id = p_user and day between p_day - 6 and p_day - 1 order by day desc limit 1;
+  if n.day is null then return; end if;
+  missed := p_day - 1 - n.day
+    - (select count(*)::int from public.frozen_days f where f.user_id = p_user and f.day > n.day and f.day < p_day);
+  if n.res ? 'cells' then
+    cells := least(5, (n.res->>'cells')::int);
+  else
+    d := n.day;
+    while cells < 5 loop
+      select * into n from public.nights where user_id = p_user and day = d;
+      exit when n.day is null or not app_private.is_regular(n.bed, n.wake, n.bounds_start, n.bounds_end);
+      cells := cells + 1; d := d - 1;
+    end loop;
+  end if;
+  cells := greatest(0, cells - 3 * missed);
+end $$;
 
 create or replace function app_private.full_night(p_user uuid, p_day int) returns boolean
 language sql stable as $$
-  select coalesce((select (res->>'inWin')::float8 >= (res->>'winLen')::float8
+  select coalesce((select (res->>'winLen')::float8 >= 420 and (res->>'inWin')::float8 >= (res->>'winLen')::float8
                    from public.nights where user_id = p_user and day = p_day), false)
 $$;
 
@@ -207,7 +254,9 @@ $$;
 
 -- Enregistre la nuit qui se termine le jour p_day et calcule ses points.
 -- Aucune vérification de date ici (voir save_night) pour pouvoir la tester.
-create or replace function app_private.add_night(p_user uuid, p_day int, p_bed text, p_wake text)
+-- p_freeze : la personne accepte d'utiliser son « Gel de série » pour cette nuit.
+drop function if exists app_private.add_night(uuid, int, text, text);
+create or replace function app_private.add_night(p_user uuid, p_day int, p_bed text, p_wake text, p_freeze boolean default false)
 returns public.nights
 language plpgsql as $$
 declare
@@ -216,10 +265,11 @@ declare
   win record;
   dur int; in_win int; outside int; ratio float8;
   is_first boolean; prev public.nights;
-  sim float8 := null; prev_ratee boolean := false; prev_missing boolean := false;
+  regular boolean; prev_missing boolean := false; before record;
+  kept int; from_cells int; cells int; pct int := 0; frozen boolean := false;
   perfect boolean; ratee boolean;
   pts_in float8; pts_out float8; sim_bonus int; perfect_bonus int; base float8;
-  buff boolean; boost boolean; pts int;
+  boost boolean; pts int;
   r_out public.nights;
 begin
   -- Une seule écriture à la fois par personne.
@@ -246,35 +296,43 @@ begin
   ratio := in_win::float8 / win.len;
   is_first := not exists (select 1 from public.nights where user_id = p_user and day < p_day);
   select * into prev from public.nights where user_id = p_user and day = p_day - 1;
+  regular := app_private.is_regular(bed, wake, prof.bounds_start, prof.bounds_end);
+  select * into before from app_private.cells_before(p_user, p_day);
+  kept := case when before.missed = 1 then (app_private.cells_before(p_user, p_day - 1)).cells else before.cells end;
   if not is_first then
-    if prev.day is not null then
-      sim := app_private.regularity(bed, wake, prev.bed, prev.wake);
-      prev_ratee := (prev.res->>'ratee')::boolean;
-    else
-      -- Une nuit non saisie compte comme ratée, avec 0 % de régularité.
-      sim := 0; prev_ratee := true; prev_missing := true;
-    end if;
+    prev_missing := prev.day is null
+      and not exists (select 1 from public.frozen_days f where f.user_id = p_user and f.day = p_day - 1);
+    -- Le gel ne sert qu'à une nuit loin de la fenêtre, avec 3 cases ou plus.
+    frozen := p_freeze and kept >= 3 and not prev_missing and not regular and app_private.gel_in_reserve(p_user);
   end if;
-  -- Nuit parfaite : toute la fenêtre dormie, sans condition de régularité (Ewen, 06/12).
-  perfect := in_win >= win.len;
+  -- Nuit parfaite : toute la fenêtre dormie, 7 h au moins, sans condition de régularité (Ewen, 06/12 et 29/12).
+  perfect := win.len >= 420 and in_win >= win.len;
   -- Nuit ratée : moins de 70 % de la fenêtre dormie (la régularité ne compte plus).
   ratee := ratio < 0.7;
   pts_in := (in_win::float8 / 60) * 10;
   pts_out := (outside::float8 / 60) * 5;
-  sim_bonus := case when sim is not null and sim >= 0.8 then 10 else 0 end;
-  perfect_bonus := case when perfect then 50 else 0 end;
+  perfect_bonus := case when perfect then app_private.js_round((pts_in + pts_out) * 0.1::float8) else 0 end;
+  -- Une nuit régulière remplit une case ; une autre en vide 3, sauf avec un gel.
+  from_cells := case when frozen then kept else before.cells end;
+  cells := case when regular then least(5, from_cells + 1) when frozen then from_cells else greatest(0, from_cells - 3) end;
+  -- +10 % puis 5 de plus par case ; jauge vide après une nuit pas régulière : 1re case sans bonus.
+  if regular and not (from_cells = 0 and prev.day is not null
+      and not app_private.is_regular(prev.bed, prev.wake, prev.bounds_start, prev.bounds_end)) then
+    pct := 5 + 5 * cells;
+  end if;
+  sim_bonus := app_private.js_round((pts_in + pts_out) * pct / 100);
   base := pts_in + pts_out + sim_bonus + perfect_bonus;
-  buff := prev_ratee and ratio >= 0.8;
   boost := app_private.boost_for(p_user, p_day, 'night');
-  pts := app_private.js_round(base * (case when buff then 1.25 else 1 end) * (case when boost then 2 else 1 end))::int;
+  pts := app_private.js_round(base * (case when boost then 2 else 1 end))::int;
 
   insert into public.nights (user_id, day, bed, wake, bounds_start, bounds_end, res, pts)
   values (p_user, p_day, bed, wake, prof.bounds_start, prof.bounds_end, jsonb_build_object(
     'dur', dur, 'inWin', in_win, 'outside', outside, 'ratio', ratio, 'winLen', win.len,
-    'sim', sim, 'isFirst', is_first, 'prevMissing', prev_missing, 'perfect', perfect, 'ratee', ratee,
+    'sim', case when regular then 1 else 0 end, 'isFirst', is_first, 'prevMissing', prev_missing, 'perfect', perfect, 'ratee', ratee,
     'ptsIn', pts_in, 'ptsOut', pts_out, 'simBonus', sim_bonus, 'perfectBonus', perfect_bonus,
-    'base', base, 'buff', buff, 'boost', boost, 'pts', pts
-  ), pts)
+    'cells', cells, 'cellsLost', greatest(0, kept - cells), 'gaugePct', pct,
+    'base', base, 'buff', false, 'boost', boost, 'pts', pts
+  ) || case when frozen then '{"freeze": "night"}'::jsonb else '{}'::jsonb end, pts)
   returning * into r_out;
   return r_out;
 end $$;
@@ -319,13 +377,37 @@ end $$;
 
 -- ─────────────────────────── Fonctions appelées par l'app ───────────────────────────
 
-create or replace function public.save_night(p_day int, p_bed text, p_wake text)
+drop function if exists public.save_night(int, text, text);
+create or replace function public.save_night(p_day int, p_bed text, p_wake text, p_freeze boolean default false)
 returns public.nights
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
   perform app_private.check_today(p_day);
-  return app_private.add_night(auth.uid(), p_day, p_bed, p_wake);
+  return app_private.add_night(auth.uid(), p_day, p_bed, p_wake, coalesce(p_freeze, false));
+end $$;
+
+-- Gèle la veille de p_day, sans nuit, avec le gel en réserve (Ewen, 29/12). Mêmes conditions que freezeYesterday.
+create or replace function app_private.freeze_day(p_user uuid, p_day int) returns void
+language plpgsql as $$
+begin
+  perform 1 from public.profiles where id = p_user for update;
+  if not found then raise exception 'Profil introuvable.'; end if;
+  if exists (select 1 from public.nights where user_id = p_user and day in (p_day - 1, p_day))
+    or (app_private.cells_before(p_user, p_day)).missed <> 1
+    or (app_private.cells_before(p_user, p_day - 1)).cells < 3 then
+    raise exception 'Hier ne peut plus être gelé.';
+  end if;
+  if not app_private.gel_in_reserve(p_user) then raise exception 'Tu n''as pas de gel en réserve.'; end if;
+  insert into public.frozen_days (user_id, day) values (p_user, p_day - 1);
+end $$;
+
+create or replace function public.freeze_day(p_day int) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  perform app_private.check_today(p_day);
+  perform app_private.freeze_day(auth.uid(), p_day);
 end $$;
 
 create or replace function public.save_nap(p_day int, p_start text, p_end text)
@@ -394,10 +476,15 @@ create trigger on_auth_user_created after insert on auth.users
 -- Comptes créés avant ce script : leur donner un profil aussi.
 insert into public.profiles (id) select id from auth.users on conflict do nothing;
 
--- Bornes : 16 h de fenêtre au plus (même règle que l'app).
+-- Bornes : 7 h de fenêtre au moins (Ewen, 29/12), 16 h au plus (même règle que l'app). Vérifié seulement quand elles changent,
+-- pour ne pas bloquer un profil dont la fenêtre était déjà plus courte.
 create or replace function app_private.check_bounds() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  if tg_op = 'UPDATE' and new.bounds_start = old.bounds_start and new.bounds_end = old.bounds_end then return new; end if;
+  if (app_private.window_of(new.bounds_start, new.bounds_end)).len < 420 then
+    raise exception 'La fenêtre fait 7h au moins.';
+  end if;
   if (app_private.window_of(new.bounds_start, new.bounds_end)).len > 960 then
     raise exception 'La fenêtre fait 16h au plus.';
   end if;
@@ -742,11 +829,11 @@ end $$;
 
 revoke all on schema app_private from public, anon, authenticated;
 revoke all on all functions in schema app_private from public, anon, authenticated;
-revoke all on function public.save_night(int, text, text), public.save_nap(int, text, text),
+revoke all on function public.save_night(int, text, text, boolean), public.freeze_day(int), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
   public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid), public.remove_member(uuid, uuid) from public, anon;
-grant execute on function public.save_night(int, text, text), public.save_nap(int, text, text),
+grant execute on function public.save_night(int, text, text, boolean), public.freeze_day(int), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
   public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid), public.remove_member(uuid, uuid) to authenticated;
@@ -928,7 +1015,7 @@ end $$;
 
 -- ─────────────────────────── Shop de pdv (Ewen, 17/12) ───────────────────────────
 -- Compteur de pdv en haut de l'accueil = tous les pdv gagnés (nuits, siestes, zone bonus) moins ceux échangés au shop.
--- Un seul article pour l'instant : « Bon pour un cookie » à 1000 pdv, puis 10 000 pdv les suivants (Ewen, 22/12).
+-- « Bon pour un cookie » à 1000 pdv, puis 10 000 pdv les suivants (Ewen, 22/12) ; « Gel de série » à 50 pdv (Ewen, 28/12).
 -- Mêmes articles et prix que SHOP_ITEMS (src/domain/shop.ts).
 -- Échanger ne retire rien aux pdv de la semaine ni au classement : les achats ne sont lus que par le compteur.
 create table if not exists public.purchases (
@@ -951,7 +1038,7 @@ grant select on public.purchases to authenticated;
 drop function if exists app_private.shop_price(text);
 create or replace function app_private.shop_price(p_item text, p_owned int) returns int
 language sql immutable as $$
-  select case p_item when 'cookie' then case when p_owned > 0 then 10000 else 1000 end end
+  select case p_item when 'cookie' then case when p_owned > 0 then 10000 else 1000 end when 'gel' then 50 end
 $$;
 
 -- Solde d'une personne : pdv gagnés depuis le début moins pdv échangés.
@@ -961,6 +1048,20 @@ language sql stable as $$
         + coalesce((select sum(z.pts) from public.naps z where z.user_id = p_user), 0)
         + coalesce((select sum(b.pts) from public.zone_bonuses b where b.user_id = p_user), 0)
         - coalesce((select sum(p.price) from public.purchases p where p.user_id = p_user), 0))::int
+$$;
+
+-- « Gel de série » : un seul en réserve (acheté, pas encore utilisé), et le suivant s'achète 7 jours après. Comme freezeInReserve et freezeWait.
+create or replace function app_private.gel_in_reserve(p_user uuid) returns boolean
+language sql stable as $$
+  select (select count(*) from public.purchases where user_id = p_user and item = 'gel')
+    > (select count(*) from public.nights where user_id = p_user and res ? 'freeze')
+    + (select count(*) from public.frozen_days where user_id = p_user)
+$$;
+create or replace function app_private.gel_wait(p_user uuid, p_day int) returns int
+language sql stable as $$
+  select greatest(0, coalesce(max(u.d) + 7 - p_day, 0)) from (
+    select day as d from public.nights where user_id = p_user and res ? 'freeze'
+    union all select day + 1 from public.frozen_days where user_id = p_user) u
 $$;
 
 -- Échange des pdv contre un article. Le solde est vérifié ici : l'app ne peut pas dépenser des pdv qu'elle n'a pas.
@@ -979,6 +1080,8 @@ begin
   perform pg_advisory_xact_lock(hashtext('buy:' || me::text));
   cost := app_private.shop_price(p_item, (select count(*)::int from public.purchases p where p.user_id = me and p.item = p_item));
   if cost is null then raise exception 'Cet article n''existe plus.'; end if;
+  if p_item = 'gel' and app_private.gel_in_reserve(me) then raise exception 'Tu as déjà un gel en réserve.'; end if;
+  if p_item = 'gel' and app_private.gel_wait(me, p_day) > 0 then raise exception 'Un seul gel par semaine.'; end if;
   left_pts := app_private.pdv_balance(me);
   if left_pts < cost then raise exception 'Il te manque % pdv.', cost - left_pts; end if;
   insert into public.purchases (user_id, item, price, day) values (me, p_item, cost, p_day) returning * into bought;

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Relance un schema.sql sur une base Supabase (DB_URL), en une transaction, puis recharge l'API.
-# Le rappel du coucher lit la base chaque minute : s'il bloque la mise à jour (« deadlock detected »),
-# Postgres annule tout, donc on réessaie, 4 fois au plus. Toute autre erreur arrête tout de suite.
+# verrou.sql réserve d'abord toutes les tables d'un coup, pour ne pas se bloquer avec les rappels de chaque minute.
+# Filet de sécurité : sur un « deadlock detected » (Postgres annule tout), on réessaie, 4 fois au plus.
+# Toute autre erreur arrête tout de suite.
 set -euo pipefail
 fichier="$1"
 sortie="$(mktemp)"
@@ -10,6 +11,7 @@ for essai in 1 2 3 4; do
   code=0
   psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
     -c "set client_min_messages to warning;" \
+    -f "$(dirname "$0")/../supabase/verrou.sql" \
     -f "$fichier" \
     -c "notify pgrst, 'reload schema';" 2>"$sortie" || code=$?
   cat "$sortie" >&2

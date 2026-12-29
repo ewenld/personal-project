@@ -55,39 +55,88 @@ export function GaugeResult({ r, bounds }: { r: NightResult; bounds?: Bounds }) 
 
 /** Animation of the full charge, in ms: one cell every STEP, then the burst. */
 const START = 350, STEP = 260;
-const SPARKS = Array.from({ length: 18 }, (_, i) => ({ angle: i * 20 + (i % 3) * 5, far: 120 + (i % 4) * 28, size: 4 + (i % 3) * 2 }));
+const spark = (n: number, near: number, spread: number) => Array.from({ length: n }, (_, i) => ({
+  angle: (i * 360) / n + (i % 3) * 5, far: near + (i % 4) * spread, size: 4 + (i % 3) * 2, late: i % 2, hue: i % 3,
+}));
+const SPARKS = spark(40, 130, 62), CELL_SPARKS = spark(12, 46, 10);
+
+function Burst({ sparks, rings }: { sparks: typeof SPARKS; rings: number }) {
+  return (
+    <span className="burst" aria-hidden="true">
+      {Array.from({ length: rings }, (_, i) => <i key={i} className="ring" style={{ animationDelay: `${i * 0.14}s` }} />)}
+      {sparks.map((k, i) => (
+        <i key={`s${i}`} className={`spark hue-${k.hue}`} style={{ '--a': `${k.angle}deg`, '--far': `${k.far}px`, width: k.size, height: k.size, animationDelay: `${k.late * 0.12}s` } as CSSProperties} />
+      ))}
+    </span>
+  );
+}
+
+const lessMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+}
 
 /**
- * Full screen when the gauge fills up, before the pdv of the night (Ewen, 28/12 23:36). The cells charge one by one while the bonus climbs,
- * then a burst of light (Ewen, 28/12: « une animation quand la charge se charge au maximum »).
+ * Full screen for each new cell, before the pdv of the night (Ewen, 29/12: « à chaque nouveau bloc acquis faut un écran qui arrive avant les pdv »).
+ * The new cell fills, with a small burst, and the bonus goes from `fromPct` to `pct` (0: filled without a bonus yet).
+ */
+export function GaugeCellScreen({ cells, fromPct, pct, onClose }: { cells: number; fromPct: number; pct: number; onClose: () => void }) {
+  const [filled, setFilled] = useState(lessMotion);
+  useEffect(() => {
+    if (filled) return;
+    const t = setTimeout(() => setFilled(true), 650);
+    return () => clearTimeout(t);
+  }, [filled]);
+  useEscape(onClose);
+  const left = GAUGE_CELLS - cells;
+  const shown = filled ? pct : fromPct;
+  return (
+    <div className={`night-done goal is-cell${filled ? ' is-charged' : ''}`} role="dialog" aria-modal="true" aria-labelledby="cellTitle">
+      <div className="goal-pic">
+        <p className="goal-pct" aria-hidden="true">{shown ? '+' : ''}{shown}{'\u00a0'}%</p>
+        <div className="goal-gauge">
+          <Gauge cells={filled ? cells : cells - 1} fresh={filled} big />
+          {filled && <span className="cell-spot" style={{ left: `${((cells - 0.5) / GAUGE_CELLS) * 100}%` }}><Burst sparks={CELL_SPARKS} rings={1} /></span>}
+        </div>
+      </div>
+      <div className="goal-text">
+        <h2 id="cellTitle">{cells === 1 ? '1re case remplie' : 'Une case de plus'}</h2>
+        {pct > 0
+          ? <p>Ta nuit régulière te rapporte <b>+{pct}{'\u00a0'}%</b>. Encore {plural(left)} pour charger ton bonus à fond.</p>
+          : <p>Ton bonus revient à la prochaine nuit régulière.</p>}
+      </div>
+      <button type="button" className="nd-cta" onClick={onClose} autoFocus>Continuer</button>
+    </div>
+  );
+}
+
+/**
+ * Full screen when the gauge fills up, before the pdv of the night (Ewen, 28/12 23:36). The cells charge one by one while the bonus climbs
+ * and the gauge shakes, then a flash, rays and a big burst (Ewen, 29/12: « une mega animation pour quand ça se rempli au max »).
  */
 export function GaugeFullScreen({ onClose }: { onClose: () => void }) {
-  const [cells, setCells] = useState(() => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? GAUGE_CELLS : 0));
+  const [cells, setCells] = useState(() => (lessMotion() ? GAUGE_CELLS : 0));
   const full = cells >= GAUGE_CELLS;
   useEffect(() => {
     if (full) return;
     const t = setTimeout(() => setCells(cells + 1), cells ? STEP : START);
     return () => clearTimeout(t);
   }, [cells, full]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscape(onClose);
   return (
-    <div className={`night-done goal${full ? ' is-charged' : ''}`} role="dialog" aria-modal="true" aria-labelledby="goalTitle">
+    <div className={`night-done goal is-mega${full ? ' is-charged' : ''}`} role="dialog" aria-modal="true" aria-labelledby="goalTitle">
+      {full && <span className="goal-fx" aria-hidden="true"><i className="goal-rays" /></span>}
+      {full && <span className="goal-flash" aria-hidden="true" />}
       <div className="goal-pic">
         <p className="goal-pct" aria-hidden="true">+{gaugePct(cells)}{'\u00a0'}%</p>
-        <div className="goal-gauge">
+        <div className="goal-gauge" style={{ '--shake': `${cells}px` } as CSSProperties}>
           <Gauge cells={cells} fresh={!full} big />
-          {full && (
-            <span className="burst" aria-hidden="true">
-              <i className="ring" /><i className="ring late" />
-              {SPARKS.map((k) => (
-                <i key={k.angle} className="spark" style={{ '--a': `${k.angle}deg`, '--far': `${k.far}px`, width: k.size, height: k.size } as CSSProperties} />
-              ))}
-            </span>
-          )}
+          {full && <Burst sparks={SPARKS} rings={3} />}
         </div>
       </div>
       <div className="goal-text">

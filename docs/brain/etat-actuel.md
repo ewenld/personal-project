@@ -23,7 +23,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Bornes par défaut 22:00 → 08:00, réglables ; le graphique les suit ([[E-004]], [[E-012]]).
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
 - Les bonus de nuit parfaite et de régularité se cumulent ([[E-013]], [[E-140]]).
-- Jauge vide après une nuit pas régulière : la première case se remplit sans bonus (proposition). En ligne depuis le 29/12 ([[E-152]]). La jauge part de 0 pour tout le monde : les nuits d'avant ne comptent pas ([[E-153]]).
+- Jauge vide après une nuit pas régulière : la première case se remplit sans bonus (proposition). En ligne depuis le 29/12 ([[E-152]]). La jauge part de 0 pour tout le monde : les nuits d'avant ne comptent pas ([[E-153]]). Chaque nouvelle case a son écran animé avant les pdv, plus grand quand la jauge est pleine ([[E-154]]).
 - Fenêtre de 7 h au moins ; un message propose de la rallonger de 15 min après 4 jours réguliers sur 5, jusqu'à 9 h ([[E-148]], [[E-149]]), ou de la modifier (modale préremplie, coucher 15 min plus tard) quand 4 nuits sur 7 commencent trop tard pour être régulières ; à l'inscription, on demande les vraies heures du moment ([[E-150]]).
 - Quand la nuit d'hier n'est pas saisie, la première chose affichée à l'ouverture propose de geler ce jour ([[E-151]]).
 - « Gel de série » au shop, 50 pdv (proposition) ; il garde la jauge quand une nuit est loin de la fenêtre ou pas saisie, un seul par semaine ([[E-139]]).

@@ -37,19 +37,13 @@ export function isRegular(night: NightTimes, bounds: Bounds): boolean {
   return night.bed <= win.ws + gap && night.wake >= win.we - gap;
 }
 
-/** Regular nights in a row up to `day`, for nights saved before the gauge. */
-function regularStreak(day: Day, nights: Nights): number {
-  let k = 0;
-  for (let d = day; k < GAUGE_CELLS && nights[d] && isRegular(nights[d], nights[d].bounds); d--) k++;
-  return k;
-}
-
-/** Cells of the gauge just before the night of `day`: each day not saved since the last night costs 3 cells, except the `frozen` ones. */
+/** Cells of the gauge just before the night of `day`: each day not saved since the last night costs 3 cells, except the `frozen` ones.
+ * Nights saved before the gauge count for nothing: it starts empty for everyone (Ewen, 29/12). */
 export function cellsBefore(day: Day, nights: Nights, frozen: Day[] = []): { cells: number; missed: number } {
   for (let d = day - 1; d >= day - 1 - GAUGE_CELLS; d--) {
     if (!nights[d]) continue;
     const missed = day - 1 - d - frozen.filter((f) => f > d && f < day).length;
-    let cells = Math.min(GAUGE_CELLS, nights[d].res.cells ?? regularStreak(d, nights));
+    let cells = Math.min(GAUGE_CELLS, nights[d].res.cells ?? 0);
     for (let k = 0; k < missed; k++) cells = afterLoss(cells);
     return { cells, missed };
   }
@@ -143,8 +137,8 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const cells = regular ? Math.min(GAUGE_CELLS, from + 1) : freeze ? from : afterLoss(from);
   const cellsLost = kept > cells ? kept - cells : 0;
   // Empty gauge after a night that was not regular: the first cell fills without a bonus, so that swinging between short
-  // and long nights does not pay (proposal of Claude, 28/12).
-  const pct = regular && !(from === 0 && prev && !isRegular(prev, prev.bounds)) ? gaugePct(cells) : 0;
+  // and long nights does not pay (proposal of Claude, 28/12). A night saved before the gauge does not count.
+  const pct = regular && !(from === 0 && prev?.res.cells !== undefined && !isRegular(prev, prev.bounds)) ? gaugePct(cells) : 0;
   const simBonus = Math.round((ptsIn + ptsOut) * pct / 100);
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const boost = boostFor(day, 'night', nights);

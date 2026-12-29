@@ -44,11 +44,11 @@ function regularStreak(day: Day, nights: Nights): number {
   return k;
 }
 
-/** Cells of the gauge just before the night of `day`: each day not saved since the last night costs 3 cells. */
-export function cellsBefore(day: Day, nights: Nights): { cells: number; missed: number } {
+/** Cells of the gauge just before the night of `day`: each day not saved since the last night costs 3 cells, except the `frozen` ones. */
+export function cellsBefore(day: Day, nights: Nights, frozen: Day[] = []): { cells: number; missed: number } {
   for (let d = day - 1; d >= day - 1 - GAUGE_CELLS; d--) {
     if (!nights[d]) continue;
-    const missed = day - 1 - d;
+    const missed = day - 1 - d - frozen.filter((f) => f > d && f < day).length;
     let cells = Math.min(GAUGE_CELLS, nights[d].res.cells ?? regularStreak(d, nights));
     for (let k = 0; k < missed; k++) cells = afterLoss(cells);
     return { cells, missed };
@@ -57,10 +57,10 @@ export function cellsBefore(day: Day, nights: Nights): { cells: number; missed: 
 }
 
 /** The gauge shown on the home screen; `atRisk`: last night's cells are at stake because yesterday was not saved. */
-export function gaugeNow(today: Day, nights: Nights): { cells: number; atRisk: boolean } {
-  if (nights[today]) return { cells: cellsBefore(today + 1, nights).cells, atRisk: false };
-  const { cells, missed } = cellsBefore(today, nights);
-  return missed === 1 ? { cells: cellsBefore(today - 1, nights).cells, atRisk: true } : { cells, atRisk: false };
+export function gaugeNow(today: Day, nights: Nights, frozen: Day[] = []): { cells: number; atRisk: boolean } {
+  if (nights[today]) return { cells: cellsBefore(today + 1, nights, frozen).cells, atRisk: false };
+  const { cells, missed } = cellsBefore(today, nights, frozen);
+  return missed === 1 ? { cells: cellsBefore(today - 1, nights, frozen).cells, atRisk: true } : { cells, atRisk: false };
 }
 
 /** The whole window slept. */
@@ -111,7 +111,7 @@ export function boostBadge(today: Day, evening: boolean, nights: Nights): boolea
  * Points of a night, frozen when the night is saved. `nights` holds the nights already saved.
  * `useFreeze`: the player accepted to use a « Gel de série » (Ewen, 28/12: only proposed when cells would be lost).
  */
-export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, useFreeze = false): NightResult {
+export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, useFreeze = false, frozen: Day[] = []): NightResult {
   const win = windowOf(bounds);
   const dur = night.wake - night.bed;
   const inWin = inWindow(night, bounds);
@@ -124,13 +124,12 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   let freeze: NightResult['freeze'];
   // Off-track night: less than 70 % of the window slept (regularity no longer counts).
   const ratee = ratio < RULES.offTrackThreshold;
-  const before = cellsBefore(day, nights);
-  const kept = before.missed === 1 ? cellsBefore(day - 1, nights).cells : before.cells;
+  const before = cellsBefore(day, nights, frozen);
+  const kept = before.missed === 1 ? cellsBefore(day - 1, nights, frozen).cells : before.cells;
   const canFreeze = useFreeze && kept >= RULES.freezeMinCells;
   if (!isFirst) {
-    prevMissing = !prev;
-    if (canFreeze && prev && !regular) freeze = 'night';
-    if (canFreeze && before.missed === 1 && regular) freeze = 'day';
+    prevMissing = !prev && !frozen.includes(day - 1);
+    if (canFreeze && !prevMissing && !regular) freeze = 'night';
   }
   // Perfect night: the whole window slept (in bed by the evening bound, up after the morning one).
   // No regularity needed, so the first night can be perfect too (Ewen, 06/12).

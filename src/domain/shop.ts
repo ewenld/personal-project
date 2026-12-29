@@ -36,14 +36,15 @@ export function priceOf(state: Pick<AppState, 'purchases'>, item: ShopItem): num
 export const FREEZE_EVERY = 7;
 
 /** One « Gel de série » at most in reserve: bought and not used yet. */
-export function freezeInReserve(state: Pick<AppState, 'purchases' | 'nights'>): boolean {
+export function freezeInReserve(state: Pick<AppState, 'purchases' | 'nights' | 'frozenDays'>): boolean {
   const bought = (state.purchases ?? []).filter((p) => p.item === 'gel').length;
-  return bought > Object.values(state.nights).filter((n) => n.res.freeze).length;
+  return bought > Object.values(state.nights).filter((n) => n.res.freeze).length + (state.frozenDays?.length ?? 0);
 }
 
 /** Days to wait before buying another « Gel de série » (0: now). */
-export function freezeWait(state: Pick<AppState, 'nights'>, today: Day): number {
-  const used = Object.entries(state.nights).filter(([, n]) => n.res.freeze).map(([d]) => Number(d));
+export function freezeWait(state: Pick<AppState, 'nights' | 'frozenDays'>, today: Day): number {
+  // a day not saved is frozen the day after
+  const used = [...Object.entries(state.nights).filter(([, n]) => n.res.freeze).map(([d]) => Number(d)), ...(state.frozenDays ?? []).map((d) => d + 1)];
   return used.length ? Math.max(0, Math.max(...used) + FREEZE_EVERY - today) : 0;
 }
 

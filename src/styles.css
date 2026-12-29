@@ -897,6 +897,8 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 /* Ajuster sa fenêtre (Ewen, 29/12) : tiroir du bas */
 .window-sheet { text-align: center; }
 .window-sheet h2 { padding-inline: 44px; text-transform: none; }
+.freeze-sheet h2 { text-transform: none; }
+.freeze-sheet .btn.secondary { margin-top: -12px; }
 .window-sheet p { margin: 0; }
 .window-sheet p b { color: var(--ink); white-space: nowrap; }
 .window-sheet .btn { width: 100%; flex: none; }

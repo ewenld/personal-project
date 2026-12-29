@@ -3513,6 +3513,28 @@
       "citation": "Ok, dans ce cas, change la question du début, effectivement. Garde le truc des plus 15 minutes et propose dans ce cas-là, pour ceux qui ont genre plus de la moitié de leur nuit qui sont tard, […] qui sont à plus d'une heure de leur heure de coucher habituelle, de décaler de 15 minutes plus tard leur fenêtre de coucher.\n\navec pour objectif d'avoir un truc atteignable. Parce que là, ils sont en train de déconner, c'est pas atteignable et ça joue contre eux.\n\nEt précise du coup dans la fenêtre que c'est bien d'avoir un objectif atteignable. Donc c'est pour ça qu'on descend de 15 minutes.",
       "texte": "- À l'inscription : « Tes vraies heures : à quelle heure tu t'endors et tu te réveilles en ce moment ? » au lieu de la fenêtre idéale ([[E-068]]). Texte et heures de départ 00:00 → 08:00 : propositions de Claude. Moins de 7 h : fenêtre de 7 h centrée sur ces heures (proposition).\n- Message « On décale ton coucher de 15 min ? » quand 3 des 5 dernières nuits commencent plus d'1 h après la borne du soir (remplacé le 29/12 à 02:18, voir plus bas).\n- Propositions de Claude : seule la borne du soir se décale (celle du matin aussi si la fenêtre passerait sous 7 h) ; la dernière nuit doit être tardive ; 7 nuits avant le message suivant ; 14 jours après « Garder ».\n\nEwen, 29/12 02:17 : « Lissons 15min / Et disons plutôt « On décale ton objectif de coucher de 15min ? » » : le pas reste de 15 min (30 min proposé par Claude, refusé).\n\nEwen, 29/12 02:18 : « Et plutôt si y’a 4/7 nuits qui sont en dehors de la régularité ». Le message sort quand 4 des 7 dernières nuits commencent trop tard pour être régulières (plus de 10 % de la fenêtre après la borne). Seuls les couchers trop tardifs comptent, pas les levers trop tôt (proposition).\n\nEwen, 29/12 02:27 : « Propose plutôt de modifier la fenêtre et au clic ouvre la modale de changement de fenêtre de sommei […] Synthétise ce message avec un ton constructif et positif / Je veux qu’ils se sentent accompagné pas jugé ». Le bouton « Modifier ma fenêtre » ouvre la modale des paramètres (remplace le décalage direct de 15 min). Propositions de Claude : titre « On ajuste ta fenêtre ? », modale préremplie avec un coucher 15 min plus tard, message qui revient le lendemain si on ferme sans enregistrer.\n\nEwen, 29/12 02:29 : « Enlève le « ça arrive » c’est chiant ». Retiré.\n\nEwen, 29/12 02:30 : « Garde le « on décale ton coucher de 15min? » en titre ». Remplace « On ajuste ta fenêtre ? ».\n\nEwen, 29/12 02:32 : « Avec un objectif de coucher plus atteignable tu seras plus régulier et c’est mieux pour ton sommeil ». Remplace « ce sera plus amusant ».\n\nEwen, 29/12 02:33 : « Enlève « et c’est mieux pour ton sommeil » / Et met « et c’est le plus important » ». Fait.",
       "remplace_par": []
+    },
+    {
+      "id": "E-151",
+      "titre": "Nuit d’hier oubliée : le gel est proposé en premier à l’ouverture",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T02:38+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJ8kQHajLzQ7vRKfsFwy9d2z",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "remplace": [],
+      "precise": [
+        "E-139"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Idéalement si la personne se connecte pas hier mais aujourd’hui\nLa première fenêtre qu’il voit lui propose de freeze son jour d’hier pour conserver sa régularité",
+      "texte": "- Avant, le gel d'un jour pas saisi n'était proposé qu'en saisissant la nuit suivante ([[E-139]]). Il s'affiche maintenant dès l'ouverture, avant le récap et la saisie. Le jour gelé est tout de suite en glace dans le graphique.\n- Propositions de Claude : un seul jour manqué, jauge à 3 cases ou plus, gel en réserve ou 50 pdv, un gel par semaine (règles d'[[E-139]]) ; « Perdre 3 cases » : pas redemandé ; croix : redemandé en saisissant la nuit.",
+      "remplace_par": []
     }
   ]
 }

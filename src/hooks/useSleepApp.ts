@@ -105,6 +105,15 @@ export function useSleepApp(repo: Repository) {
     /** The « Gel de série » to propose before saving, or null. */
     freezeOffer: (bed: string, wake: string) => (state ? S.freezeOffer(state, today, bed, wake) : null),
     addTodayNightFrozen: (bed: string, wake: string) => (state ? apply(S.addNightWithFreeze(state, today, bed, wake)) : 'Chargement…'),
+    /** Yesterday not saved: the « Gel de série » to propose first, or null (Ewen, 29/12). */
+    dayFreezeOffer: state ? S.dayFreezeOffer(state, today) : null,
+    /** Freezes yesterday, then saves the night being entered, if any. */
+    freezeYesterday(night?: { bed: string; wake: string }) {
+      if (!state) return 'Chargement…';
+      const r = S.freezeYesterday(state, today);
+      return apply(r.state && night ? S.addNight(r.state, today, night.bed, night.wake) : r);
+    },
+    refuseDayFreeze() { if (state) save({ ...state, freezeNo: today - 1 }); },
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),
     /** Message about your window (Ewen, 29/12). */
@@ -137,6 +146,10 @@ export function useSleepApp(repo: Repository) {
     loadGaugeDemo() {
       setSimEvening(false);
       save(S.gaugeDemoState(dayNum(new Date())));
+    },
+    loadMissedDemo() {
+      setSimEvening(false);
+      save(S.missedDemoState(dayNum(new Date())));
     },
     loadLateDemo() {
       setSimEvening(false);

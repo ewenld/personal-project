@@ -7,6 +7,8 @@ interface Props {
   monday: Day;
   today: Day;
   nights: Record<string, Night>;
+  /** days without a night kept by a « Gel de série » */
+  frozenDays?: Day[];
   naps: Record<string, Nap[]>;
   bounds: Bounds;
   /** a saved night was touched; without it the bars are not touchable */
@@ -53,7 +55,7 @@ const onKeys = (fn: () => void) => (ev: KeyboardEvent) => {
  * Nights in violet, perfect nights in a gold gradient. Naps (05/12): one small rounded line per nap
  * under the column, above the day letter, in the colour of the night.
  */
-export function SleepChart({ monday, today, nights, naps, bounds, onPick, onAdd }: Props) {
+export function SleepChart({ monday, today, nights, frozenDays = [], naps, bounds, onPick, onAdd }: Props) {
   const win = windowOf(bounds);
   const px = G.h / win.len;
   const bottom = G.top + G.h;
@@ -120,8 +122,8 @@ export function SleepChart({ monday, today, nights, naps, bounds, onPick, onAdd 
               {napRects}
             </g>
           );
-        } else if (d < today && nights[d + 1]?.res.freeze === 'day') {
-          // Not saved, but kept by a « Gel de série » used the day after: an empty block of ice.
+        } else if (d < today && frozenDays.includes(d)) {
+          // Not saved, but kept by a « Gel de série » used for that day: an empty block of ice.
           shape = (
             <g>
               <title>{label} : jour gelé, ta série continue</title>

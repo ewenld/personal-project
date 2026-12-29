@@ -251,7 +251,10 @@ $$;
 -- Aucune vérification de date ici (voir save_night) pour pouvoir la tester.
 -- p_freeze : la personne accepte d'utiliser son « Gel de série » pour cette nuit.
 drop function if exists app_private.add_night(uuid, int, text, text);
-create or replace function app_private.add_night(p_user uuid, p_day int, p_bed text, p_wake text, p_freeze boolean default false)
+drop function if exists app_private.add_night(uuid, int, text, text, boolean);
+-- p_bounds_* : la fenêtre d'origine d'une nuit corrigée (voir edit_night) ; sinon celle du profil.
+create or replace function app_private.add_night(p_user uuid, p_day int, p_bed text, p_wake text, p_freeze boolean default false,
+  p_bounds_start int default null, p_bounds_end int default null)
 returns public.nights
 language plpgsql as $$
 declare
@@ -273,6 +276,8 @@ begin
   if exists (select 1 from public.nights where user_id = p_user and day = p_day) then
     raise exception 'La nuit du jour est déjà saisie.';
   end if;
+  prof.bounds_start := coalesce(p_bounds_start, prof.bounds_start);
+  prof.bounds_end := coalesce(p_bounds_end, prof.bounds_end);
 
   b := app_private.parse_hm(p_bed);
   w := app_private.parse_hm(p_wake);
@@ -380,6 +385,33 @@ begin
   if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
   perform app_private.check_today(p_day);
   return app_private.add_night(auth.uid(), p_day, p_bed, p_wake, coalesce(p_freeze, false));
+end $$;
+
+-- Corrige la nuit du jour (Ewen, 29/12) : tout est recalculé comme si elle n'avait pas été saisie, avec sa fenêtre d'origine.
+-- Un gel utilisé pour elle revient en réserve. Les vagues et les commentaires (rangés par personne et jour) restent.
+create or replace function app_private.edit_night(p_user uuid, p_day int, p_bed text, p_wake text, p_freeze boolean default false)
+returns public.nights
+language plpgsql as $$
+declare old public.nights; r_out public.nights;
+begin
+  perform 1 from public.profiles where id = p_user for update;
+  select * into old from public.nights where user_id = p_user and day = p_day;
+  if not found or exists (select 1 from public.nights where user_id = p_user and day > p_day) then
+    raise exception 'Cette nuit ne peut plus être modifiée.';
+  end if;
+  delete from public.nights where user_id = p_user and day = p_day;
+  perform app_private.add_night(p_user, p_day, p_bed, p_wake, p_freeze, old.bounds_start, old.bounds_end);
+  update public.nights set created_at = old.created_at where user_id = p_user and day = p_day returning * into r_out;
+  return r_out;
+end $$;
+
+create or replace function public.edit_night(p_day int, p_bed text, p_wake text, p_freeze boolean default false)
+returns public.nights
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi d''abord.'; end if;
+  perform app_private.check_today(p_day);
+  return app_private.edit_night(auth.uid(), p_day, p_bed, p_wake, coalesce(p_freeze, false));
 end $$;
 
 -- Gèle la veille de p_day, sans nuit, avec le gel en réserve (Ewen, 29/12). Mêmes conditions que freezeYesterday.
@@ -824,11 +856,11 @@ end $$;
 
 revoke all on schema app_private from public, anon, authenticated;
 revoke all on all functions in schema app_private from public, anon, authenticated;
-revoke all on function public.save_night(int, text, text, boolean), public.freeze_day(int), public.save_nap(int, text, text),
+revoke all on function public.save_night(int, text, text, boolean), public.edit_night(int, text, text, boolean), public.freeze_day(int), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
   public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid), public.remove_member(uuid, uuid) from public, anon;
-grant execute on function public.save_night(int, text, text, boolean), public.freeze_day(int), public.save_nap(int, text, text),
+grant execute on function public.save_night(int, text, text, boolean), public.edit_night(int, text, text, boolean), public.freeze_day(int), public.save_nap(int, text, text),
   public.accept_invite(text), public.remove_friend(uuid), public.weekly_ladder(int),
   public.my_groups(int), public.group_ladder(uuid, int, int), public.friend_week(uuid, int), public.create_group(text), public.join_group(text),
   public.rename_group(uuid, text), public.delete_group(uuid), public.remove_member(uuid, uuid) to authenticated;

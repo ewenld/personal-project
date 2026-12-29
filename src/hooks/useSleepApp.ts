@@ -102,8 +102,10 @@ export function useSleepApp(repo: Repository) {
     derived,
     statsOf: (monday: Day) => (state ? weekStats(monday, today, state.nights, state.naps) : null),
     addTodayNight: (bed: string, wake: string) => (state ? apply(S.addNight(state, today, bed, wake)) : 'Chargement…'),
-    /** The « Gel de série » to propose before saving, or null. */
-    freezeOffer: (bed: string, wake: string) => (state ? S.freezeOffer(state, today, bed, wake) : null),
+    /** Corrects the night of the day, until midnight (Ewen, 29/12). */
+    editTodayNight: (bed: string, wake: string, useFreeze = false) => (state ? apply(S.editNight(state, today, bed, wake, useFreeze)) : 'Chargement…'),
+    /** The « Gel de série » to propose before saving, or null. `edit`: the night of the day is being corrected. */
+    freezeOffer: (bed: string, wake: string, edit = false) => (state ? S.freezeOffer(edit ? S.withoutNight(state, today) : state, today, bed, wake) : null),
     addTodayNightFrozen: (bed: string, wake: string) => (state ? apply(S.addNightWithFreeze(state, today, bed, wake)) : 'Chargement…'),
     /** Yesterday not saved: the « Gel de série » to propose first, or null (Ewen, 29/12). */
     dayFreezeOffer: state ? S.dayFreezeOffer(state, today) : null,

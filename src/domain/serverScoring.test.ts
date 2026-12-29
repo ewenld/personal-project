@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import type { AppState, Bounds } from './types.ts';
-import { addNap, addNight, dayFreezeOffer, emptyState, freezeYesterday, setBounds } from './state.ts';
+import { addNap, addNight, dayFreezeOffer, editNight, emptyState, freezeYesterday, setBounds } from './state.ts';
 import { freezeInReserve, freezeWait } from './shop.ts';
 import { fmtHM } from './time.ts';
 
@@ -105,6 +105,18 @@ describe('server scoring (SQL) matches scoring.ts', () => {
             expect(server!.res, where).toEqual(night.res);
             expect(server!.pts, where).toBe(night.res.pts);
             expect([server!.bed, server!.wake], where).toEqual([night.bed, night.wake]);
+            // Now and then the night is corrected the same day, sometimes after the window changed.
+            if (r() < 0.25) {
+              const window = s.bounds;
+              const moved: Bounds = r() < 0.3 ? { start: 1290, end: 450 } : window;
+              await db.query('update public.profiles set bounds_start = $1, bounds_end = $2 where id = $3', [moved.start, moved.end, user]);
+              const again = r() < 0.5 ? ['23:00', '07:30'] : [fmtHM(night.bounds.start), fmtHM(night.bounds.end)];
+              const freeze = r() < 0.5 && freezeInReserve({ ...s, nights: Object.fromEntries(Object.entries(s.nights).filter(([d]) => Number(d) !== day)) });
+              s = editNight({ ...s, bounds: moved }, day, again[0], again[1], freeze).state!;
+              const fixed = (await db.query<{ res: unknown; bounds_start: number }>('select * from app_private.edit_night($1, $2, $3, $4, $5)', [user, day, again[0], again[1], freeze])).rows[0];
+              expect([fixed.res, fixed.bounds_start], `corrected ${where}`).toEqual([s.nights[day].res, night.bounds.start]);
+              seen.edit++;
+            }
           }
         }
 
@@ -166,12 +178,13 @@ describe('server scoring (SQL) matches scoring.ts', () => {
     await set('recap_seen = 20000');
   });
 
-  const seen = { perfect: 0, boost: 0, night: 0, day: 0, full: 0 };
+  const seen = { perfect: 0, boost: 0, night: 0, day: 0, full: 0, edit: 0 };
   it('exercised perfect nights, boosts, full gauges and gels', () => {
     expect(seen.perfect).toBeGreaterThan(0);
     expect(seen.boost).toBeGreaterThan(0);
     expect(seen.full).toBeGreaterThan(0);
     expect(seen.night).toBeGreaterThan(0);
     expect(seen.day).toBeGreaterThan(0);
+    expect(seen.edit).toBeGreaterThan(0);
   });
 });

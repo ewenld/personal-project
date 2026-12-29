@@ -92,9 +92,13 @@ export function createSupabaseRepository(sb: SupabaseClient, userId: string): Re
     }
 
     const nights = { ...next.nights };
+    const last = Math.max(...Object.keys(next.nights).map(Number));
     for (const [day, night] of Object.entries(next.nights)) {
-      if (prev.nights[day] || night.demo) continue;
-      const { data, error } = await sb.rpc('save_night', { p_day: Number(day), p_bed: fmtHM(night.bed), p_wake: fmtHM(night.wake), p_freeze: night.res.freeze === 'night' });
+      const old = prev.nights[day];
+      // Only the last night can be corrected, during its day (Ewen, 29/12).
+      const edited = old && Number(day) === last && (old.bed !== night.bed || old.wake !== night.wake || old.res.freeze !== night.res.freeze);
+      if ((old && !edited) || night.demo) continue;
+      const { data, error } = await sb.rpc(edited ? 'edit_night' : 'save_night', { p_day: Number(day), p_bed: fmtHM(night.bed), p_wake: fmtHM(night.wake), p_freeze: night.res.freeze === 'night' });
       if (error) throw new Error(messageOf(error));
       nights[day] = toNight(data as NightRow);
     }

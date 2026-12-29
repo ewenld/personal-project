@@ -35,6 +35,8 @@ export const fmtMin = (m: number): string => (Math.round(m) < 60 ? `${Math.round
 
 /** Times are entered to the nearest 10 minutes. */
 export const round10 = (m: number): number => Math.round(m / 10) * 10;
+/** Bounds move by 15 min: to the nearest 5 min. */
+export const round5 = (m: number): number => Math.round(m / 5) * 5;
 
 export const pct = (x: number): string => `${Math.round(x * 100)} %`;
 

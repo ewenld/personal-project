@@ -21,8 +21,8 @@ describe('15 min minutes (Ewen, 29/12)', () => {
     expect([len(s), windowOffer(s, D + 4)]).toEqual([435, null]);
     s = add(s, D + 5, five('00:50', '07:00'));
     expect([windowOffer(s, D + 8), windowOffer(s, D + 9)?.bounds]).toEqual([null, { start: 0, end: 450 }]);
-    // choosing the bounds yourself forgets the message
-    expect(setBounds(s, { start: 22 * 60, end: 8 * 60 }).state!.windowPlan).toBeUndefined();
+    // choosing the bounds yourself: the message starts again from there
+    expect(setBounds(s, { start: 22 * 60, end: 8 * 60 }).state!.windowPlan).toEqual({ since: D + 9 });
   });
 
   it('moves bedtime 15 min later, never under 7 h, when 4 of 7 nights start too late', () => {

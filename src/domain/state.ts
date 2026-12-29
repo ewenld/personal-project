@@ -62,10 +62,12 @@ export function addNap(s: AppState, day: Day, start: string, end: string, demo =
   return { state: { ...s, naps: { ...s.naps, [day]: [...today, nap] } }, error: null };
 }
 
-/** New bounds apply to the next nights; saved nights keep their points. */
+/** New bounds apply to the next nights; saved nights keep their points. The messages about the window count from there. */
 export function setBounds(s: AppState, bounds: Bounds): Result {
   const error = boundsError(bounds);
-  return error ? { state: null, error } : { state: { ...s, bounds, windowPlan: undefined }, error: null };
+  if (error) return { state: null, error };
+  const days = Object.keys(s.nights).map(Number);
+  return { state: { ...s, bounds, windowPlan: days.length ? { since: Math.max(...days) } : undefined }, error: null };
 }
 
 export const hasDemo = (s: AppState): boolean =>

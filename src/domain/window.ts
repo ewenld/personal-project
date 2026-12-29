@@ -14,7 +14,7 @@ const STEP = 15;
 const LATE_LAST = 7;
 const LATE = 4;
 /** Extensions stop at 9 h: enough room for 8 h of sleep (proposal of Claude). */
-const GOAL_MAX = 9 * 60;
+export const GOAL_MAX = 9 * 60;
 
 export interface ExtendOffer { kind: 'extend'; bounds: Bounds; by: number; regular: number }
 export interface LaterOffer { kind: 'later'; bounds: Bounds; by: number }

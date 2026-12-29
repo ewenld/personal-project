@@ -1,12 +1,14 @@
 import type { Bounds } from '../domain/types.ts';
-import type { WindowOffer } from '../domain/window.ts';
+import { windowOf } from '../domain/nights.ts';
+import { GOAL_MAX, type WindowOffer } from '../domain/window.ts';
 import { fmtClock } from '../domain/scoring.ts';
 import { Sheet } from './Sheet.tsx';
 
 const range = (b: Bounds) => `${fmtClock(b.start)} → ${fmtClock(b.end)}`;
 
 /**
- * After the night of the day (Ewen, 29/12): 4 of the last 5 are regular, or 4 of the last 7 start late. `onNo`: keep the window; `onClose` (cross, tap outside): asked again tomorrow.
+ * After the night of the day (Ewen, 29/12): 4 of the last 5 are regular, or 4 of the last 7 start late. `onYes`: 15 min more, or the sheet to
+ * change the bounds. `onNo`: keep the window; `onClose` (cross, tap outside): asked again tomorrow.
  */
 export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: WindowOffer; bounds: Bounds; onYes: () => void; onNo: () => void; onClose: () => void }) {
   const next = <b>{range(offer.bounds)}</b>;
@@ -19,11 +21,14 @@ export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: Wi
         </>
       ) : (
         <>
-          <h2>On décale ton objectif<br />de coucher de {offer.by} min ?</h2>
-          <p>En ce moment, tu te couches souvent bien après ton heure. Un bon objectif, c’est un objectif atteignable : ta fenêtre passe à {next}.</p>
+          <h2>On ajuste ta fenêtre ?</h2>
+          <p>
+            En ce moment, tu t’endors souvent après ton heure, ça arrive ! Avec un objectif plus atteignable, ce sera plus amusant.
+            {windowOf(offer.bounds).len < GOAL_MAX && ' Et quand tu auras pris le rythme, on la rallongera ensemble.'}
+          </p>
         </>
       )}
-      <button type="button" className="btn primary" autoFocus onClick={onYes}>{offer.kind === 'extend' ? 'Ajouter' : 'Décaler de'} {offer.by} min</button>
+      <button type="button" className="btn primary" autoFocus onClick={onYes}>{offer.kind === 'extend' ? `Ajouter ${offer.by} min` : 'Modifier ma fenêtre'}</button>
       <button type="button" className="btn secondary" onClick={onNo}>Garder {range(bounds)}</button>
     </Sheet>
   );

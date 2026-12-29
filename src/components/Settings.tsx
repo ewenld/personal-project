@@ -108,8 +108,8 @@ function Reminders({ reminder }: { reminder: BedtimeReminder }) {
   );
 }
 
-/** Sheet behind « Fenêtre de sommeil »: the two bounds; saving closes it. */
-export function WindowSheet({ bounds, onSave, onClose }: { bounds: Bounds; onSave: (b: Bounds) => string | null; onClose: () => void }) {
+/** Sheet behind « Fenêtre de sommeil » and the message to go to bed later: the two bounds, `bounds` first; saving closes it. */
+export function BoundsSheet({ bounds, onSave, onClose }: { bounds: Bounds; onSave: (b: Bounds) => string | null; onClose: () => void }) {
   const d = useBoundsDraft(bounds);
   const [error, setError] = useState<string | null>(null);
   const save = () => {

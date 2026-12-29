@@ -9,7 +9,7 @@ import { RULES } from './domain/scoring.ts';
 import { recapCardWeek, recapTarget, weekHasData } from './domain/state.ts';
 import { compareWeeks, passesLastWeek } from './domain/activity.ts';
 import { badgeOf } from './domain/badge.ts';
-import type { Day } from './domain/types.ts';
+import type { Bounds, Day } from './domain/types.ts';
 import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
@@ -25,6 +25,7 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
+import { BoundsSheet } from './components/Settings.tsx';
 import { WindowSheet } from './components/WindowSheet.tsx';
 import { GaugeCard, GaugeFullScreen } from './components/Gauge.tsx';
 import { cellsBefore, gaugeNow } from './domain/scoring.ts';
@@ -100,6 +101,8 @@ export function App({ repo, account, onboarding }: Props) {
   const [friend, setFriend] = useState<LadderRow | null>(null);
   /** where the friend's home was opened from, for its bottom button (Ewen 23/12: back to the ladder) */
   const [friendFrom, setFriendFrom] = useState<'group' | 'feed'>('group');
+  /** sheet to change the window, opened from the message, with the bounds it shows first (15 min later) */
+  const [newBounds, setNewBounds] = useState<Bounds | null>(null);
   /** simulation: the first question, seen again */
   const [askHours, setAskHours] = useState(false);
   /** bottom tabs, online only: « Accueil » or « Fil » (the night feed) */
@@ -165,7 +168,7 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { app.loadAheadDemo(); resetUi(); setTab('home'); setPanel('entry'); }}>Mieux que la semaine dernière</button>
       <button className="link" onClick={() => { app.loadGaugeDemo(); resetUi(); setTab('home'); }}>Jauge à 4 cases</button>
       <button className="link" onClick={() => { app.loadExtendDemo(); resetUi(); setTab('home'); }}>Ajouter 15 min</button>
-      <button className="link" onClick={() => { app.loadLateDemo(); resetUi(); setTab('home'); }}>Décaler de 15 min</button>
+      <button className="link" onClick={() => { app.loadLateDemo(); resetUi(); setTab('home'); }}>Fenêtre à ajuster</button>
       <button className="link" onClick={() => { resetUi(); setTab('home'); setAskHours(true); }}>Question du début</button>
       <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Voir l'animation de la jauge</button>
     </div>
@@ -376,9 +379,11 @@ export function App({ repo, account, onboarding }: Props) {
         )}
         {/* once the night of the day is saved and its screens are closed (Ewen, 29/12: a sheet from the bottom) */}
         {windowOffer && (
-          <WindowSheet offer={windowOffer} bounds={state.bounds} onYes={app.acceptWindow} onNo={() => app.declineWindow()} onClose={() => app.declineWindow(1)} />
+          <WindowSheet offer={windowOffer} bounds={state.bounds} 
+            onYes={() => { if (windowOffer.kind === 'extend') return app.acceptWindow(); setNewBounds(windowOffer.bounds); app.declineWindow(1); }} onNo={() => app.declineWindow()} onClose={() => app.declineWindow(1)} />
         )}
-        {!past && !(showRecap && recapWeek !== null) && !windowOffer && tabBar}
+        {newBounds && <BoundsSheet bounds={newBounds} onSave={app.setBounds} onClose={() => setNewBounds(null)} />}
+        {!past && !(showRecap && recapWeek !== null) && !windowOffer && !newBounds && tabBar}
       </main>
     </>
   );

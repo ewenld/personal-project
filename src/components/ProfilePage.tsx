@@ -7,7 +7,7 @@ import { badgeLabel, badgeOf } from '../domain/badge.ts';
 import { WeekCompareCard } from './WeekCompareCard.tsx';
 import { Avatar, CameraIcon } from './Avatar.tsx';
 import { PhotoMenu } from './PhotoMenu.tsx';
-import { NameSheet, Settings, WindowSheet } from './Settings.tsx';
+import { BoundsSheet, NameSheet, Settings } from './Settings.tsx';
 import { Page } from './Groups.tsx';
 import type { BedtimeReminder } from '../hooks/useBedtimeReminder.ts';
 
@@ -79,7 +79,7 @@ export function ProfilePage({ state, today, stats, hasDemo, onSaveBounds, onClea
     {sheet === 'photo' && account && (
       <PhotoMenu hasPhoto={!!account.photo} onPick={account.onPickPhoto} onRemove={account.onRemovePhoto} onClose={closeSheet} />
     )}
-    {sheet === 'window' && <WindowSheet bounds={state.bounds} onSave={onSaveBounds} onClose={closeSheet} />}
+    {sheet === 'window' && <BoundsSheet bounds={state.bounds} onSave={onSaveBounds} onClose={closeSheet} />}
     {sheet === 'name' && account && <NameSheet name={account.name} onSave={account.onRename} onClose={closeSheet} />}
     </>
   );

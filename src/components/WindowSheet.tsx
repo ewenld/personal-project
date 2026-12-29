@@ -24,7 +24,7 @@ export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: Wi
           <h2>On ajuste ta fenêtre ?</h2>
           <p>
             En ce moment, tu t’endors souvent après ton heure, ça arrive ! Avec un objectif plus atteignable, ce sera plus amusant.
-            {windowOf(offer.bounds).len < GOAL_MAX && ' Et quand tu auras pris le rythme, on la rallongera ensemble.'}
+            {windowOf(offer.bounds).len < GOAL_MAX && ' Et quand tu auras pris le rythme, on rallongera ta fenêtre ensemble.'}
           </p>
         </>
       )}

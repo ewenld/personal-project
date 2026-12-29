@@ -162,7 +162,6 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
       <button className="link" onClick={() => { app.loadAheadDemo(); resetUi(); setTab('home'); setPanel('entry'); }}>Mieux que la semaine dernière</button>
       <button className="link" onClick={() => { app.loadGaugeDemo(); resetUi(); setTab('home'); }}>Jauge à 4 cases</button>
-      <button className="link" onClick={() => { app.loadOutsideDemo(); resetUi(); setTab('home'); }}>Nuits hors des bornes</button>
       <button className="link" onClick={() => { app.loadExtendDemo(); resetUi(); setTab('home'); }}>Ajouter 15 min</button>
       <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Voir l'animation de la jauge</button>
     </div>

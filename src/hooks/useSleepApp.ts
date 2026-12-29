@@ -107,14 +107,8 @@ export function useSleepApp(repo: Repository) {
     /** The « Gel de série » to propose before saving, or null. `edit`: the night of the day is being corrected. */
     freezeOffer: (bed: string, wake: string, edit = false) => (state ? S.freezeOffer(edit ? S.withoutNight(state, today) : state, today, bed, wake) : null),
     addTodayNightFrozen: (bed: string, wake: string) => (state ? apply(S.addNightWithFreeze(state, today, bed, wake)) : 'Chargement…'),
-    /** Yesterday not saved: the « Gel de série » to propose first, or null (Ewen, 29/12). */
-    dayFreezeOffer: state ? S.dayFreezeOffer(state, today) : null,
-    /** Freezes yesterday, then saves the night being entered, if any. */
-    freezeYesterday(night?: { bed: string; wake: string }) {
-      if (!state) return 'Chargement…';
-      const r = S.freezeYesterday(state, today);
-      return apply(r.state && night ? S.addNight(r.state, today, night.bed, night.wake) : r);
-    },
+    /** Yesterday was forgotten: cells at stake, to propose filling it first, or null (Ewen, 29/12). */
+    forgotOffer: state ? S.forgotOffer(state, today) : null,
     /** Yesterday's forgotten night, to fill with a gel (Ewen, 29/12), or null. */
     fillOffer: state ? S.fillOffer(state, today) : null,
     fillYesterday: (bed: string, wake: string) => (state ? apply(S.fillYesterday(state, today, bed, wake)) : 'Chargement…'),

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState, Day } from '../domain/types.ts';
-import { SHOP_ITEMS, balanceOf, fmtPts, freezeInReserve, freezeWait, itemOf, priceOf, type ShopItem } from '../domain/shop.ts';
+import { SHOP_ITEMS, balanceOf, fmtPts, itemOf, priceOf, type ShopItem } from '../domain/shop.ts';
 import { fmtLong } from '../domain/time.ts';
 import { Page } from './Groups.tsx';
 import { Sheet } from './Sheet.tsx';
@@ -34,11 +34,11 @@ export function PdvPill({ state, onOpen }: { state: AppState; onOpen: () => void
  * The shop (Ewen, 17/12): your pdv, the items (for now one « Bon pour un cookie » at 1000 pdv), then « Mes bons ».
  * Trading asks for a confirmation; afterwards the voucher just shows in « Mes bons », with no message (Ewen, 17/12 16:24).
  */
-export function ShopPage({ state, today, onBuy, onBack }: { state: AppState; today: Day; onBuy: (itemId: string) => string | null; onBack: () => void }) {
+export function ShopPage({ state, onBuy, onBack }: { state: AppState; onBuy: (itemId: string) => string | null; onBack: () => void }) {
   const [asking, setAsking] = useState<ShopItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const bal = balanceOf(state);
-  const mine = (state.purchases ?? []).filter((p) => !itemOf(p.item)?.about).reverse();
+  const mine = (state.purchases ?? []).filter((p) => p.item !== 'gel' && !itemOf(p.item)?.about).reverse();
   return (
     <Page label="Shop" onBack={asking ? () => setAsking(null) : onBack} className="shop-page">
       <div className="shop-hero">
@@ -51,9 +51,7 @@ export function ShopPage({ state, today, onBuy, onBack }: { state: AppState; tod
       {SHOP_ITEMS.map((it) => {
         const price = priceOf(state, it);
         const miss = price - bal;
-        const wait = it.id === 'gel' ? freezeWait(state, today) : 0;
-        const why = it.id === 'gel' && freezeInReserve(state) ? 'En réserve'
-          : wait > 0 ? `Le prochain dans ${wait} jour${wait > 1 ? 's' : ''}` : miss > 0 ? `Encore ${fmtPts(miss)} pdv` : null;
+        const why = miss > 0 ? `Encore ${fmtPts(miss)} pdv` : null;
         return (
           <article key={it.id} className="shop-item">
             <span className="si-emoji" aria-hidden="true">{it.emoji}</span>

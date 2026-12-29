@@ -3686,6 +3686,28 @@
       "citation": "quand un utilisateur clique sur la nuit précédente parce qu'il a oublié de la remplir, alors on lui propose d'utiliser un gel pour lui permettre de remplir sa nuit de nouveau.\n\nje veux que ce soit une nuit gelée du coup",
       "texte": "Choix de Claude, à valider :\n\n- Hier seulement, et pas avant la première nuit du joueur. Un petit « + » dans la barre vide.\n- Le gel n'est dépensé qu'à l'enregistrement. Hier déjà gelé à l'ouverture : on remplit sans repayer.\n- Nuit gelée = barre et écran en glace, pdv des heures dormies, jauge qui ne bouge pas, ni bonus de régularité ni bonus de nuit parfaite. La nuit d'aujourd'hui, si elle est saisie, est recalculée.\n- Pas de gel possible : le message dit dans combien de jours, ou combien de pdv il manque.\n- Pas encore fait côté serveur (à faire avant la prod).",
       "remplace_par": []
+    },
+    {
+      "id": "E-157",
+      "titre": "Le gel coûte 100 pdv, proposé au bon moment, plus dans le shop",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T19:36+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJVEUiZ4HfcGj3epUd7sXeQ7",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "precise": [
+        "E-151",
+        "E-156"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "Ok pas besoin des 3 cases minimum\nPas besoin de les acheter ils sont proposés automatiquement\n\nPas gratuit ils sont proposé à genre 100pv",
+      "texte": "- Après un oubli, la fenêtre de l'ouverture propose de remplir la nuit d'hier (nuit gelée, E-156) au lieu de geler un jour vide.\n- Toujours un gel par semaine.\n\nChoix de Claude, à valider :\n\n- Nuit loin de la fenêtre : le gel est proposé dès qu'une case est en jeu.\n- Un gel déjà payé (shop du 29/12, ou nuit corrigée) sert en premier.\n- Trop peu de pdv : la fenêtre ne s'ouvre pas toute seule ; la barre vide dit combien il manque.\n- Pas encore fait côté serveur : SQL, supabaseRepository.test.ts et serverScoring.test.ts à adapter avant la prod.",
+      "remplace_par": []
     }
   ]
 }

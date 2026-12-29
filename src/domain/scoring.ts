@@ -12,8 +12,6 @@ export const RULES = {
   perHourOut: 5,
   /** a night is regular up to this share of the window from each bound (Ewen, 29/12): 1 h for 10 h, 40 min for 7 h */
   regularGap: 0.1,
-  /** a gauge with fewer cells is not worth a « Gel de série » (proposal of Claude, 28/12) */
-  freezeMinCells: 3,
   /** a perfect night adds this share of the pdv of the hours slept (Ewen, 28/12; was +50 pdv) */
   perfectShare: 0.1,
   /** below this window ratio, the night is off track (a night not saved too) */
@@ -120,7 +118,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   const ratee = ratio < RULES.offTrackThreshold;
   const before = cellsBefore(day, nights, frozen);
   const kept = before.missed === 1 ? cellsBefore(day - 1, nights, frozen).cells : before.cells;
-  const canFreeze = useFreeze && kept >= RULES.freezeMinCells;
+  const canFreeze = useFreeze && kept > 0;
   if (!isFirst) {
     prevMissing = !prev && !frozen.includes(day - 1);
     if (canFreeze && !prevMissing && !regular) freeze = 'night';

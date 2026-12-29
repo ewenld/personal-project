@@ -1,5 +1,4 @@
-import { emptyState, addNight, addNap, addNightWithFreeze, dayFreezeOffer, fillOffer, fillYesterday, freezeOffer, freezeYesterday } from './state.ts';
-import { gaugeNow } from './scoring.ts';
+import { emptyState, addNight, addNap, addNightWithFreeze, editNight, fillOffer, fillYesterday, forgotOffer, freezeOffer } from './state.ts';
 import { freezeInReserve, freezeWait, balanceOf, buy, earnedPts, fmtPts } from './shop.ts';
 
 describe('pdv shop (Ewen, 17/12)', () => {
@@ -46,93 +45,61 @@ describe('pdv shop (Ewen, 17/12)', () => {
   });
 });
 
-describe('gel de série (Ewen, 28/12)', () => {
+describe('gel de série (Ewen, 28/12), 100 pdv when used, once a week (29/12 19:36)', () => {
   const D = 20413;
-  const from = (list: ([string, string] | null)[], gel: boolean) => {
-    let s = emptyState(D);
-    for (let i = 0; i < 4; i++) s = addNight(s, D + i, '22:00', '08:00').state!;
-    if (gel) s = buy(s, 'gel', D + 3).state!;
-    list.forEach((n, i) => { if (n) s = (gel && freezeOffer(s, D + 4 + i, n[0], n[1]) ? addNightWithFreeze : addNight)(s, D + 4 + i, n[0], n[1]).state!; });
+  const P: [string, string] = ['22:00', '08:00'], LATE: [string, string] = ['02:00', '09:00'];
+  /** `list` from day D; the gel is used whenever it is proposed for a late night */
+  const from = (list: ([string, string] | null)[], gel = false) => {
+    let s: ReturnType<typeof emptyState> = { ...emptyState(D), bonuses: { 0: 100 } };
+    list.forEach((n, i) => { if (n) s = (gel && freezeOffer(s, D + i, ...n) ? addNightWithFreeze : addNight)(s, D + i, ...n).state!; });
     return s;
   };
-  const P: [string, string] = ['22:00', '08:00'], LATE: [string, string] = ['02:00', '09:00'];
-  const res = (s: ReturnType<typeof from>, i: number) => s.nights[D + 4 + i].res;
 
   it('keeps the gauge through one late night, without its bonus', () => {
-    const s = from([LATE, P], true);
-    expect([res(s, 0).freeze, res(s, 0).cells, res(s, 0).simBonus, res(s, 0).pts]).toEqual(['night', 4, 0, 65]);
-    expect([res(s, 1).freeze, res(s, 1).cells, res(s, 1).pts]).toEqual([undefined, 5, 140]);
-    expect(res(from([LATE, P], false), 1).cells).toBe(2); // without it: 4 − 3 + 1
+    const s = from([P, P, P, P, LATE, P], true);
+    expect(s.nights[D + 4].res).toMatchObject({ freeze: 'night', cells: 4, simBonus: 0, pts: 65 });
+    expect(s.nights[D + 5].res).toMatchObject({ cells: 5, pts: 140 });
+    expect(from([P, P, P, P, LATE, P]).nights[D + 5].res.cells).toBe(2); // without it: 4 − 3 + 1
   });
 
-  it('fills the forgotten night of yesterday with one gel (Ewen, 29/12)', () => {
-    const s = from([P, P], false); // D .. D + 5, yesterday D + 6 not saved
-    const T = D + 7;
-    expect(fillOffer(s, T)).toEqual({ price: 50, frozen: false });
-    const ok = fillYesterday(s, T, ...P).state!, y = ok.nights[T - 1].res;
+  it('is only proposed when cells are at stake, from the first one, once a week', () => {
+    expect([freezeOffer(from([P]), D + 1, ...LATE), freezeOffer(from([P]), D + 1, ...P), freezeOffer(from([LATE]), D + 1, ...LATE)]).toEqual([{ cells: 1, price: 100 }, null, null]);
+    expect(freezeOffer({ ...from([P]), bonuses: {} , purchases: [{ item: 'cookie', price: 50, day: D }] }, D + 1, ...LATE)).toBeNull(); // too few pdv
+    expect(addNight(from([P]), D + 1, ...LATE).state!.nights[D + 1].res.freeze).toBeUndefined();
+    const used = from([P, LATE, P, P, P, P, P, P], true);
+    expect([freezeWait(used, D + 7), freezeOffer(from([P, LATE, P], true), D + 3, ...LATE), freezeOffer(used, D + 8, ...LATE)]).toEqual([1, null, { cells: 5, price: 100 }]);
+    expect(balanceOf(used)).toBe(earnedPts(used) - 100);
+    // a gel already paid (shop of 29/12, or a corrected night) is used first
+    const held = { ...from([P]), purchases: [{ item: 'gel', price: 50, day: D }] };
+    expect(balanceOf(addNightWithFreeze(held, D + 1, ...LATE).state!)).toBe(earnedPts(addNightWithFreeze(held, D + 1, ...LATE).state!) - 50);
+    const fixed = editNight(addNightWithFreeze(from([P]), D + 1, ...LATE).state!, D + 1, ...P).state!;
+    expect([freezeInReserve(fixed), fixed.purchases!.length]).toEqual([true, 1]);
+    expect(buy(used, 'gel', D + 8).error).toMatch(/n’existe plus/);
+  });
+
+  it('proposes to fill the forgotten night of yesterday, whatever the gauge', () => {
+    const FREE = { wait: 0, missing: 0, price: 100 };
+    const s = from([P, P, P, P, P]), T = D + 6; // D + 5 forgotten
+    expect([forgotOffer(s, T), fillOffer(s, T), forgotOffer(s, D + 5)]).toEqual([5, FREE, null]);
+    expect(forgotOffer(from([LATE]), D + 2)).toBe(0); // nothing to lose, but its pdv to get
+    // refused, or tonight saved: not proposed again, but the column still opens it
+    const no = { ...s, freezeNo: T - 1 }, saved = addNight(s, T, ...P).state!;
+    expect([forgotOffer(no, T), fillOffer(no, T), forgotOffer(saved, T), fillOffer(saved, T)]).toEqual([null, FREE, null, FREE]);
     // a frozen night: 10 h of pdv, no bonus, and the gauge does not move
-    expect([y.freeze, y.cells, y.pts, y.perfect, ok.purchases!.length, freezeInReserve(ok), fillOffer(ok, T)]).toEqual(['day', 5, 100, false, 1, false, null]);
-    const late = fillYesterday(s, T, ...LATE).state!.nights[T - 1].res;
-    expect([late.freeze, late.cells, late.cellsLost]).toEqual(['day', 5, 0]);
-    // a gauge of 2 cells does not fill either
-    const few = { ...emptyState(D), bonuses: { 0: 99 } };
-    const two = addNight(addNight(few, D, ...P).state!, D + 1, ...P).state!;
-    expect(fillYesterday(two, D + 3, ...P).state!.nights[D + 2].res.cells).toBe(2);
-    // already frozen on opening: filled without paying again
-    const frozen = freezeYesterday(s, T).state!;
-    expect(fillOffer(frozen, T)).toEqual({ price: 0, frozen: true });
-    expect(fillYesterday(frozen, T, ...P).state!.purchases!.length).toBe(1);
+    const ok = fillYesterday(s, T, ...P).state!;
+    expect(ok.nights[T - 1].res).toMatchObject({ freeze: 'day', cells: 5, cellsLost: 0, pts: 100, perfect: false });
+    expect(fillYesterday(s, T, ...LATE).state!.nights[T - 1].res).toMatchObject({ freeze: 'day', cells: 5, cellsLost: 0 });
+    expect(fillYesterday(from([P, P]), D + 3, ...P).state!.nights[D + 2].res.cells).toBe(2);
     // same night of today, whether yesterday was filled before or after
-    const before = addNight(ok, T, ...P).state!;
-    const after = fillYesterday(addNight(s, T, ...P).state!, T, ...P).state!;
-    expect([after.nights, after.frozenDays]).toEqual([before.nights, before.frozenDays]);
-    // one gel a week, and nothing before the first night
+    expect(fillYesterday(saved, T, ...P).state!.nights).toEqual(addNight(ok, T, ...P).state!.nights);
+    // a day already frozen is filled without another gel
+    expect(fillYesterday({ ...s, frozenDays: [T - 1] }, T, ...P).state!.frozenDays).toEqual([]);
+    expect(ok.purchases).toEqual([{ item: 'gel', price: 100, day: T }]);
+    // too few pdv: the column says how many are missing, nothing opens by itself
+    const poor = { ...from([LATE]), bonuses: { 0: 0 } };
+    expect([fillOffer(poor, D + 2), forgotOffer(poor, D + 2)]).toEqual([{ wait: 0, missing: 35, price: 100 }, null]);
+    // once a week, not two days later, and nothing before the first night
     const next = addNight(ok, T, ...P).state!;
-    expect(fillOffer(next, T + 2)).toEqual({ wait: 5, missing: 0 });
-    expect(fillYesterday(next, T + 2, ...P).state).toBeNull();
-    expect(fillOffer(emptyState(T), T)).toBeNull();
-  });
-
-  it('proposes to freeze yesterday on opening, and the gauge skips it (Ewen, 29/12)', () => {
-    const s = from([], false); // D … D + 3 saved: 4 cells
-    expect([dayFreezeOffer(s, D + 4), dayFreezeOffer(s, D + 6)]).toEqual([null, null]); // nothing missing, two days missing
-    expect(dayFreezeOffer(s, D + 5)).toEqual({ kind: 'day', cells: 4, price: 50 });
-    expect(dayFreezeOffer(from([], true), D + 5)!.price).toBe(0);
-    const f = freezeYesterday(s, D + 5).state!;
-    expect([f.frozenDays, balanceOf(f), freezeInReserve(f), dayFreezeOffer(f, D + 5), gaugeNow(D + 5, f.nights, f.frozenDays)])
-      .toEqual([[D + 4], balanceOf(s) - 50, false, null, { cells: 4, atRisk: false }]);
-    // the next regular night fills a cell; a late one loses 3 cells, once
-    expect(addNight(f, D + 5, ...P).state!.nights[D + 5].res).toMatchObject({ cells: 5, cellsLost: 0, prevMissing: false });
-    expect(addNight(f, D + 5, ...LATE).state!.nights[D + 5].res.cells).toBe(1);
-    expect([freezeWait(f, D + 5), freezeYesterday(f, D + 5).state, freezeOffer(f, D + 5, ...LATE)]).toEqual([7, null, null]);
-    // refused, or the night of the day already saved: not asked again
-    expect([dayFreezeOffer({ ...s, freezeNo: D + 4 }, D + 5), dayFreezeOffer(addNight(s, D + 5, ...P).state!, D + 5)]).toEqual([null, null]);
-  });
-
-  it('is not spent on a regular night or on a gauge with few cells', () => {
-    expect(freezeInReserve(from([P], true))).toBe(true);
-    let s = buy({ ...emptyState(D), bonuses: { [D]: 50 } }, 'gel', D).state!;
-    s = addNight(addNight(s, D, ...P).state!, D + 1, ...LATE).state!;
-    expect(freezeInReserve(s)).toBe(true);
-  });
-
-  it('is only proposed: nothing is used without a yes, and it can be bought on the spot', () => {
-    const s = from([], false);
-    expect(freezeOffer(s, D + 4, ...P)).toBeNull();
-    expect(freezeOffer(s, D + 4, ...LATE)).toEqual({ kind: 'night', cells: 4, price: 50 });
-    expect(freezeOffer(from([], true), D + 4, ...LATE)!.price).toBe(0);
-    const no = addNight(from([], true), D + 4, ...LATE).state!;
-    expect([no.nights[D + 4].res.freeze, freezeInReserve(no)]).toEqual([undefined, true]);
-    const yes = addNightWithFreeze(s, D + 4, ...LATE).state!;
-    expect([yes.purchases!.length, yes.nights[D + 4].res.freeze, freezeInReserve(yes)]).toEqual([1, 'night', false]);
-    // a second break in the same week: no offer
-    expect(freezeOffer(addNight(yes, D + 5, ...P).state!, D + 6, ...LATE)).toBeNull();
-  });
-
-  it('allows one in reserve and one per week', () => {
-    expect(buy(from([], true), 'gel', D + 3).error).toMatch(/déjà un gel/);
-    const used = from([LATE], true);
-    expect([freezeWait(used, D + 5), buy(used, 'gel', D + 10).error]).toEqual([6, 'Un seul gel par semaine.']);
-    expect(buy(used, 'gel', D + 11).error).toBeNull();
+    expect([fillOffer(next, T + 2), forgotOffer(next, T + 2), fillYesterday(next, T + 2, ...P).state, fillOffer(emptyState(T), T)]).toEqual([{ wait: 5, missing: 0, price: 100 }, null, null, null]);
   });
 });

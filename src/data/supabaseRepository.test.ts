@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AppState } from '../domain/types.ts';
-import { addNight, addNightWithFreeze, freezeYesterday, setBounds } from '../domain/state.ts';
+import { addNight, addNightWithFreeze, editNight, freezeOffer, freezeYesterday, setBounds, withoutNight } from '../domain/state.ts';
 import { balanceOf, freezeInReserve } from '../domain/shop.ts';
 import { acceptOffer, declineOffer, windowOffer } from '../domain/window.ts';
 import { createSupabaseRepository } from './supabaseRepository.ts';
@@ -99,6 +99,26 @@ describe('online storage', () => {
     const c = await player(today - 2);
     await c.r.save({ ...c.s, freezeNo: today - 1 });
     expect((await c.reload()).freezeNo).toBe(today - 1);
+  });
+
+  it('corrects the night of the day, and gives its gel back', async () => {
+    const p = await player(today - 1);
+    const late = addNightWithFreeze(p.s, today, ...LATE).state!;
+    await p.r.save(late);
+    const fixed = editNight((await p.reload()), today, '23:00', '07:00').state!;
+    await p.r.save(fixed);
+    const back = await p.reload();
+    expect(kept(back)).toEqual(kept(fixed));
+    expect([back.nights[today].res.freeze, back.nights[today].res.cells, freezeInReserve(back)]).toEqual([undefined, 5, true]);
+    // wrong again: the gel in reserve is proposed for free, and used
+    expect(freezeOffer(withoutNight(back, today), today, ...LATE)?.price).toBe(0);
+    await p.r.save(editNight(back, today, ...LATE, true).state!);
+    const frozen = await p.reload();
+    expect([frozen.nights[today].res.freeze, freezeInReserve(frozen), frozen.purchases?.length]).toEqual(['night', false, 1]);
+    // the player's own saved nights only, and never one from before
+    await expect(db.query(`select public.edit_night(${today - 1}, '23:00', '08:00')`)).rejects.toThrow('ne peut plus être modifiée');
+    await expect(db.query(`select public.edit_night(${today - 3}, '23:00', '08:00')`)).rejects.toThrow('nuit du jour');
+    expect(editNight(frozen, today - 1, '23:00', '08:00').error).toBe('Cette nuit ne peut plus être modifiée.');
   });
 
   it('keeps the messages about the window', async () => {

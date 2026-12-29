@@ -13,6 +13,8 @@ interface Props {
   /** advice for tomorrow; off for an older night or a friend's night */
   /** a friend's night, read only: their name on top */
   friendName?: string;
+  /** the player's own night of the day: a discreet link to correct it (Ewen, 29/12) */
+  onEdit?: () => void;
   onClose: () => void;
 }
 
@@ -22,7 +24,7 @@ interface Props {
  * Orange with a dark card for a perfect night or a boost; violet glow without a card otherwise.
  * Shown right after saving a night, and the same screen opens from a bar of the chart (yours or a friend's).
  */
-export function NightDoneScreen({ night, day, naps = [], friendName, onClose }: Props) {
+export function NightDoneScreen({ night, day, naps = [], friendName, onEdit, onClose }: Props) {
   const r = night.res;
   const b = night.bounds;
   // Écran orange pour une nuit parfaite seulement (Ewen, 21/12 : « L'écran jaune n'est que pour les nuit parfaite »).
@@ -83,6 +85,7 @@ export function NightDoneScreen({ night, day, naps = [], friendName, onClose }: 
         </p>
       )}
       <button type="button" className="nd-cta" onClick={onClose} autoFocus>Continuer</button>
+      {onEdit && <button type="button" className="nd-edit" onClick={onEdit}>Modifier ma nuit</button>}
     </div>
   );
 }

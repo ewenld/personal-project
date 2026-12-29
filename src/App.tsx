@@ -35,7 +35,7 @@ import type { FreezeOffer } from './domain/state.ts';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
 import { FeedTab, TabBar } from './components/Feed.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'cell' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
+type Panel = 'none' | 'entry' | 'edit' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'cell' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
 
 interface Props {
   repo: Repository;
@@ -53,7 +53,9 @@ export function App({ repo, account, onboarding }: Props) {
   const [freeze, setFreeze] = useState<{ offer: FreezeOffer; bed: string; wake: string; error: string | null } | null>(null);
   /** the « Bonus chargé à fond » animation was seen: the pdv of the night come next (Ewen, 28/12 23:36) */
   const [goalSeen, setGoalSeen] = useState(false);
-  const nightSaved = () => { setFreeze(null); setDayFreeze({ later: false, error: null }); setGoalSeen(false); setDetailDay(today); setPanel('feedback'); setFlash(true); };
+  /** the night of the day was corrected: no second « Tu fais mieux que la semaine dernière » */
+  const [edited, setEdited] = useState(false);
+  const nightSaved = () => { setFreeze(null); setDayFreeze({ later: false, error: null }); setGoalSeen(false); setEdited(false); setDetailDay(today); setPanel('feedback'); setFlash(true); };
   // The morning notification (« Bien dormi ? ») opens the night entry: ?nuit=1 when Slip was closed,
   // a message from the service worker when it was open.
   const [wantEntry, setWantEntry] = useState(takeEntryFromUrl);
@@ -155,7 +157,19 @@ export function App({ repo, account, onboarding }: Props) {
   const showBoost = !past && derived.boost;
   const group = groups?.find((g) => g.id === groupId) ?? null;
 
-  const afterPts = () => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close());
+  /** Saves the night being entered or corrected, with a gel or not; returns the error message, or null. */
+  const saveNight = (bed: string, wake: string, useFreeze?: boolean): string | null => {
+    const edit = panel === 'edit';
+    const error = edit ? app.editTodayNight(bed, wake, useFreeze) : useFreeze ? app.addTodayNightFrozen(bed, wake) : app.addTodayNight(bed, wake);
+    if (error) { if (freeze) setFreeze({ ...freeze, error }); return error; }
+    // a cell already celebrated is not celebrated again
+    const celebrated = edit && newCell;
+    nightSaved();
+    if (edit) { setEdited(true); setGoalSeen(celebrated); }
+    return null;
+  };
+  const editToday = detailDay === today ? () => setPanel('edit') : undefined;
+  const afterPts = () => (!edited && detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close());
   /** the night of the day has just filled a cell: a screen before its pdv */
   const nightRes = detailDay === today ? state.nights[today]?.res : undefined;
   const cellsWere = cellsBefore(today, state.nights, state.frozenDays).cells;
@@ -319,26 +333,18 @@ export function App({ repo, account, onboarding }: Props) {
 
         {past && <button className="btn primary float-cta" onClick={() => setViewWeek(null)}>Voir la semaine en cours</button>}
 
-        {panel === 'entry' && freeze && (
+        {(panel === 'entry' || panel === 'edit') && freeze && (
           <FreezeSheet offer={freeze.offer} error={freeze.error} onClose={() => setFreeze(null)}
-            onUse={() => {
-              const error = app.addTodayNightFrozen(freeze.bed, freeze.wake);
-              if (error) setFreeze({ ...freeze, error }); else nightSaved();
-            }}
-            onSkip={() => {
-              const error = app.addTodayNight(freeze.bed, freeze.wake);
-              if (error) setFreeze({ ...freeze, error }); else nightSaved();
-            }} />
+            onUse={() => saveNight(freeze.bed, freeze.wake, true)}
+            onSkip={() => saveNight(freeze.bed, freeze.wake, false)} />
         )}
-        {panel === 'entry' && (
-          <NightSheet bounds={state.bounds} yesterday={state.nights[today - 1] ?? null} onClose={close}
+        {(panel === 'entry' || panel === 'edit') && (
+          <NightSheet bounds={state.bounds} yesterday={state.nights[today - 1] ?? null} saved={panel === 'edit' ? derived.todayNight : null} onClose={close}
             onSave={(bed, wake) => {
               if (app.dayFreezeOffer) { setDayFreeze({ later: true, night: { bed, wake }, error: null }); return null; }
-              const offer = app.freezeOffer(bed, wake);
+              const offer = app.freezeOffer(bed, wake, panel === 'edit');
               if (offer) { setFreeze({ offer, bed, wake, error: null }); return null; }
-              const err = app.addTodayNight(bed, wake);
-              if (!err) nightSaved();
-              return err;
+              return saveNight(bed, wake);
             }} />
         )}
         {panel === 'nap' && (
@@ -373,14 +379,14 @@ export function App({ repo, account, onboarding }: Props) {
         {panel === 'feedback' && newCell && !goalSeen && (nightRes!.cells! >= GAUGE_CELLS ? <GaugeFullScreen onClose={() => setGoalSeen(true)} />
           : <GaugeCellScreen cells={nightRes!.cells!} fromPct={nightRes!.gaugePct ? gaugePct(cellsWere) : 0} pct={nightRes!.gaugePct ?? 0} onClose={() => setGoalSeen(true)} />)}
         {panel === 'feedback' && !(newCell && !goalSeen) && detailDay !== null && state.nights[detailDay] && (
-          <NightDoneScreen night={state.nights[detailDay]}
+          <NightDoneScreen night={state.nights[detailDay]} onEdit={editToday}
             onClose={afterPts} />
         )}
         {panel === 'goal' && <GaugeFullScreen onClose={close} />}
         {panel === 'cell' && <GaugeCellScreen cells={3} fromPct={15} pct={20} onClose={close} />}
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
-          <NightDoneScreen night={state.nights[detailDay]} day={detailDay}
+          <NightDoneScreen night={state.nights[detailDay]} day={detailDay} onEdit={editToday}
             naps={state.naps[detailDay] ?? []} onClose={close} />
         )}
         {showRecap && recapWeek !== null && (

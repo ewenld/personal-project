@@ -13,7 +13,7 @@ export const emptyState = (today: Day, bounds: Bounds = DEFAULT_BOUNDS): AppStat
   version: 2, bounds, nights: {}, naps: {}, recapSeen: mondayOf(today), simDays: 0,
 });
 
-/** Saves the night that ends on `day`. Only once per day: a saved night cannot be changed. */
+/** Saves the night that ends on `day`. Only once per day: see editNight to correct it. */
 export function addNight(s: AppState, day: Day, bed: string, wake: string, demo = false, useFreeze = false): Result {
   if (s.nights[day]) return { state: null, error: 'La nuit du jour est déjà saisie.' };
   const times = toNight(bed, wake);
@@ -67,6 +67,19 @@ export function freezeYesterday(s: AppState, today: Day): Result {
 export function addNightWithFreeze(s: AppState, day: Day, bed: string, wake: string): Result {
   const got = freezeInReserve(s) ? { state: s, error: null } : buy(s, 'gel', day);
   return got.state ? addNight(got.state, day, bed, wake, false, true) : { state: null, error: got.error! };
+}
+
+/** The state as if the night of `day` was not saved yet, with the window it was saved with. */
+export function withoutNight(s: AppState, day: Day): AppState {
+  const { [day]: old, ...nights } = s.nights;
+  return old ? { ...s, nights, bounds: { ...old.bounds } } : s;
+}
+
+/** Corrects the night of the day (Ewen, 29/12): everything is computed again as if it had not been saved, so a gel it used is back in reserve. */
+export function editNight(s: AppState, day: Day, bed: string, wake: string, useFreeze = false): Result {
+  if (!s.nights[day] || Object.keys(s.nights).some((d) => Number(d) > day)) return { state: null, error: 'Cette nuit ne peut plus être modifiée.' };
+  const r = (useFreeze ? addNightWithFreeze : addNight)(withoutNight(s, day), day, bed, wake);
+  return r.state ? { state: { ...r.state, bounds: s.bounds }, error: null } : r;
 }
 
 /** Saves a nap of `day` (2 per day at most). */

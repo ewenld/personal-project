@@ -3642,6 +3642,27 @@
       "citation": "Et fait une mini animation à chaque nouveau bloc acquis dans la verre de régularité\nEt une mega animation pour quand ça se rempli au max\nEt dcp a chaque nouveau bloc acquis faut un écran qui arrive avant les pdv",
       "texte": "- Vu dans le prototype, puis « Go prod » (Ewen, 29/12 03:34).\n- Jauge déjà pleine, ou nuit pas régulière : pas d'écran en plus (choix de Claude).\n- Le pourcentage du bonus est violet (celui de « +10 pdv/h »), bleu quand la jauge est pleine (Ewen, 29/12 03:24 et 03:26).",
       "remplace_par": []
+    },
+    {
+      "id": "E-155",
+      "titre": "La nuit du jour peut être modifiée jusqu'à minuit",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T09:16+01:00",
+      "sujet": "points",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJQhjdU8YG3zoMKDXHCKmUeT",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "precise": [
+        "E-014"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "s'ils sont encore dans le jour où ils viennent de saisir leur nuit, ils peuvent la modifier. […] Mais sans alourdir le parcours initial, tu vois, où tu rentres ta nuit, ça prend 2 secondes",
+      "texte": "Une nuit d'un jour passé ne se modifie toujours pas ([[E-014]]).\n\nChoix de Claude, à valider :\n\n- Lien discret « Modifier ma nuit » sous « Continuer », sur l'écran des pdv et quand on touche la barre du jour. Rien de plus dans la saisie.\n- Tout est recalculé comme si la nuit n'avait pas été saisie (pdv, jauge), avec la fenêtre du moment de la saisie. Un gel utilisé pour elle revient en réserve.\n- Les vagues et les commentaires restent.",
+      "remplace_par": []
     }
   ]
 }

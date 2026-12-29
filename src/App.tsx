@@ -249,7 +249,9 @@ export function App({ repo, account, onboarding }: Props) {
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
-        {!past && <GaugeCard bounds={state.bounds} {...gaugeNow(today, state.nights, state.frozenDays)} />}
+        {/* gel refused for yesterday: its cells are gone at once */}
+        {!past && <GaugeCard bounds={state.bounds} {...(state.freezeNo === today - 1 && !derived.todayNight
+          ? { cells: cellsBefore(today, state.nights, state.frozenDays).cells, atRisk: false } : gaugeNow(today, state.nights, state.frozenDays))} />}
 
         {app.syncError && (
           <p className="banner err" role="alert">

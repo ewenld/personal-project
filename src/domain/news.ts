@@ -4,7 +4,7 @@ import type { Day } from './types.ts';
 
 export interface News {
   id: string;
-  /** the day it goes online: above the nights of that morning */
+  /** its place in the feed: above the nights of that morning. Online before the nights of the day are saved: put the day before */
   day: Day;
   title: string;
   body: string[];
@@ -13,7 +13,7 @@ export interface News {
 export const NEWS: News[] = [
   {
     id: 'jauge-regularite',
-    day: 20816, // 29/12/2026
+    day: 20815, // put online at 3 am on 29/12: with the nights of 28/12, so that those of the morning go above it (Ewen, 29/12)
     title: 'Mise à jour : la régularité rapporte plus',
     body: [
       'La régularité, c’est la clé d’un bon sommeil. Alors maintenant, chaque nuit régulière remplit ta jauge et te rapporte de +10 % à +30 % de pdv.',

@@ -402,7 +402,8 @@ button:focus-visible, input:focus-visible { outline-color: var(--blurple-hi); }
 .night-done .nd-cta, .night-done:not(.is-gold) .nd-cta { border-radius: 999px; border: 0; min-height: 56px; }
 .night-done:not(.is-gold) .nd-cta { background: var(--inverse); box-shadow: 0 10px 30px rgba(95,92,240,.45); }
 .night-done.is-gold .nd-cta { background: #fff; color: #a8650f; }
-.night-done .nd-edit { min-height: 44px; margin-top: 4px; padding: 0 16px; border: 0; background: none; color: inherit; opacity: .8; font: 600 14px/1 var(--font-ds); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.night-done .nd-edit { width: 100%; max-width: 350px; min-height: 48px; margin-top: 4px; border: 0; border-radius: 999px; background: none; color: inherit; font: 700 16px/1 var(--font-ds); cursor: pointer; }
+.night-done .nd-edit:active { opacity: .7; }
 
 /* Zones dorées (nuit parfaite, boost, récap parfait) : on revient à l'encre foncée */
 .gold, .sheet.gold-sheet, .recap.is-gold, .boost { --ink: #252020; --ink-muted: #4a3a1a; --line: rgba(0,0,0,.2); --line-strong: rgba(0,0,0,.35); }

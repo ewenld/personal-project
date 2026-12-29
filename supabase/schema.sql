@@ -193,28 +193,23 @@ begin
 end $$;
 
 -- Jauge de régularité (5 cases) juste avant la nuit du jour p_day : chaque jour sans nuit depuis la dernière coûte 3 cases,
--- sauf les jours gelés. Nuits d'avant la jauge : nuits régulières d'affilée. Comme cellsBefore.
+-- sauf les jours gelés. Les nuits d'avant la jauge ne comptent pas : elle part de 0 pour tout le monde (E-153). Comme cellsBefore.
 create or replace function app_private.cells_before(p_user uuid, p_day int, out cells int, out missed int)
 language plpgsql stable as $$
-declare n public.nights; d int;
+declare n public.nights;
 begin
   cells := 0; missed := 0;
   select * into n from public.nights where user_id = p_user and day between p_day - 6 and p_day - 1 order by day desc limit 1;
   if n.day is null then return; end if;
   missed := p_day - 1 - n.day
     - (select count(*)::int from public.frozen_days f where f.user_id = p_user and f.day > n.day and f.day < p_day);
-  if n.res ? 'cells' then
-    cells := least(5, (n.res->>'cells')::int);
-  else
-    d := n.day;
-    while cells < 5 loop
-      select * into n from public.nights where user_id = p_user and day = d;
-      exit when n.day is null or not app_private.is_regular(n.bed, n.wake, n.bounds_start, n.bounds_end);
-      cells := cells + 1; d := d - 1;
-    end loop;
-  end if;
+  cells := least(5, coalesce((n.res->>'cells')::int, 0));
   cells := greatest(0, cells - 3 * missed);
 end $$;
+
+-- Nuits saisies le 29/12 avant que la jauge parte de 0 : leur jauge comptait les anciennes nuits. Les pdv ne changent pas.
+update public.nights set res = res || jsonb_build_object('cells', (res->>'sim')::int, 'cellsLost', 0)
+where created_at < '2026-12-29 03:00+00' and res ? 'cells' and (res->>'cells')::int > (res->>'sim')::int;
 
 create or replace function app_private.full_night(p_user uuid, p_day int) returns boolean
 language sql stable as $$
@@ -316,7 +311,7 @@ begin
   from_cells := case when frozen then kept else before.cells end;
   cells := case when regular then least(5, from_cells + 1) when frozen then from_cells else greatest(0, from_cells - 3) end;
   -- +10 % puis 5 de plus par case ; jauge vide après une nuit pas régulière : 1re case sans bonus.
-  if regular and not (from_cells = 0 and prev.day is not null
+  if regular and not (from_cells = 0 and coalesce(prev.res ? 'cells', false)
       and not app_private.is_regular(prev.bed, prev.wake, prev.bounds_start, prev.bounds_end)) then
     pct := 5 + 5 * cells;
   end if;

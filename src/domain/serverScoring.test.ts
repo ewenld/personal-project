@@ -47,7 +47,7 @@ describe('server scoring (SQL) matches scoring.ts', () => {
       const pExtend = diligent ? 0.9 : 0.6;
 
       for (let day = start; day < start + 70; day++) {
-        // Halfway, some players have only nights saved before the gauge (no `cells`): it starts from their regular nights.
+        // Halfway, some players have only nights saved before the gauge (no `cells`): it starts empty.
         if (day === start + 35 && seed % 3 === 0) {
           const old = Object.entries(s.nights).map(([d, n]) => [d, { ...n, res: { ...n.res, cells: undefined } }]);
           s = { ...s, nights: Object.fromEntries(old) };

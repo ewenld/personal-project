@@ -2,7 +2,7 @@
 import { gaugePct } from './gauge.ts';
 import type { AppState } from './types.ts';
 import { inWindow, toNight, windowOf } from './nights.ts';
-import { boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, sleepPts, windowSpan, perfectWeek, isRegular, regularAdvice, weekStats } from './scoring.ts';
+import { cellsBefore, evaluateNight, boostBadge, boostEarned, boostFor, perfectCount, evaluateNap, fmtClock, sleepPts, windowSpan, perfectWeek, isRegular, regularAdvice, weekStats } from './scoring.ts';
 import { addNap, addNight, demoState, emptyState, historyWeeks, migrateV1, recapCardWeek, recapDue, setBounds } from './state.ts';
 import { avgText, dayNum, fmtDur, mondayOf, weekdayIdx } from './time.ts';
 
@@ -141,6 +141,17 @@ describe('night points', () => {
     const P: [string, string] = ['22:00', '08:00'];
     const s = withNights([P, ['02:00', '08:00'], P, P]);
     expect([2, 3].map((i) => [res(s, MON + i).buff, res(s, MON + i).cells, res(s, MON + i).gaugePct, res(s, MON + i).pts])).toEqual([[false, 1, 0, 110], [false, 2, 15, 125]]);
+  });
+
+  it('starts empty for everyone: nights saved before the gauge do not count (Ewen, 29/12)', () => {
+    const P: [string, string] = ['22:00', '08:00'];
+    for (const last of [P, ['02:00', '08:00'] as [string, string]]) {
+      const s = withNights([P, P, P, last]);
+      for (const n of Object.values(s.nights)) delete (n.res as { cells?: number }).cells;
+      expect(cellsBefore(MON + 4, s.nights)).toEqual({ cells: 0, missed: 0 });
+      const r = evaluateNight(toNight(...P), MON + 4, s.nights, bounds);
+      expect([r.cells, r.gaugePct]).toEqual([1, 10]);
+    }
   });
 
   it('allows 30 minutes of gap and sleeping past the bounds for a perfect night', () => {

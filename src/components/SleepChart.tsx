@@ -15,6 +15,8 @@ interface Props {
   onPick?: (day: Day) => void;
   /** today has no night yet: its whole column opens the entry, like « Ajouter mon temps de sommeil » (Ewen, 05/12) */
   onAdd?: () => void;
+  /** yesterday's forgotten night: touching its column proposes to fill it with a gel (Ewen, 29/12) */
+  onFill?: () => void;
 }
 
 // Geometry, in a viewBox 320 wide. Wide rounded bars (Figma Prototypes 14:604 / 14:750, 05/12).
@@ -55,7 +57,7 @@ const onKeys = (fn: () => void) => (ev: KeyboardEvent) => {
  * Nights in violet, perfect nights in a gold gradient. Naps (05/12): one small rounded line per nap
  * under the column, above the day letter, in the colour of the night.
  */
-export function SleepChart({ monday, today, nights, frozenDays = [], naps, bounds, onPick, onAdd }: Props) {
+export function SleepChart({ monday, today, nights, frozenDays = [], naps, bounds, onPick, onAdd, onFill }: Props) {
   const win = windowOf(bounds);
   const px = G.h / win.len;
   const bottom = G.top + G.h;
@@ -154,6 +156,18 @@ export function SleepChart({ monday, today, nights, frozenDays = [], naps, bound
             <g key={d}>
               <g className="add-night" role="button" tabIndex={0} aria-label="Ajouter mon temps de sommeil" onClick={onAdd} onKeyDown={onKeys(onAdd)}>
                 {column}{shape}{sel}
+              </g>
+              {napRects}
+              {txt}
+            </g>
+          );
+        }
+        if (d === today - 1 && !n && onFill) {
+          return (
+            <g key={d}>
+              <g className="add-night" role="button" tabIndex={0} aria-label={`${label} : remplir ma nuit`} onClick={onFill} onKeyDown={onKeys(onFill)}>
+                {column}{shape}
+                {!frozenDays.includes(d) && <path d={`M${cx - 6} ${G.top + G.h / 2}h12M${cx} ${G.top + G.h / 2 - 6}v12`} stroke="var(--ink-muted)" strokeWidth={2} strokeLinecap="round" pointerEvents="none" />}
               </g>
               {napRects}
               {txt}

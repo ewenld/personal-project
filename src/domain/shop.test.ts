@@ -1,4 +1,4 @@
-import { emptyState, addNight, addNap, addNightWithFreeze, dayFreezeOffer, freezeOffer, freezeYesterday } from './state.ts';
+import { emptyState, addNight, addNap, addNightWithFreeze, dayFreezeOffer, fillOffer, fillYesterday, freezeOffer, freezeYesterday } from './state.ts';
 import { gaugeNow } from './scoring.ts';
 import { freezeInReserve, freezeWait, balanceOf, buy, earnedPts, fmtPts } from './shop.ts';
 
@@ -63,6 +63,30 @@ describe('gel de série (Ewen, 28/12)', () => {
     expect([res(s, 0).freeze, res(s, 0).cells, res(s, 0).simBonus, res(s, 0).pts]).toEqual(['night', 4, 0, 65]);
     expect([res(s, 1).freeze, res(s, 1).cells, res(s, 1).pts]).toEqual([undefined, 5, 140]);
     expect(res(from([LATE, P], false), 1).cells).toBe(2); // without it: 4 − 3 + 1
+  });
+
+  it('fills the forgotten night of yesterday with one gel (Ewen, 29/12)', () => {
+    const s = from([P, P], false); // D .. D + 5, yesterday D + 6 not saved
+    const T = D + 7;
+    expect(fillOffer(s, T)).toEqual({ price: 50, frozen: false });
+    const ok = fillYesterday(s, T, ...P).state!;
+    expect([ok.nights[T - 1].res.cells, ok.purchases!.length, freezeInReserve(ok), fillOffer(ok, T)]).toEqual([5, 1, false, null]);
+    // far from the window: the same gel keeps the gauge, and counts once
+    const late = fillYesterday(s, T, ...LATE).state!;
+    expect([late.nights[T - 1].res.freeze, late.nights[T - 1].res.cells, late.frozenDays, freezeInReserve(buy({ ...late, bonuses: { 0: 999 } }, 'gel', T + 6).state!)]).toEqual(['night', 5, [], true]);
+    // already frozen on opening: filled without paying again
+    const frozen = freezeYesterday(s, T).state!;
+    expect(fillOffer(frozen, T)).toEqual({ price: 0, frozen: true });
+    expect(fillYesterday(frozen, T, ...P).state!.purchases!.length).toBe(1);
+    // same night of today, whether yesterday was filled before or after
+    const before = addNight(ok, T, ...P).state!;
+    const after = fillYesterday(addNight(s, T, ...P).state!, T, ...P).state!;
+    expect([after.nights, after.frozenDays]).toEqual([before.nights, before.frozenDays]);
+    // one gel a week, and nothing before the first night
+    const next = addNight(ok, T, ...P).state!;
+    expect(fillOffer(next, T + 2)).toEqual({ wait: 5, missing: 0 });
+    expect(fillYesterday(next, T + 2, ...P).state).toBeNull();
+    expect(fillOffer(emptyState(T), T)).toBeNull();
   });
 
   it('proposes to freeze yesterday on opening, and the gauge skips it (Ewen, 29/12)', () => {

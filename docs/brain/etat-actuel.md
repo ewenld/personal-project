@@ -27,7 +27,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Fenêtre de 7 h au moins ; un message propose de la rallonger de 15 min après 4 jours réguliers sur 5, jusqu'à 9 h ([[E-148]], [[E-149]]), ou de la modifier (modale préremplie, coucher 15 min plus tard) quand 4 nuits sur 7 commencent trop tard pour être régulières ; à l'inscription, on demande les vraies heures du moment ([[E-150]]).
 - Quand la nuit d'hier n'est pas saisie, la première chose affichée à l'ouverture propose de geler ce jour ([[E-151]]).
 - « Gel de série » au shop, 50 pdv (proposition) ; il garde la jauge quand une nuit est loin de la fenêtre ou pas saisie, un seul par semaine ([[E-139]]).
-- On ne saisit que la nuit du jour ([[E-014]]), modifiable jusqu'à minuit ([[E-155]]). Heures arrondies à 10 min ([[E-017]]).
+- On ne saisit que la nuit du jour ([[E-014]]), modifiable jusqu'à minuit ([[E-155]]). Prototype : un gel permet de remplir celle d'hier ([[E-156]]). Heures arrondies à 10 min ([[E-017]]).
 - Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).
 - Compteur de pdv en haut de l'accueil (cœur violet) = tous les pdv gagnés moins ceux échangés au shop ; il ouvre le shop, avec pour l'instant un « Bon pour un cookie » à 1000 pdv, puis 10 000 pdv les suivants ([[E-123]]). Échanger ne touche ni les pdv de la semaine ni le classement (proposition) ([[E-117]]).
 

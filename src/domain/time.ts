@@ -65,6 +65,8 @@ const fmtShortFr = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'sh
 const fmtMonthFr = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 
 /** "Lundi 16 novembre" */
+/** « lundi » */
+export const weekdayName = (day: Day): string => fmtLongFr.formatToParts(dateOf(day)).find((p) => p.type === 'weekday')!.value;
 export const fmtLong = (day: Day): string => cap(fmtLongFr.format(dateOf(day)));
 
 /** "16 nov." */

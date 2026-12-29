@@ -1,4 +1,4 @@
-import type { FreezeOffer } from '../domain/state.ts';
+import type { FillOffer, FreezeOffer } from '../domain/state.ts';
 import { fmtPts } from '../domain/shop.ts';
 import { afterLoss, gaugePct } from '../domain/gauge.ts';
 import { Gauge } from './Gauge.tsx';
@@ -22,6 +22,21 @@ export function FreezeSheet({ offer, error, onUse, onSkip, onClose }: { offer: F
         {offer.price ? `🧊 ${day ? 'Geler hier' : 'Utiliser un gel'} (${fmtPts(offer.price)} pdv)` : '🧊 Utiliser mon gel'}
       </button>
       <button type="button" className="btn secondary" onClick={onSkip}>Perdre {lost} cases</button>
+    </Sheet>
+  );
+}
+
+/** Yesterday's empty column was touched: a gel lets the player fill that night (Ewen, 29/12). It is only spent once the night is saved. */
+export function FillSheet({ offer, night, onUse, onClose }: { offer: FillOffer; night: string; onUse: () => void; onClose: () => void }) {
+  const can = 'price' in offer;
+  return (
+    <Sheet label="Remplir ta nuit" onClose={onClose} className="freeze-sheet" above>
+      <h2>Tu as oublié ta nuit {night} ?</h2>
+      {can ? <p>Utilise un gel pour la remplir maintenant et récolter ses pdv.</p>
+        : offer.wait ? <p>Il te faut un gel pour la remplir. Le prochain est disponible {offer.wait === 1 ? 'demain' : `dans ${offer.wait} jours`}.</p>
+          : <p>Il te faut un gel pour la remplir. Il te manque <b>{fmtPts(offer.missing)} pdv</b>.</p>}
+      {can ? <button type="button" className="btn primary" autoFocus onClick={onUse}>{offer.price ? `🧊 Utiliser un gel (${fmtPts(offer.price)} pdv)` : '🧊 Utiliser mon gel'}</button>
+        : <button type="button" className="btn primary" autoFocus onClick={onClose}>OK</button>}
     </Sheet>
   );
 }

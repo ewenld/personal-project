@@ -10,7 +10,7 @@ import { recapCardWeek, recapTarget, weekHasData } from './domain/state.ts';
 import { compareWeeks, passesLastWeek } from './domain/activity.ts';
 import { badgeOf } from './domain/badge.ts';
 import type { Bounds, Day } from './domain/types.ts';
-import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx } from './domain/time.ts';
+import { avgText, fmtLong, fmtShort, weekRange, weekdayIdx, weekdayName } from './domain/time.ts';
 import { CHART_WIDTH, SleepChart, barX } from './components/SleepChart.tsx';
 import { NapSheet, NightSheet } from './components/NightSheet.tsx';
 import { NapDoneSheet } from './components/NapDoneSheet.tsx';
@@ -30,12 +30,12 @@ import { WindowSheet } from './components/WindowSheet.tsx';
 import { GaugeCard, GaugeCellScreen, GaugeFullScreen } from './components/Gauge.tsx';
 import { cellsBefore, gaugeNow } from './domain/scoring.ts';
 import { GAUGE_CELLS, gaugePct } from './domain/gauge.ts';
-import { FreezeSheet } from './components/FreezeSheet.tsx';
+import { FillSheet, FreezeSheet } from './components/FreezeSheet.tsx';
 import type { FreezeOffer } from './domain/state.ts';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
 import { FeedTab, TabBar } from './components/Feed.tsx';
 
-type Panel = 'none' | 'entry' | 'edit' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'cell' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
+type Panel = 'none' | 'entry' | 'edit' | 'fill' | 'fillEntry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'cell' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
 
 interface Props {
   repo: Repository;
@@ -168,6 +168,8 @@ export function App({ repo, account, onboarding }: Props) {
     if (edit) { setEdited(true); setGoalSeen(celebrated); }
     return null;
   };
+  /** « de dimanche à lundi »: « hier » could be read as last night */
+  const fillNight = `de ${weekdayName(today - 2)} à ${weekdayName(today - 1)}`;
   const editToday = detailDay === today ? () => setPanel('edit') : undefined;
   const afterPts = () => (!edited && detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close());
   /** the night of the day has just filled a cell: a screen before its pdv */
@@ -258,6 +260,7 @@ export function App({ repo, account, onboarding }: Props) {
           </div>
           <SleepChart monday={shown} today={today} nights={state.nights} frozenDays={state.frozenDays} naps={state.naps} bounds={state.bounds}
             onPick={(d) => { setDetailDay(d); setPanel('detail'); }}
+            onFill={app.fillOffer ? () => setPanel('price' in app.fillOffer! && app.fillOffer!.frozen ? 'fillEntry' : 'fill') : undefined}
             onAdd={!past && !derived.todayNight ? () => setPanel('entry') : undefined} />
         </div>
 
@@ -345,6 +348,15 @@ export function App({ repo, account, onboarding }: Props) {
               const offer = app.freezeOffer(bed, wake, panel === 'edit');
               if (offer) { setFreeze({ offer, bed, wake, error: null }); return null; }
               return saveNight(bed, wake);
+            }} />
+        )}
+        {panel === 'fill' && app.fillOffer && <FillSheet offer={app.fillOffer} night={fillNight} onUse={() => setPanel('fillEntry')} onClose={close} />}
+        {panel === 'fillEntry' && (
+          <NightSheet bounds={state.bounds} yesterday={state.nights[today - 2] ?? null} title={`Ma nuit ${fillNight}`} onClose={close}
+            onSave={(bed, wake) => {
+              const err = app.fillYesterday(bed, wake);
+              if (!err) { setDetailDay(today - 1); setPanel('detail'); setFlash(true); }
+              return err;
             }} />
         )}
         {panel === 'nap' && (

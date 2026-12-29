@@ -115,6 +115,9 @@ export function useSleepApp(repo: Repository) {
       const r = S.freezeYesterday(state, today);
       return apply(r.state && night ? S.addNight(r.state, today, night.bed, night.wake) : r);
     },
+    /** Yesterday's forgotten night, to fill with a gel (Ewen, 29/12), or null. */
+    fillOffer: state ? S.fillOffer(state, today) : null,
+    fillYesterday: (bed: string, wake: string) => (state ? apply(S.fillYesterday(state, today, bed, wake)) : 'Chargement…'),
     refuseDayFreeze() { if (state) save({ ...state, freezeNo: today - 1 }); },
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),

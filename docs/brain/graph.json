@@ -3664,6 +3664,28 @@
       "citation": "s'ils sont encore dans le jour où ils viennent de saisir leur nuit, ils peuvent la modifier. […] Mais sans alourdir le parcours initial, tu vois, où tu rentres ta nuit, ça prend 2 secondes",
       "texte": "Une nuit d'un jour passé ne se modifie toujours pas ([[E-014]]).\n\nChoix de Claude, à valider :\n\n- Bouton « Modifier ma nuit » sous « Continuer » (sans fond, même gras : Ewen, 29/12 09:22), sur l'écran des pdv et quand on touche la barre du jour. Rien de plus dans la saisie.\n- Tout est recalculé comme si la nuit n'avait pas été saisie (pdv, jauge), avec la fenêtre du moment de la saisie. Un gel utilisé pour elle revient en réserve.\n- Les vagues et les commentaires restent.\n- Vu dans le prototype, puis « Go en prod » (Ewen, 29/12 09:23).",
       "remplace_par": []
+    },
+    {
+      "id": "E-156",
+      "titre": "Un gel permet de remplir la nuit d'hier oubliée",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T10:30+01:00",
+      "sujet": "points",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJTAi7ezTD44icJpmkV3rHcD",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "precise": [
+        "E-014",
+        "E-151"
+      ],
+      "dans": [
+        "prototype"
+      ],
+      "citation": "quand un utilisateur clique sur la nuit précédente parce qu'il a oublié de la remplir, alors on lui propose d'utiliser un gel pour lui permettre de remplir sa nuit de nouveau.",
+      "texte": "Choix de Claude, à valider :\n\n- Hier seulement, et pas avant la première nuit du joueur. Un petit « + » dans la barre vide.\n- Le gel n'est dépensé qu'à l'enregistrement. Hier déjà gelé à l'ouverture : on remplit sans repayer.\n- Le même gel protège la jauge si cette nuit est loin de la fenêtre. La nuit d'aujourd'hui, si elle est saisie, est recalculée.\n- Pas de gel possible : le message dit dans combien de jours, ou combien de pdv il manque.\n- Pas encore fait côté serveur (à faire avant la prod).",
+      "remplace_par": []
     }
   ]
 }

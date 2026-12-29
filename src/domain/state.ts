@@ -82,6 +82,41 @@ export function editNight(s: AppState, day: Day, bed: string, wake: string, useF
   return r.state ? { state: { ...r.state, bounds: s.bounds }, error: null } : r;
 }
 
+/** Filling yesterday's forgotten night with a « Gel de série » (Ewen, 29/12 10:30). `price`: 0 with a gel in reserve or already
+ * used for that day; `wait` / `missing`: why no gel can be had (days to wait, pdv missing). */
+export type FillOffer = { price: number; frozen: boolean } | { wait: number; missing: number };
+
+/** Null when yesterday is saved, or before the player's first night. */
+export function fillOffer(s: AppState, today: Day): FillOffer | null {
+  const day = today - 1;
+  if (s.nights[day] || !Object.keys(s.nights).some((d) => Number(d) < day)) return null;
+  if (s.frozenDays?.includes(day)) return { price: 0, frozen: true };
+  const price = freezePrice(s, today);
+  if (price !== null) return { price, frozen: false };
+  return { wait: freezeWait(s, today), missing: Math.max(0, priceOf(s, itemOf('gel')!) - balanceOf(s)) };
+}
+
+/**
+ * Saves yesterday's night with a gel, bought on the spot when none is in reserve. The same gel also keeps the gauge when that
+ * night is far from the window, so filling never costs more cells than freezing the day. Today's night, if saved, is computed again.
+ */
+export function fillYesterday(s: AppState, today: Day, bed: string, wake: string): Result {
+  const day = today - 1;
+  const offer = fillOffer(s, today);
+  if (!offer || !('price' in offer)) return { state: null, error: 'Cette nuit ne peut plus être remplie.' };
+  const got = offer.frozen || freezeInReserve(s) ? { state: s, error: null } : buy(s, 'gel', today);
+  if (!got.state) return { state: null, error: got.error! };
+  // the gel used for the day goes to its night
+  const frozenDays = (s.frozenDays ?? []).filter((d) => d !== day);
+  const r = addNight({ ...got.state, frozenDays }, day, bed, wake, false, true);
+  if (!r.state) return r;
+  const next: AppState = r.state.nights[day].res.freeze ? r.state : { ...r.state, frozenDays: [...frozenDays, day] };
+  const last = s.nights[today];
+  if (!last) return { state: next, error: null };
+  const res = evaluateNight(last, today, withoutNight(next, today).nights, last.bounds, !!last.res.freeze, next.frozenDays);
+  return { state: { ...next, nights: { ...next.nights, [today]: { ...last, res } } }, error: null };
+}
+
 /** Saves a nap of `day` (2 per day at most). */
 export function addNap(s: AppState, day: Day, start: string, end: string, demo = false): Result {
   const a = parseHM(start);

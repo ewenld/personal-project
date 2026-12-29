@@ -1,8 +1,8 @@
 // The window moves by 15 min (Ewen, 29/12): longer each time 4 of the last 5 days are regular, up to 9 h; later when
-// more than half of the last 5 nights start over an hour late, so that it stays within reach.
+// 4 of the last 7 nights start too late to be regular, so that it stays within reach.
 import type { AppState, Bounds, Day, Night } from './types.ts';
 import { MIN_WINDOW, windowOf } from './nights.ts';
-import { isRegular } from './scoring.ts';
+import { isRegular, regularGap } from './scoring.ts';
 
 /** Days looked at, and regular days needed among them (Ewen, 29/12). */
 const LAST = 5;
@@ -10,9 +10,9 @@ const REGULAR = 4;
 /** « Garder mes heures »: no new message before this many days (proposal of Claude). */
 const ASK_AGAIN = 14;
 const STEP = 15;
-/** Going to bed more than this after the evening bound is late, for at least 3 of the last 5 nights (Ewen, 29/12). */
-const LATE_AFTER = 60;
-const LATE = 3;
+/** Nights looked at to go later, and nights off among them (Ewen, 29/12: « 4/7 nuits »). */
+const LATE_LAST = 7;
+const LATE = 4;
 /** Extensions stop at 9 h: enough room for 8 h of sleep (proposal of Claude). */
 const GOAL_MAX = 9 * 60;
 
@@ -33,14 +33,14 @@ function extendOffer(s: AppState, today: Day): ExtendOffer | null {
   return { kind: 'extend', bounds: { start: (ws - by + 1440) % 1440, end: s.bounds.end }, by, regular };
 }
 
-/** 3 of the last 5 nights saved with this window start over 1 h late, the last one included: bedtime 15 min later. The morning moves only to keep 7 h. */
+/** 4 of the last 7 nights saved with this window (14 days at most) start too late to be regular, the last one included: bedtime 15 min later. The morning moves only to keep 7 h. */
 function laterOffer(s: AppState, today: Day): LaterOffer | null {
   const since = s.windowPlan?.since ?? -Infinity;
   const { ws, len } = windowOf(s.bounds);
   const last: Night[] = [];
-  for (let d = today; d > today - 10 && d > since && last.length < LAST; d--) if (s.nights[d]) last.push(s.nights[d]);
-  const late = (n: Night) => n.bed > ws + LATE_AFTER;
-  if (last.length < LAST || !late(last[0]) || last.filter(late).length < LATE) return null;
+  for (let d = today; d > today - 14 && d > since && last.length < LATE_LAST; d--) if (s.nights[d]) last.push(s.nights[d]);
+  const late = (n: Night) => n.bed > ws + regularGap(s.bounds);
+  if (last.length < LATE_LAST || !late(last[0]) || last.filter(late).length < LATE) return null;
   return { kind: 'later', bounds: { start: (ws + STEP) % 1440, end: (ws + STEP + Math.max(MIN_WINDOW, len - STEP)) % 1440 }, by: STEP };
 }
 

@@ -25,16 +25,17 @@ describe('15 min minutes (Ewen, 29/12)', () => {
     expect(setBounds(s, { start: 22 * 60, end: 8 * 60 }).state!.windowPlan).toBeUndefined();
   });
 
-  it('moves the window 15 min later, never under 7 h, when 3 of 5 nights start over 1 h late', () => {
-    const at = (...beds: string[]) => windowOffer(add(emptyState(D, { start: 23 * 60, end: 7 * 60 }), D, beds.map((b) => [b, '07:30'])), D + beds.length - 1);
-    const L = '00:10', OK = '00:00';
-    expect(at(OK, L, OK, L, L)).toEqual({ kind: 'later', by: 15, bounds: { start: 23 * 60 + 15, end: 7 * 60 } });
-    expect([at(L, L, L, L, OK), at(OK, OK, OK, L, L), at(L, L, L, L)]).toEqual([null, null, null]);
-    // then 5 nights with the new window before the next message
-    let s = acceptOffer(add(emptyState(D, { start: 23 * 60, end: 7 * 60 }), D, five('01:30', '08:00')), D + 4);
-    s = add(s, D + 5, five('01:30', '08:00'));
-    expect([windowOffer(s, D + 8), windowOffer(s, D + 9)?.kind, len(s)]).toEqual([null, 'later', 465]);
-    expect(windowOffer(add(emptyState(D, { start: 0, end: 420 }), D, five('01:30', '08:00')), D + 4)?.bounds).toEqual({ start: 15, end: 435 });
+  it('moves bedtime 15 min later, never under 7 h, when 4 of 7 nights start too late', () => {
+    const w8 = { start: 23 * 60, end: 7 * 60 };
+    const at = (...beds: string[]) => windowOffer(add(emptyState(D, w8), D, beds.map((b) => [b, '07:30'])), D + beds.length - 1);
+    const L = '00:00', OK = '23:50'; // 50 min of room for 8 h
+    expect(at(OK, L, OK, L, OK, L, L)).toEqual({ kind: 'later', by: 15, bounds: { start: 23 * 60 + 15, end: 7 * 60 } });
+    expect([at(L, L, L, L, L, L, OK), at(OK, L, OK, L, OK, OK, L), at(L, L, L, L, L, L)]).toEqual([null, null, null]);
+    // then 7 nights with the new window before the next message
+    const late = (n: number): Pair[] => Array.from({ length: n }, () => ['01:30', '08:00']);
+    const s = add(acceptOffer(add(emptyState(D, w8), D, late(7)), D + 6), D + 7, late(7));
+    expect([windowOffer(s, D + 12), windowOffer(s, D + 13)?.kind, len(s)]).toEqual([null, 'later', 465]);
+    expect(windowOffer(add(emptyState(D, { start: 0, end: 420 }), D, late(7)), D + 6)?.bounds).toEqual({ start: 15, end: 435 });
   });
 
   it('starts from the real hours, 7 h at least', () => {

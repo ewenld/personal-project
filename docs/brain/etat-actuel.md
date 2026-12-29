@@ -24,7 +24,7 @@ Ce qui est vrai aujourd'hui (mis à jour le 29/11/2026 au soir). Chaque ligne re
 - Les 70 % se calculent sur la durée de la fenêtre ([[E-011]]).
 - Les bonus +50 et +10 se cumulent ([[E-013]], [[E-096]]).
 - Prototype seulement : nuit parfaite +10 % des pdv des heures dormies ([[E-140]]) ; jauge de régularité de 5 cases, une par nuit à moins de 10 % de sa fenêtre des deux bornes ([[E-146]], [[E-148]]), +10 % à +30 %, et 3 cases perdues (proposition) pour les autres ([[E-143]]) ; plus de retour dans les rails ([[E-144]]) ; jauge vide après une nuit pas régulière : première case sans bonus (proposition).
-- Prototype seulement : fenêtre de 7 h au moins ; un message propose de la rallonger de 15 min après 4 jours réguliers sur 5, jusqu'à 9 h ([[E-148]], [[E-149]]), ou de décaler le coucher de 15 min plus tard quand 3 nuits sur 5 commencent plus d'1 h après la borne du soir ; à l'inscription, on demande les vraies heures du moment ([[E-150]]).
+- Prototype seulement : fenêtre de 7 h au moins ; un message propose de la rallonger de 15 min après 4 jours réguliers sur 5, jusqu'à 9 h ([[E-148]], [[E-149]]), ou de décaler le coucher de 15 min plus tard quand 4 nuits sur 7 commencent trop tard pour être régulières ; à l'inscription, on demande les vraies heures du moment ([[E-150]]).
 - Prototype seulement : « Gel de série » au shop, 50 pdv (proposition) ; il garde la série quand une nuit est décalée, ratée ou pas saisie ([[E-139]]).
 - On ne saisit que la nuit du jour, une fois, sans correction ([[E-014]]). Heures arrondies à 10 min ([[E-017]]).
 - Points figés à la saisie : changer les bornes ne recalcule rien ([[E-016]]).

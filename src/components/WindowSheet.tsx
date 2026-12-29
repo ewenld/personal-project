@@ -6,7 +6,7 @@ import { Sheet } from './Sheet.tsx';
 const range = (b: Bounds) => `${fmtClock(b.start)} → ${fmtClock(b.end)}`;
 
 /**
- * After the night of the day (Ewen, 29/12): 4 of the last 5 are regular, or 3 start late. `onNo`: keep the window; `onClose` (cross, tap outside): asked again tomorrow.
+ * After the night of the day (Ewen, 29/12): 4 of the last 5 are regular, or 4 of the last 7 start late. `onNo`: keep the window; `onClose` (cross, tap outside): asked again tomorrow.
  */
 export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: WindowOffer; bounds: Bounds; onYes: () => void; onNo: () => void; onClose: () => void }) {
   const next = <b>{range(offer.bounds)}</b>;
@@ -20,7 +20,7 @@ export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: Wi
       ) : (
         <>
           <h2>On décale ton objectif<br />de coucher de {offer.by} min ?</h2>
-          <p>En ce moment, tu te couches souvent plus d’1h après ton heure. Un bon objectif, c’est un objectif atteignable : ta fenêtre passe à {next}.</p>
+          <p>En ce moment, tu te couches souvent bien après ton heure. Un bon objectif, c’est un objectif atteignable : ta fenêtre passe à {next}.</p>
         </>
       )}
       <button type="button" className="btn primary" autoFocus onClick={onYes}>{offer.kind === 'extend' ? 'Ajouter' : 'Décaler de'} {offer.by} min</button>

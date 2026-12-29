@@ -55,6 +55,8 @@ describe('nights', () => {
   it('refuses nights over 16 h and bounds over 16 h', () => {
     expect(addNight(emptyState(MON), MON, '12:00', '07:00').error).toBe('Plus de 16h de sommeil : vérifie tes heures.');
     expect(setBounds(emptyState(MON), { start: 14 * 60, end: 8 * 60 }).error).toBe('La fenêtre fait 16h au plus.');
+    expect(setBounds(emptyState(MON), { start: 60, end: 7 * 60 }).error).toBe('La fenêtre fait 7h au moins.');
+    expect(setBounds(emptyState(MON), { start: 0, end: 7 * 60 }).error).toBeNull();
   });
 
   it('keeps the points of saved nights when the bounds change', () => {
@@ -65,13 +67,13 @@ describe('nights', () => {
 });
 
 describe('regularity', () => {
-  it('is up to 1 h from each bound of the window; earlier to bed or later up is fine (Ewen, 29/12)', () => {
+  it('is up to 10 % of the window from each bound (1 h for 10 h); earlier to bed or later up is fine (Ewen, 29/12)', () => {
     const ok = (bed: string, wake: string, b = bounds) => isRegular(toNight(bed, wake), b);
     expect([ok('23:00', '07:00'), ok('20:00', '10:00'), ok('22:00', '08:00')]).toEqual([true, true, true]);
     expect([ok('23:10', '08:00'), ok('22:00', '06:50'), ok('00:00', '08:00')]).toEqual([false, false, false]);
-    // your own window decides, also when it starts after midnight
+    // 8h30 window: 50 min, also when it starts after midnight
     const late = { start: 30, end: 9 * 60 };
-    expect([ok('01:30', '08:00', late), ok('01:40', '09:00', late)]).toEqual([true, false]);
+    expect([ok('01:20', '08:10', late), ok('01:30', '09:00', late), ok('01:20', '08:00', late)]).toEqual([true, false, false]);
   });
 
   it('says what fills a cell, with your window', () => {

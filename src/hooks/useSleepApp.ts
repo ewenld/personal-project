@@ -3,6 +3,7 @@ import { SHOW_SIMULATION } from '../config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Bounds, Day } from '../domain/types.ts';
 import { boostBadge, weekStats } from '../domain/scoring.ts';
+import { acceptOffer, declineOffer, windowOffer } from '../domain/window.ts';
 import * as S from '../domain/state.ts';
 import { buy } from '../domain/shop.ts';
 import { dayNum, mondayOf } from '../domain/time.ts';
@@ -106,6 +107,10 @@ export function useSleepApp(repo: Repository) {
     addTodayNightFrozen: (bed: string, wake: string) => (state ? apply(S.addNightWithFreeze(state, today, bed, wake)) : 'Chargement…'),
     addTodayNap: (start: string, end: string) => (state ? apply(S.addNap(state, today, start, end)) : 'Chargement…'),
     setBounds: (b: Bounds) => (state ? apply(S.setBounds(state, b)) : 'Chargement…'),
+    /** Message about your window (Ewen, 29/12). */
+    windowOffer: state ? windowOffer(state, today) : null,
+    acceptWindow() { if (state) save(acceptOffer(state, today)); },
+    declineWindow() { if (state) save(declineOffer(state, today)); },
     /** Trades pdv for a shop item (Ewen, 17/12); returns the error message, or null. */
     buy: (itemId: string) => (state ? apply(buy(state, itemId, today)) : 'Chargement…'),
     evening,
@@ -131,6 +136,10 @@ export function useSleepApp(repo: Repository) {
     loadGaugeDemo() {
       setSimEvening(false);
       save(S.gaugeDemoState(dayNum(new Date())));
+    },
+    loadOutsideDemo() {
+      setSimEvening(false);
+      save(S.outsideDemoState(dayNum(new Date())));
     },
     nextDay() {
       setSimEvening(false);

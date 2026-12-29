@@ -1,7 +1,8 @@
 import type { Bounds, NightTimes } from './types.ts';
 import { parseHM, round10 } from './time.ts';
 
-/** Bounds are 16 h at most, nights 16 h at most. */
+/** Bounds are 7 h at least (Ewen, 29/12) and 16 h at most, nights 16 h at most. */
+export const MIN_WINDOW = 7 * 60;
 export const MAX_WINDOW = 16 * 60;
 export const MAX_NIGHT = 16 * 60;
 
@@ -41,5 +42,6 @@ export function nightError(n: NightTimes): string | null {
 
 export function boundsError(b: Bounds): string | null {
   const len = windowOf(b).len;
+  if (len < MIN_WINDOW) return 'La fenêtre fait 7h au moins.';
   return len > MAX_WINDOW ? 'La fenêtre fait 16h au plus.' : null;
 }

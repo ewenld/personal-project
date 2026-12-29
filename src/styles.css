@@ -893,3 +893,12 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 @keyframes goal-ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 @keyframes goal-spark { from { transform: rotate(var(--a)) translateX(30px) scale(1.4); opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--far)) scale(0); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .goal *, .goal { animation: none !important; transition: none !important; } .burst { display: none; } }
+
+/* Ajuster sa fenêtre (Ewen, 29/12) */
+.window-card { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: var(--panel); border: 1px solid rgba(126,231,255,.45); text-align: left; }
+.window-card h2 { margin: 0; font: 800 17px/23px var(--font-ds); color: var(--ink); text-transform: none; letter-spacing: 0; }
+.window-card p { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.window-card p b { color: var(--ink); }
+.window-card .wc-btns { display: flex; flex-direction: column; gap: 8px; }
+.window-card .btn { width: 100%; flex: none; }
+.window-card .btn.secondary { background: transparent; border-color: var(--panel-line); color: var(--ink); }

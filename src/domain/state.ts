@@ -65,7 +65,7 @@ export function addNap(s: AppState, day: Day, start: string, end: string, demo =
 /** New bounds apply to the next nights; saved nights keep their points. */
 export function setBounds(s: AppState, bounds: Bounds): Result {
   const error = boundsError(bounds);
-  return error ? { state: null, error } : { state: { ...s, bounds }, error: null };
+  return error ? { state: null, error } : { state: { ...s, bounds, windowPlan: undefined }, error: null };
 }
 
 export const hasDemo = (s: AppState): boolean =>
@@ -170,6 +170,15 @@ export function gaugeDemoState(realToday: Day): AppState {
     ['23:00', '07:10'], ['22:40', '07:20'], ['22:00', '08:00'], ['22:30', '07:20'],
   ];
   list.forEach(([bed, wake], i) => { s = addNight(s, fri - 11 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
+/** Example (simulation): a Friday after 5 nights at much the same hours, outside the window. */
+export function outsideDemoState(realToday: Day): AppState {
+  const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
+  let s: AppState = { ...emptyState(fri), simDays: fri - realToday };
+  const list: [string, string][] = [['01:10', '07:00'], ['01:00', '07:00'], ['00:50', '07:00'], ['01:00', '07:10'], ['01:00', '07:00'], ['01:10', '07:10']];
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 6 + i, bed, wake, true).state ?? s; });
   return s;
 }
 

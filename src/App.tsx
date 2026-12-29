@@ -25,6 +25,7 @@ import { WeekRecap } from './components/WeekRecap.tsx';
 import { ActionCard, BoostPill } from './components/ActionCard.tsx';
 import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx';
 import { FriendHome } from './components/FriendHome.tsx';
+import { WindowCard } from './components/WindowCard.tsx';
 import { GaugeCard, GaugeFullScreen } from './components/Gauge.tsx';
 import { cellsBefore, gaugeNow } from './domain/scoring.ts';
 import { GAUGE_CELLS } from './domain/gauge.ts';
@@ -161,6 +162,7 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { resetUi(); setForceRecap(true); }}>Revoir le récap</button>
       <button className="link" onClick={() => { app.loadAheadDemo(); resetUi(); setTab('home'); setPanel('entry'); }}>Mieux que la semaine dernière</button>
       <button className="link" onClick={() => { app.loadGaugeDemo(); resetUi(); setTab('home'); }}>Jauge à 4 cases</button>
+      <button className="link" onClick={() => { app.loadOutsideDemo(); resetUi(); setTab('home'); }}>Nuits hors des bornes</button>
       <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Voir l'animation de la jauge</button>
     </div>
   );
@@ -235,6 +237,7 @@ export function App({ repo, account, onboarding }: Props) {
           {showBoost && <p className="boost-line"><BoostPill /></p>}
           <p className="sub">{avgTxt}</p>
         </section>
+        {!past && app.windowOffer && <WindowCard offer={app.windowOffer} bounds={state.bounds} onYes={app.acceptWindow} onNo={app.declineWindow} />}
         {!past && <GaugeCard bounds={state.bounds} {...gaugeNow(today, state.nights)} />}
 
         {app.syncError && (

@@ -1,17 +1,17 @@
 // Points (pdv) rules. Pure TypeScript so the same file can later run on the
 // server to compute the ladder and prevent cheating.
 import type { Bounds, Day, Nap, NapResult, Night, NightResult, NightTimes } from './types.ts';
-import { inWindow, windowOf } from './nights.ts';
+import { MIN_WINDOW, inWindow, windowOf } from './nights.ts';
 import { GAUGE_CELLS, afterLoss, gaugePct } from './gauge.ts';
-import { pad, weekdayIdx, mondayOf } from './time.ts';
+import { pad, round10, weekdayIdx, mondayOf } from './time.ts';
 
 export const RULES = {
   /** pdv per hour slept inside the window */
   perHourIn: 10,
   /** pdv per hour slept outside the window */
   perHourOut: 5,
-  /** a night is regular up to this many minutes from each bound of the window (Ewen, 29/12) */
-  regularGap: 60,
+  /** a night is regular up to this share of the window from each bound (Ewen, 29/12): 1 h for 10 h, 40 min for 7 h */
+  regularGap: 0.1,
   /** a gauge with fewer cells is not worth a « Gel de série » (proposal of Claude, 28/12) */
   freezeMinCells: 3,
   /** a perfect night adds this share of the pdv of the hours slept (Ewen, 28/12; was +50 pdv) */
@@ -27,13 +27,14 @@ export const RULES = {
 
 type Nights = Record<string, Night>;
 
-/**
- * A regular night: in bed at most 1 h after the evening bound and up at most 1 h before the morning one
- * (Ewen, 29/12: « être à moins d'une heure de la fenêtre tout simplement »). Earlier to bed or later up is fine.
- */
+/** Minutes allowed after the evening bound and before the morning one: 10 % of the window, rounded to 10 min. */
+export const regularGap = (b: Bounds): number => round10(windowOf(b).len * RULES.regularGap);
+
+/** A regular night: close to both bounds of the window (Ewen, 29/12). Earlier to bed or later up is fine. */
 export function isRegular(night: NightTimes, bounds: Bounds): boolean {
   const win = windowOf(bounds);
-  return night.bed <= win.ws + RULES.regularGap && night.wake >= win.we - RULES.regularGap;
+  const gap = regularGap(bounds);
+  return night.bed <= win.ws + gap && night.wake >= win.we - gap;
 }
 
 /** Regular nights in a row up to `day`, for nights saved before the gauge. */
@@ -63,7 +64,7 @@ export function gaugeNow(today: Day, nights: Nights): { cells: number; atRisk: b
 }
 
 /** The whole window slept. */
-export const fullNight = (n: Night | undefined): boolean => !!n && n.res.inWin >= n.res.winLen;
+export const fullNight = (n: Night | undefined): boolean => !!n && n.res.winLen >= MIN_WINDOW && n.res.inWin >= n.res.winLen;
 
 /** Perfect week: the 7 nights saved, each with 100 % of the window slept (regularity not required). */
 export function perfectWeek(monday: Day, nights: Nights): boolean {
@@ -133,7 +134,7 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
   }
   // Perfect night: the whole window slept (in bed by the evening bound, up after the morning one).
   // No regularity needed, so the first night can be perfect too (Ewen, 06/12).
-  const perfect = inWin >= win.len;
+  const perfect = win.len >= MIN_WINDOW && inWin >= win.len;
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const perfectBonus = perfect ? Math.round((ptsIn + ptsOut) * RULES.perfectShare) : 0;
@@ -223,7 +224,7 @@ export function weekStats(monday: Day, today: Day, nights: Nights, naps: Record<
 
 /** What fills a cell of the gauge, with your own window: « Couche-toi à 23h au plus tard et lève-toi à 7h au plus tôt ». */
 export const regularAdvice = (b: Bounds): string =>
-  `Couche-toi à ${fmtClock(b.start + RULES.regularGap)} au plus tard et lève-toi à ${fmtClock(b.end - RULES.regularGap)} au plus tôt`;
+  `Couche-toi à ${fmtClock(b.start + regularGap(b))} au plus tard et lève-toi à ${fmtClock(b.end - regularGap(b))} au plus tôt`;
 
 /** 30 -> "00h30", 360 -> "6h", 1410 -> "23h30": bed and wake times in the night sentence (Ewen, 02/12) */
 export const fmtClock = (m: number): string => {

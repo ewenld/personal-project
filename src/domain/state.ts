@@ -97,20 +97,22 @@ export function fillOffer(s: AppState, today: Day): FillOffer | null {
 }
 
 /**
- * Saves yesterday's night with a gel, bought on the spot when none is in reserve. The same gel also keeps the gauge when that
- * night is far from the window, so filling never costs more cells than freezing the day. Today's night, if saved, is computed again.
+ * Saves yesterday's night with a gel, bought on the spot when none is in reserve. It is a frozen night (Ewen, 29/12 10:33):
+ * the pdv of the hours slept, without bonus, and a gauge that does not move. Today's night, if saved, is computed again.
  */
 export function fillYesterday(s: AppState, today: Day, bed: string, wake: string): Result {
   const day = today - 1;
   const offer = fillOffer(s, today);
   if (!offer || !('price' in offer)) return { state: null, error: 'Cette nuit ne peut plus être remplie.' };
+  const times = toNight(bed, wake);
+  const error = nightError(times);
+  if (error) return { state: null, error };
   const got = offer.frozen || freezeInReserve(s) ? { state: s, error: null } : buy(s, 'gel', today);
   if (!got.state) return { state: null, error: got.error! };
   // the gel used for the day goes to its night
   const frozenDays = (s.frozenDays ?? []).filter((d) => d !== day);
-  const r = addNight({ ...got.state, frozenDays }, day, bed, wake, false, true);
-  if (!r.state) return r;
-  const next: AppState = r.state.nights[day].res.freeze ? r.state : { ...r.state, frozenDays: [...frozenDays, day] };
+  const night: Night = { ...times, bounds: { ...s.bounds }, res: evaluateNight(times, day, s.nights, s.bounds, 'day', frozenDays) };
+  const next: AppState = { ...got.state, frozenDays, nights: { ...s.nights, [day]: night } };
   const last = s.nights[today];
   if (!last) return { state: next, error: null };
   const res = evaluateNight(last, today, withoutNight(next, today).nights, last.bounds, !!last.res.freeze, next.frozenDays);

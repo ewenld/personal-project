@@ -58,7 +58,7 @@ export function gaugeNow(today: Day, nights: Nights, frozen: Day[] = []): { cell
 }
 
 /** The whole window slept. */
-export const fullNight = (n: Night | undefined): boolean => !!n && n.res.winLen >= MIN_WINDOW && n.res.inWin >= n.res.winLen;
+export const fullNight = (n: Night | undefined): boolean => !!n && n.res.freeze !== 'day' && n.res.winLen >= MIN_WINDOW && n.res.inWin >= n.res.winLen;
 
 /** Perfect week: the 7 nights saved, each with 100 % of the window slept (regularity not required). */
 export function perfectWeek(monday: Day, nights: Nights): boolean {
@@ -105,7 +105,7 @@ export function boostBadge(today: Day, evening: boolean, nights: Nights): boolea
  * Points of a night, frozen when the night is saved. `nights` holds the nights already saved.
  * `useFreeze`: the player accepted to use a « Gel de série » (Ewen, 28/12: only proposed when cells would be lost).
  */
-export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, useFreeze = false, frozen: Day[] = []): NightResult {
+export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bounds: Bounds, useFreeze: boolean | 'day' = false, frozen: Day[] = []): NightResult {
   const win = windowOf(bounds);
   const dur = night.wake - night.bed;
   const inWin = inWindow(night, bounds);
@@ -125,20 +125,22 @@ export function evaluateNight(night: NightTimes, day: Day, nights: Nights, bound
     prevMissing = !prev && !frozen.includes(day - 1);
     if (canFreeze && !prevMissing && !regular) freeze = 'night';
   }
+  const filled = useFreeze === 'day';
+  if (filled) freeze = 'day';
   // Perfect night: the whole window slept (in bed by the evening bound, up after the morning one).
   // No regularity needed, so the first night can be perfect too (Ewen, 06/12).
-  const perfect = win.len >= MIN_WINDOW && inWin >= win.len;
+  const perfect = !filled && win.len >= MIN_WINDOW && inWin >= win.len;
   const ptsIn = (inWin / 60) * RULES.perHourIn;
   const ptsOut = (outside / 60) * RULES.perHourOut;
   const perfectBonus = perfect ? Math.round((ptsIn + ptsOut) * RULES.perfectShare) : 0;
   // Share of the pdv of the hours slept (not of the perfect night bonus), growing with the gauge.
   // A regular night fills a cell; another one loses 3, except with a « Gel de série ».
-  const from = freeze ? kept : before.cells;
-  const cells = regular ? Math.min(GAUGE_CELLS, from + 1) : freeze ? from : afterLoss(from);
+  const from = freeze === 'night' ? kept : before.cells;
+  const cells = filled ? from : regular ? Math.min(GAUGE_CELLS, from + 1) : freeze ? from : afterLoss(from);
   const cellsLost = kept > cells ? kept - cells : 0;
   // Empty gauge after a night that was not regular: the first cell fills without a bonus, so that swinging between short
   // and long nights does not pay (proposal of Claude, 28/12). A night saved before the gauge does not count.
-  const pct = regular && !(from === 0 && prev?.res.cells !== undefined && !isRegular(prev, prev.bounds)) ? gaugePct(cells) : 0;
+  const pct = !filled && regular && !(from === 0 && prev?.res.cells !== undefined && !isRegular(prev, prev.bounds)) ? gaugePct(cells) : 0;
   const simBonus = Math.round((ptsIn + ptsOut) * pct / 100);
   const base = ptsIn + ptsOut + simBonus + perfectBonus;
   const boost = boostFor(day, 'night', nights);

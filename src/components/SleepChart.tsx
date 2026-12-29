@@ -99,7 +99,7 @@ export function SleepChart({ monday, today, nights, frozenDays = [], naps, bound
         if (n) {
           const s = clampT(n.bed - win.ws);
           const e = clampT(n.wake - win.ws);
-          const frozen = n.res.freeze === 'night';
+          const frozen = !!n.res.freeze;
           const y = G.top + s * px, h = Math.max(3, (e - s) * px);
           const bar = (
             <>
@@ -116,7 +116,7 @@ export function SleepChart({ monday, today, nights, frozenDays = [], naps, bound
               {napRects}
             </g>
           ) : (
-            <g className="bar" role="button" tabIndex={0} aria-label={`${label} : ${fmtHM(n.bed)} → ${fmtHM(n.wake)}, voir le détail${n.res.freeze === 'night' ? ', nuit gelée' : ''}`}
+            <g className="bar" role="button" tabIndex={0} aria-label={`${label} : ${fmtHM(n.bed)} → ${fmtHM(n.wake)}, voir le détail${n.res.freeze ? ', nuit gelée' : ''}`}
               onClick={open} onKeyDown={onKeys(open)}>
               {/* Whole column is touchable, to tap a short night easily. */}
               {column}

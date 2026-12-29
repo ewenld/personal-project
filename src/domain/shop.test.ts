@@ -69,11 +69,15 @@ describe('gel de série (Ewen, 28/12)', () => {
     const s = from([P, P], false); // D .. D + 5, yesterday D + 6 not saved
     const T = D + 7;
     expect(fillOffer(s, T)).toEqual({ price: 50, frozen: false });
-    const ok = fillYesterday(s, T, ...P).state!;
-    expect([ok.nights[T - 1].res.cells, ok.purchases!.length, freezeInReserve(ok), fillOffer(ok, T)]).toEqual([5, 1, false, null]);
-    // far from the window: the same gel keeps the gauge, and counts once
-    const late = fillYesterday(s, T, ...LATE).state!;
-    expect([late.nights[T - 1].res.freeze, late.nights[T - 1].res.cells, late.frozenDays, freezeInReserve(buy({ ...late, bonuses: { 0: 999 } }, 'gel', T + 6).state!)]).toEqual(['night', 5, [], true]);
+    const ok = fillYesterday(s, T, ...P).state!, y = ok.nights[T - 1].res;
+    // a frozen night: 10 h of pdv, no bonus, and the gauge does not move
+    expect([y.freeze, y.cells, y.pts, y.perfect, ok.purchases!.length, freezeInReserve(ok), fillOffer(ok, T)]).toEqual(['day', 5, 100, false, 1, false, null]);
+    const late = fillYesterday(s, T, ...LATE).state!.nights[T - 1].res;
+    expect([late.freeze, late.cells, late.cellsLost]).toEqual(['day', 5, 0]);
+    // a gauge of 2 cells does not fill either
+    const few = { ...emptyState(D), bonuses: { 0: 99 } };
+    const two = addNight(addNight(few, D, ...P).state!, D + 1, ...P).state!;
+    expect(fillYesterday(two, D + 3, ...P).state!.nights[D + 2].res.cells).toBe(2);
     // already frozen on opening: filled without paying again
     const frozen = freezeYesterday(s, T).state!;
     expect(fillOffer(frozen, T)).toEqual({ price: 0, frozen: true });

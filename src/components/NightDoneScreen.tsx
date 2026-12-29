@@ -51,7 +51,7 @@ export function NightDoneScreen({ night, day, naps = [], friendName, onEdit, onC
   const who = friendName ? `${friendName} a dormi` : 'Tu as dormi';
 
   return (
-    <div className={`night-done${warm ? ' is-gold' : r.freeze === 'night' ? ' is-ice' : ''}`} role="dialog" aria-modal="true" aria-labelledby="ndNum">
+    <div className={`night-done${warm ? ' is-gold' : r.freeze ? ' is-ice' : ''}`} role="dialog" aria-modal="true" aria-labelledby="ndNum">
       <div className="nd-hero">
         {kicker && <p className="nd-kicker">{kicker}</p>}
         <p className="nd-num" id="ndNum">{r.pts}</p>

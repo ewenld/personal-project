@@ -46,7 +46,7 @@ export function GaugeResult({ r, bounds }: { r: NightResult; bounds?: Bounds }) 
       {warm && <p><b>1re case remplie.</b> Ton bonus revient à la prochaine nuit régulière.</p>}
       {!warm && regular && <p>Bonus de régularité <b>+{r.gaugePct}{'\u00a0'}% (+{r.simBonus} pdv)</b></p>}
       {r.prevMissing && !r.freeze && lost > 0 && regular && <p>{plural(lost + 1)} perdues pour hier, 1 regagnée</p>}
-      {r.freeze === 'night' ? <p>Gel de série utilisé : <b>ta jauge ne bouge pas</b></p>
+      {r.freeze ? <p>Gel de série utilisé : <b>ta jauge ne bouge pas</b></p>
         : !regular && lost > 0 && <p><b>{plural(lost)} perdue{lost > 1 ? 's' : ''}</b></p>}
       {!regular && !r.freeze && bounds && <p>{regularAdvice(bounds)} pour remplir une case.</p>}
     </div>

@@ -44,7 +44,7 @@ export function freezeInReserve(state: Pick<AppState, 'purchases' | 'nights' | '
 /** Days to wait before buying another « Gel de série » (0: now). */
 export function freezeWait(state: Pick<AppState, 'nights' | 'frozenDays'>, today: Day): number {
   // a day not saved is frozen the day after
-  const used = [...Object.entries(state.nights).filter(([, n]) => n.res.freeze).map(([d]) => Number(d)), ...(state.frozenDays ?? []).map((d) => d + 1)];
+  const used = [...Object.entries(state.nights).filter(([, n]) => n.res.freeze).map(([d, n]) => Number(d) + (n.res.freeze === 'day' ? 1 : 0)), ...(state.frozenDays ?? []).map((d) => d + 1)];
   return used.length ? Math.max(0, Math.max(...used) + FREEZE_EVERY - today) : 0;
 }
 

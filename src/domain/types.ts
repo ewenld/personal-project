@@ -48,7 +48,8 @@ export interface NightResult {
   /** share earned by a regular night, in % of the pdv of the hours slept */
   gaugePct?: number;
   /** a « Gel de série » was used for this night, too far from the window (a day not saved: AppState.frozenDays) */
-  freeze?: 'night';
+  /** `day`: forgotten, then filled the day after with a gel (Ewen, 29/12 10:33: « une nuit gelée »): the gauge does not move, no bonus */
+  freeze?: 'night' | 'day';
   /** pdv of the regularity bonus: 5 % of the hours' pdv per regular night in a row */
   simBonus: number;
   perfectBonus: number;

@@ -32,7 +32,7 @@ export function FillSheet({ offer, night, onUse, onClose }: { offer: FillOffer; 
   return (
     <Sheet label="Remplir ta nuit" onClose={onClose} className="freeze-sheet" above>
       <h2>Tu as oublié ta nuit {night} ?</h2>
-      {can ? <p>Utilise un gel pour la remplir maintenant et récolter ses pdv.</p>
+      {can ? <p>Utilise un gel pour la remplir maintenant. Tu récoltes ses pdv et ta jauge ne bouge pas.</p>
         : offer.wait ? <p>Il te faut un gel pour la remplir. Le prochain est disponible {offer.wait === 1 ? 'demain' : `dans ${offer.wait} jours`}.</p>
           : <p>Il te faut un gel pour la remplir. Il te manque <b>{fmtPts(offer.missing)} pdv</b>.</p>}
       {can ? <button type="button" className="btn primary" autoFocus onClick={onUse}>{offer.price ? `🧊 Utiliser un gel (${fmtPts(offer.price)} pdv)` : '🧊 Utiliser mon gel'}</button>

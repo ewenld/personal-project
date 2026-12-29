@@ -39,7 +39,7 @@ describe('window message (Ewen, 29/12)', () => {
 
   it('adds 15 min to bedtime after 5 regular nights in a row and a full gauge, then waits after a step back', () => {
     let s = acceptOffer(add(emptyState(D), D, five('01:00', '07:00')), D + 4);
-    expect([len(s), s.windowPlan?.goalLen, windowOffer(s, D + 4)]).toEqual([420, 540, null]);
+    expect([len(s), windowOffer(s, D + 4)]).toEqual([420, null]);
     s = add(s, D + 5, five('01:00', '07:00'));
     expect(windowOffer(s, D + 8)).toBeNull();
     expect(windowOffer(s, D + 9)).toEqual({ kind: 'extend', by: 15, bounds: { start: 15, end: 450 } });
@@ -54,6 +54,12 @@ describe('window message (Ewen, 29/12)', () => {
     expect([windowOffer(back, D + 27), windowOffer(back, D + 28)?.kind]).toEqual([null, 'extend']);
     // choosing the bounds yourself ends the plan
     expect(setBounds(s, { start: 22 * 60, end: 8 * 60 }).state!.windowPlan).toBeUndefined();
+  });
+
+  it('is for every window under 9 h, also set by hand', () => {
+    const at = (start: number, end: number, b: string, w: string) => windowOffer(add(emptyState(D, { start, end }), D, five(b, w)), D + 4)?.kind;
+    expect(at(23 * 60, 7 * 60, '23:00', '07:00')).toBe('extend');
+    expect([at(22 * 60, 7 * 60, '22:00', '07:00'), at(22 * 60, 8 * 60, '22:00', '08:00')]).toEqual([undefined, undefined]);
   });
 
   it('ends at 9 h', () => {

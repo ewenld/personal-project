@@ -47,15 +47,15 @@ function adjustOffer(s: AppState, today: Day): AdjustOffer | null {
   return { kind: 'adjust', usual, bounds };
 }
 
-/** The window was shortened, and the last 5 days are regular with a full gauge: bedtime 15 min earlier. */
+/** The window is under 9 h, and the last 5 days are regular with a full gauge: bedtime 15 min earlier. */
 function extendOffer(s: AppState, today: Day): ExtendOffer | null {
-  const { goalLen, since = -Infinity, growFrom = -Infinity } = s.windowPlan ?? {};
+  const { since = -Infinity, growFrom = -Infinity } = s.windowPlan ?? {};
   const { ws, len } = windowOf(s.bounds);
-  if (!goalLen || len >= goalLen || today < growFrom) return null;
+  if (len >= GOAL_MAX || today < growFrom) return null;
   const end = s.nights[today] ? today : today - 1;
   for (let d = end; d > end - LAST; d--) if (d <= since || !s.nights[d] || !isRegular(s.nights[d], s.bounds)) return null;
   if ((s.nights[end].res.cells ?? 0) < GAUGE_CELLS) return null;
-  const by = Math.min(EXTEND_BY, goalLen - len);
+  const by = Math.min(EXTEND_BY, GOAL_MAX - len);
   return { kind: 'extend', bounds: toBounds(ws - by, len + by), by };
 }
 
@@ -65,15 +65,14 @@ export function windowOffer(s: AppState, today: Day): WindowOffer | null {
 }
 
 /**
- * « Oui »: the new window counts from the next night. The goal is the first length, 9 h at most. Going back to a
+ * « Oui »: the new window counts from the next night. Going back to a
  * shorter window after an extension: no new extension for 14 days, so that the two messages do not alternate.
  */
 export function acceptOffer(s: AppState, today: Day): AppState {
   const offer = windowOffer(s, today);
   if (!offer) return s;
-  const goalLen = s.windowPlan?.goalLen ?? Math.min(GOAL_MAX, windowOf(s.bounds).len);
-  const growFrom = offer.kind === 'adjust' && s.windowPlan?.goalLen ? today + ASK_AGAIN : undefined;
-  return { ...s, bounds: offer.bounds, windowPlan: { goalLen, since: s.nights[today] ? today : today - 1, growFrom } };
+  const growFrom = offer.kind === 'adjust' && s.windowPlan?.grew ? today + ASK_AGAIN : undefined;
+  return { ...s, bounds: offer.bounds, windowPlan: { since: s.nights[today] ? today : today - 1, grew: offer.kind === 'extend', growFrom } };
 }
 
 /** « Garder » asks again in 14 days, closing the sheet tomorrow (`days`). */

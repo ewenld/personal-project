@@ -182,6 +182,15 @@ export function outsideDemoState(realToday: Day): AppState {
   return s;
 }
 
+/** Example (simulation): a Friday, its night saved, after 5 regular nights in a 7 h window. */
+export function extendDemoState(realToday: Day): AppState {
+  const fri = realToday + ((4 - weekdayIdx(realToday) + 7) % 7);
+  let s: AppState = { ...emptyState(fri, { start: 30, end: 450 }), simDays: fri - realToday };
+  const list: [string, string][] = [['01:00', '07:00'], ['00:50', '07:00'], ['01:00', '07:10'], ['00:40', '07:00'], ['01:00', '07:00']];
+  list.forEach(([bed, wake], i) => { s = addNight(s, fri - 4 + i, bed, wake, true).state ?? s; });
+  return s;
+}
+
 /** Version 1 stored nights as epoch milliseconds, without frozen points: rebuild them in order. */
 export function migrateV1(old: { bounds?: Bounds; nights?: { bed: number; wake: number; demo?: boolean }[]; simDays?: number }, today: Day): AppState {
   let s: AppState = { ...emptyState(today, old.bounds ?? DEFAULT_BOUNDS), simDays: old.simDays ?? 0 };

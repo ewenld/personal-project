@@ -97,8 +97,8 @@ export interface AppState {
   bonuses?: Record<string, number>;
   /** rewards bought with pdv in the shop, oldest first */
   purchases?: Purchase[];
-  /** window adjusted from the message: length aimed for, last day before the new window, no message before `askFrom`, no extension before `growFrom` */
-  windowPlan?: { goalLen?: number; since?: Day; askFrom?: Day; growFrom?: Day };
+  /** messages about the window: last day before the new window, extended by the last message, no message before `askFrom`, no extension before `growFrom` */
+  windowPlan?: { since?: Day; grew?: boolean; askFrom?: Day; growFrom?: Day };
   /** days added to today's date, used to simulate several days in a row (dev only) */
   simDays: number;
 }

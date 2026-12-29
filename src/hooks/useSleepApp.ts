@@ -138,6 +138,10 @@ export function useSleepApp(repo: Repository) {
       setSimEvening(false);
       save(S.gaugeDemoState(dayNum(new Date())));
     },
+    loadExtendDemo() {
+      setSimEvening(false);
+      save(S.extendDemoState(dayNum(new Date())));
+    },
     loadOutsideDemo() {
       setSimEvening(false);
       save(S.outsideDemoState(dayNum(new Date())));

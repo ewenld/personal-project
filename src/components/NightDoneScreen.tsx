@@ -74,7 +74,7 @@ export function NightDoneScreen({ night, day, naps = [], friendName, onEdit, onC
       {(r.cells !== undefined || !r.isFirst || r.buff || r.boost) && (
         <div className="nd-bonus">
           <p className="nd-bonus-title">Bonus</p>
-          {r.cells !== undefined ? <GaugeResult r={r} bounds={friendName ? undefined : b} /> : !r.isFirst && <p>Régularité avec hier <b>+{r.simBonus}</b></p>}
+          {r.cells !== undefined ? <GaugeResult r={r} /> : !r.isFirst && <p>Régularité avec hier <b>+{r.simBonus}</b></p>}
           {r.buff && <p>Retour dans les rails <b>+25 %</b></p>}
           {r.boost && <p>Boost <b>x2</b></p>}
         </div>

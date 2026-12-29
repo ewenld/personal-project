@@ -35,7 +35,7 @@ export function GaugeCard({ cells, atRisk, bounds }: { cells: number; atRisk: bo
 }
 
 /** Night result: the cell that fills with the pdv it brings, or the cells lost. `bounds`: your window, for the advice (none on a friend's night). */
-export function GaugeResult({ r, bounds }: { r: NightResult; bounds?: Bounds }) {
+export function GaugeResult({ r }: { r: NightResult }) {
   const cells = r.cells ?? 0, lost = r.cellsLost ?? 0;
   // first cell after an off-track night with an empty gauge: filled, but no bonus yet
   const warm = cells === 1 && !r.gaugePct && !lost && !r.freeze;
@@ -48,7 +48,6 @@ export function GaugeResult({ r, bounds }: { r: NightResult; bounds?: Bounds }) 
       {r.prevMissing && !r.freeze && lost > 0 && regular && <p>{plural(lost + 1)} perdues pour hier, 1 regagnée</p>}
       {r.freeze ? <p>Gel de série utilisé : <b>ta jauge ne bouge pas</b></p>
         : !regular && lost > 0 && <p><b>{plural(lost)} perdue{lost > 1 ? 's' : ''}</b></p>}
-      {!regular && !r.freeze && bounds && <p>{regularAdvice(bounds)} pour remplir une case.</p>}
     </div>
   );
 }

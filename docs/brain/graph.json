@@ -3620,6 +3620,28 @@
       "citation": "Je veux que ça parte de 0 pour tout le monde",
       "texte": "- Les nuits saisies avant la jauge ne la remplissent plus. Remplace le choix de Claude noté dans [[E-152]] (départ avec les dernières nuits régulières d'affilée).\n- La première nuit régulière donne +10 % à tout le monde, même si la nuit d'avant, saisie avec les anciennes règles, n'était pas régulière (choix de Claude).\n- Les nuits saisies entre la mise en ligne de la jauge et cette correction gardent leurs pdv ; leur jauge est ramenée à 1 case au plus (choix de Claude).",
       "remplace_par": []
+    },
+    {
+      "id": "E-154",
+      "titre": "Un écran animé avant les pdv à chaque nouvelle case de la jauge",
+      "type": "décision",
+      "statut": "active",
+      "date": "2026-12-29T03:28+01:00",
+      "sujet": "regularite",
+      "auteur": "Ewen",
+      "source": "S-regularite-progressive",
+      "message": "cmsg_01SKgmY4GsJ7fwwnrZNApegJETbRBqZeSd6io533SgWxPn",
+      "lien": "https://claude.ai/code/project/chan_01SKgmY4GsJ7fwwnrZNApegJ?thread=cmsg_01SKgmY4GsJ7fwwnrZNApegJLNmigCs165xgjuYhuGrtbU",
+      "precise": [
+        "E-143"
+      ],
+      "dans": [
+        "prototype",
+        "app"
+      ],
+      "citation": "Et fait une mini animation à chaque nouveau bloc acquis dans la verre de régularité\nEt une mega animation pour quand ça se rempli au max\nEt dcp a chaque nouveau bloc acquis faut un écran qui arrive avant les pdv",
+      "texte": "- Vu dans le prototype, puis « Go prod » (Ewen, 29/12 03:34).\n- Jauge déjà pleine, ou nuit pas régulière : pas d'écran en plus (choix de Claude).\n- Le pourcentage du bonus est violet (celui de « +10 pdv/h »), bleu quand la jauge est pleine (Ewen, 29/12 03:24 et 03:26).",
+      "remplace_par": []
     }
   ]
 }

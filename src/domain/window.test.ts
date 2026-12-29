@@ -26,9 +26,9 @@ describe('window message (Ewen, 29/12)', () => {
     expect(windowOffer(add(emptyState(D), D, swing), D + 4)).toBeNull();
   });
 
-  it('tells how many nights are alike and between which hours', () => {
+  it('tells your usual hours, whatever one odd night', () => {
     const list: Pair[] = [['01:00', '07:00'], ['00:50', '07:00'], ['04:00', '10:00'], ['01:00', '07:10'], ['01:10', '07:00']];
-    expect(windowOffer(add(emptyState(D), D, list), D + 4)).toMatchObject({ kind: 'adjust', alike: 4, from: 1440 + 50, to: 1440 + 430 });
+    expect(windowOffer(add(emptyState(D), D, list), D + 4)).toMatchObject({ kind: 'adjust', usual: { bed: 1440 + 60, wake: 1440 + 420 } });
   });
 
   it('waits 14 days after a no', () => {

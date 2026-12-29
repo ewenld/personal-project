@@ -14,8 +14,7 @@ export const EXTEND_BY = 15;
 /** Extensions stop at 9 h: enough room for 8 h of sleep (proposal of Claude). */
 const GOAL_MAX = 9 * 60;
 
-/** `alike`: nights of the last 5 at much the same hours, all between `from` and `to`. */
-export interface AdjustOffer { kind: 'adjust'; alike: number; from: number; to: number; bounds: Bounds }
+export interface AdjustOffer { kind: 'adjust'; usual: { bed: number; wake: number }; bounds: Bounds }
 export interface ExtendOffer { kind: 'extend'; bounds: Bounds; by: number }
 export type WindowOffer = AdjustOffer | ExtendOffer;
 
@@ -45,7 +44,7 @@ function adjustOffer(s: AppState, today: Day): AdjustOffer | null {
   const bounds = toBounds(round10(usual.bed - (len - slept) / 2), len);
   // Too short a night (under about 5h40) fits no window: nothing to propose.
   if (!isRegular(usual, bounds) || isRegular(usual, s.bounds)) return null;
-  return { kind: 'adjust', alike: alike.length, from: Math.min(...alike.map((n) => n.bed)), to: Math.max(...alike.map((n) => n.wake)), bounds };
+  return { kind: 'adjust', usual, bounds };
 }
 
 /** The window was shortened, and the last 5 days are regular with a full gauge: bedtime 15 min earlier. */

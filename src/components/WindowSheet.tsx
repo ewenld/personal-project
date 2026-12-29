@@ -19,17 +19,14 @@ export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: Wi
     <Sheet label="Ma fenêtre de sommeil" onClose={onClose} className="window-sheet" above>
       {offer.kind === 'adjust' ? (
         <>
-          <h2>La régularité c’est la clé</h2>
-          <p>
-            {offer.alike === 5 ? 'Tes 5 dernières nuits sont' : `Sur tes 5 dernières nuits, ${offer.alike} sont`} entre <b>{fmtClock(offer.from)}</b> et <b>{fmtClock(offer.to)}</b>.
-          </p>
-          <p>Change ta fenêtre à {next} pour remplir ta jauge de régularité !</p>
+          <h2>Tu dors plutôt de {fmtClock(offer.usual.bed)} à {fmtClock(offer.usual.wake)}</h2>
+          <p>Passe ta fenêtre à {next} pour remplir ta jauge de régularité.</p>
         </>
       ) : (
         <>
-          <h2>Jauge pleine !<br />On ajoute {offer.by} min ?</h2>
-          <p>{offer.by} min de sommeil en plus par nuit, c’est environ <b>+{weekGain(offer.by)} pdv par semaine</b> avec ta jauge pleine.</p>
-          <p>Ta fenêtre passe à {next}.</p>
+          <h2>Quelle régularité !<br />On ajoute {offer.by} min ?</h2>
+          <p>5 nuits de suite à tes heures, bravo ! Couche-toi un peu plus tôt : ta fenêtre passe à {next}.</p>
+          <p>{offer.by} min de sommeil en plus par nuit, c’est environ <b>+{weekGain(offer.by)} pdv par semaine</b>.</p>
         </>
       )}
       <button type="button" className="btn primary" autoFocus onClick={onYes}>{offer.kind === 'adjust' ? 'Changer ma fenêtre' : `Ajouter ${offer.by} min`}</button>

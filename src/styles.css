@@ -886,14 +886,45 @@ button.set-row:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .burst i { position: absolute; border-radius: 50%; }
 .burst .ring { left: -150px; top: -150px; width: 300px; height: 300px; border: 3px solid #b6f5ff; animation: goal-ring .8s ease-out both; }
-.burst .ring.late { animation-delay: .14s; border-color: #a58bff; }
+.burst .ring:nth-child(2) { border-color: #a58bff; }
+.burst .ring:nth-child(3) { border-color: #fff; }
 .burst .spark { background: #dff9ff; box-shadow: 0 0 10px #6fd0ff; animation: goal-spark .95s cubic-bezier(.1,.7,.3,1) both; }
+.burst .spark.hue-1 { background: #c7b8ff; box-shadow: 0 0 10px #8a63ff; }
+.night-done.goal { overflow-x: hidden; }
+
+/* Une case de plus (Ewen, 29/12) : elle se remplit, petit éclat violet. */
+.night-done.goal.is-cell { background: radial-gradient(ellipse 65% 38% at 50% 38%, rgba(138,99,255,.42), rgba(95,92,240,.16) 50%, transparent), linear-gradient(180deg, var(--sky-mid), var(--sky-deep)); }
+.goal.is-cell .goal-pct { color: #c7b8ff; text-shadow: 0 0 28px rgba(138,99,255,.9); }
+.goal.is-cell .gauge.is-big i.fresh::before { animation: cell-fill .35s ease-out both; }
+.goal.is-cell .gauge.is-big i.fresh { animation: cell-pop .55s .1s cubic-bezier(.2,1.6,.4,1) both; box-shadow: 0 0 22px rgba(165,139,255,.9); }
+.goal.is-cell.is-charged .gauge { animation: none; }
+.goal.is-cell.is-charged .gauge::after { content: none; }
+.cell-spot { position: absolute; top: 50%; }
+.cell-spot .ring { left: -45px; top: -45px; width: 90px; height: 90px; border-color: #c7b8ff; }
+.cell-spot .burst i { animation-delay: .25s !important; }
+@keyframes cell-pop { 45% { transform: scale(1.18, 1.45); } }
+
+/* Jauge pleine (Ewen, 29/12) : elle tremble en se chargeant, puis flash, rayons et grand éclat. */
+.goal.is-mega:not(.is-charged) .goal-gauge { animation: goal-shake .12s linear infinite; }
+.goal.is-mega.is-charged .goal-pct { animation: mega-pop .8s cubic-bezier(.2,1.5,.4,1) both; }
+.goal.is-mega.is-charged .goal-gauge { animation: mega-pop .7s cubic-bezier(.2,1.5,.4,1) both; }
+.goal.is-mega .goal-pic, .goal.is-cell .goal-pic { position: relative; }
+.goal.is-mega .goal-pct, .goal.is-mega .goal-gauge, .goal.is-mega .goal-text, .goal.is-mega .nd-cta { position: relative; z-index: 1; }
+.goal.is-mega .spark { animation-duration: 1.4s; }
+.goal-flash { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(circle at 50% 40%, #fff, #9be4ff 60%, #6a5cf5); animation: goal-flash .7s ease-out both; }
+.goal-fx { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.goal-rays { position: absolute; left: 50%; top: 38%; width: 900px; height: 900px; margin: -450px; pointer-events: none; background: repeating-conic-gradient(rgba(150,220,255,.32) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%); mask: radial-gradient(circle, #000 8%, transparent 62%); animation: rays-in .7s ease-out both, rays-turn 26s linear infinite; }
+@keyframes goal-shake { 25% { transform: translate(var(--shake), calc(var(--shake) * -.6)); } 75% { transform: translate(calc(var(--shake) * -1), calc(var(--shake) * .6)); } }
+@keyframes mega-pop { from { transform: scale(.7); } 40% { transform: scale(1.28); } 70% { transform: scale(.96); } }
+@keyframes goal-flash { from { opacity: .95; } to { opacity: 0; } }
+@keyframes rays-in { from { opacity: 0; scale: .3; } }
+@keyframes rays-turn { to { rotate: 360deg; } }
 @keyframes goal-pop { from { transform: scale(.82); } 45% { transform: scale(1.1); } }
 @keyframes goal-glow { 50% { box-shadow: 0 0 38px rgba(140,220,255,.95); } }
 @keyframes goal-shine { from { background-position: -160% 0; } 45%, to { background-position: 260% 0; } }
 @keyframes goal-ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 @keyframes goal-spark { from { transform: rotate(var(--a)) translateX(30px) scale(1.4); opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--far)) scale(0); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .goal *, .goal { animation: none !important; transition: none !important; } .burst { display: none; } }
+@media (prefers-reduced-motion: reduce) { .goal *, .goal { animation: none !important; transition: none !important; } .burst, .goal-flash { display: none; } }
 
 /* Ajuster sa fenêtre (Ewen, 29/12) : tiroir du bas */
 .window-sheet { text-align: center; }

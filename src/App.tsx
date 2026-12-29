@@ -27,15 +27,15 @@ import { GroupNewPage, GroupPage, GroupsSection } from './components/Groups.tsx'
 import { FriendHome } from './components/FriendHome.tsx';
 import { BoundsSheet } from './components/Settings.tsx';
 import { WindowSheet } from './components/WindowSheet.tsx';
-import { GaugeCard, GaugeFullScreen } from './components/Gauge.tsx';
+import { GaugeCard, GaugeCellScreen, GaugeFullScreen } from './components/Gauge.tsx';
 import { cellsBefore, gaugeNow } from './domain/scoring.ts';
-import { GAUGE_CELLS } from './domain/gauge.ts';
+import { GAUGE_CELLS, gaugePct } from './domain/gauge.ts';
 import { FreezeSheet } from './components/FreezeSheet.tsx';
 import type { FreezeOffer } from './domain/state.ts';
 import { PdvPill, ShopPage } from './components/Shop.tsx';
 import { FeedTab, TabBar } from './components/Feed.tsx';
 
-type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
+type Panel = 'none' | 'entry' | 'nap' | 'napDone' | 'profile' | 'weeks' | 'feedback' | 'goal' | 'cell' | 'ahead' | 'detail' | 'group' | 'newGroup' | 'shop';
 
 interface Props {
   repo: Repository;
@@ -156,8 +156,10 @@ export function App({ repo, account, onboarding }: Props) {
   const group = groups?.find((g) => g.id === groupId) ?? null;
 
   const afterPts = () => (detailDay === today && passesLastWeek(state, today) ? setPanel('ahead') : close());
-  /** the gauge has just filled up */
-  const reachedGoal = detailDay === today && state.nights[today]?.res.cells === GAUGE_CELLS && gaugeNow(today, state.nights, state.frozenDays).cells > cellsBefore(today, state.nights, state.frozenDays).cells;
+  /** the night of the day has just filled a cell: a screen before its pdv */
+  const nightRes = detailDay === today ? state.nights[today]?.res : undefined;
+  const cellsWere = cellsBefore(today, state.nights, state.frozenDays).cells;
+  const newCell = nightRes?.cells !== undefined && nightRes.cells > cellsWere;
   const resetUi = () => { setPanel('none'); setPopHidden(false); setViewWeek(null); setForceRecap(false); setFlash(false); setFriend(null); setNewBounds(null); setDayFreeze({ later: false, error: null }); };
   const simBar = app.simulate && (
     <div className="sim">
@@ -174,7 +176,8 @@ export function App({ repo, account, onboarding }: Props) {
       <button className="link" onClick={() => { app.loadMissedDemo(); resetUi(); setTab('home'); }}>Nuit d’hier oubliée</button>
       <button className="link" onClick={() => { app.loadLateDemo(); resetUi(); setTab('home'); }}>Fenêtre à ajuster</button>
       <button className="link" onClick={() => { resetUi(); setTab('home'); setAskHours(true); }}>Question du début</button>
-      <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Voir l'animation de la jauge</button>
+      <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('cell'); }}>Animation nouvelle case</button>
+      <button className="link" onClick={() => { resetUi(); setDetailDay(null); setTab('home'); setPanel('goal'); }}>Animation jauge pleine</button>
     </div>
   );
 
@@ -367,12 +370,14 @@ export function App({ repo, account, onboarding }: Props) {
           <WeeksSheet weeks={derived.weeks} current={derived.monday} shown={shown} onClose={close}
             onPick={(w) => { setViewWeek(w === derived.monday ? null : w); close(); }} />
         )}
-        {panel === 'feedback' && reachedGoal && !goalSeen && <GaugeFullScreen onClose={() => setGoalSeen(true)} />}
-        {panel === 'feedback' && !(reachedGoal && !goalSeen) && detailDay !== null && state.nights[detailDay] && (
+        {panel === 'feedback' && newCell && !goalSeen && (nightRes!.cells! >= GAUGE_CELLS ? <GaugeFullScreen onClose={() => setGoalSeen(true)} />
+          : <GaugeCellScreen cells={nightRes!.cells!} fromPct={nightRes!.gaugePct ? gaugePct(cellsWere) : 0} pct={nightRes!.gaugePct ?? 0} onClose={() => setGoalSeen(true)} />)}
+        {panel === 'feedback' && !(newCell && !goalSeen) && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]}
             onClose={afterPts} />
         )}
         {panel === 'goal' && <GaugeFullScreen onClose={close} />}
+        {panel === 'cell' && <GaugeCellScreen cells={3} fromPct={15} pct={20} onClose={close} />}
         {panel === 'ahead' && <AheadScreen compare={compareWeeks(state, today, 'sleep')} onClose={close} />}
         {panel === 'detail' && detailDay !== null && state.nights[detailDay] && (
           <NightDoneScreen night={state.nights[detailDay]} day={detailDay}

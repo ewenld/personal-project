@@ -1,13 +1,9 @@
 import type { Bounds } from '../domain/types.ts';
 import type { WindowOffer } from '../domain/window.ts';
-import { RULES, fmtClock } from '../domain/scoring.ts';
-import { GAUGE_CELLS, gaugePct } from '../domain/gauge.ts';
+import { fmtClock } from '../domain/scoring.ts';
 import { Sheet } from './Sheet.tsx';
 
 const range = (b: Bounds) => `${fmtClock(b.start)} → ${fmtClock(b.end)}`;
-
-/** pdv earned in a week by sleeping `min` more every night, with a full gauge. */
-const weekGain = (min: number) => Math.round((min / 60) * RULES.perHourIn * (1 + gaugePct(GAUGE_CELLS) / 100) * 7);
 
 /**
  * After the night of the day (Ewen, 29/12): your nights keep falling outside the window, or the gauge is full after it
@@ -26,7 +22,6 @@ export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: Wi
         <>
           <h2>Quelle régularité !<br />On ajoute {offer.by} min ?</h2>
           <p>5 nuits de suite à tes heures, bravo ! Couche-toi un peu plus tôt : ta fenêtre passe à {next}.</p>
-          <p>{offer.by} min de sommeil en plus par nuit, c’est environ <b>+{weekGain(offer.by)} pdv par semaine</b>.</p>
         </>
       )}
       <button type="button" className="btn primary" autoFocus onClick={onYes}>{offer.kind === 'adjust' ? 'Changer ma fenêtre' : `Ajouter ${offer.by} min`}</button>

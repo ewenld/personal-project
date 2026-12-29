@@ -19,7 +19,7 @@ export function WindowSheet({ offer, bounds, onYes, onNo, onClose }: { offer: Wi
         </>
       ) : (
         <>
-          <h2>On décale ton coucher<br />de {offer.by} min ?</h2>
+          <h2>On décale ton objectif<br />de coucher de {offer.by} min ?</h2>
           <p>En ce moment, tu te couches souvent plus d’1h après ton heure. Un bon objectif, c’est un objectif atteignable : ta fenêtre passe à {next}.</p>
         </>
       )}
